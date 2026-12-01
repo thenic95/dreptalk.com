@@ -1,5 +1,5 @@
 ---
-// Tab bar for the governance-action detail page: Overview, Discussion, Votes.
+// Tab bar for the governance-action detail page: Overview, Discussion, Votes, ...
 // Overview lives at /t/[slug]; other tabs append ?tab=<id>.
 import { GA_TABS } from '@/lib/governance/tab.js';
 import type { GaTabId } from '@/lib/governance/tab.js';
@@ -10,9 +10,15 @@ interface Props {
   commentCount: number;
   /** Total DRep votes on the action; shown as a count badge on the Positions tab. */
   positionsCount?: number;
+  /** Whether the CIP-0185 Addendums tab is enabled on this network. */
+  showAddendums?: boolean;
+  /** Number of anchored CIP-0185 addendums for this action. */
+  addendumsCount?: number;
 }
 
-const { slug, active, commentCount, positionsCount } = Astro.props;
+const { slug, active, commentCount, positionsCount, showAddendums = false, addendumsCount } = Astro.props;
+
+const tabs = showAddendums ? GA_TABS : GA_TABS.filter((t) => t.id !== 'addendums');
 
 function tabHref(id: GaTabId): string {
   return id === 'overview' ? `/t/${slug}/` : `/t/${slug}/?tab=${id}`;
@@ -21,12 +27,13 @@ function tabHref(id: GaTabId): string {
 function tabLabel(id: GaTabId, label: string): string {
   if (id === 'discussion') return `${label} (${commentCount})`;
   if (id === 'positions' && positionsCount != null) return `${label} (${positionsCount})`;
+  if (id === 'addendums' && addendumsCount != null && addendumsCount > 0) return `${label} (${addendumsCount})`;
   return label;
 }
 ---
 
 <nav class="ga-tabbar" aria-label="Governance action sections">
-  {GA_TABS.map((tab) => (
+  {tabs.map((tab) => (
     <a
       class={`ga-tabbar__tab${active === tab.id ? ' ga-tabbar__tab--active' : ''}`}
       href={tabHref(tab.id)}

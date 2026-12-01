@@ -1,0 +1,111 @@
+---
+import AddendumCard from '@/components/addendums/AddendumCard.astro';
+import PublishAddendum from '@/components/addendums/PublishAddendum.js';
+import type { AddendumTimelineView } from '@/lib/addendums/types.js';
+import type { CardanoNetwork } from '@/lib/config/network.js';
+
+interface Props {
+  gaId: string;
+  govActionId: string;
+  network: CardanoNetwork;
+  timeline: AddendumTimelineView;
+  isSignedIn: boolean;
+  loginHref: string;
+}
+
+const { gaId, govActionId, network, timeline, isSignedIn, loginHref } = Astro.props;
+---
+
+<section id="addendums-timeline" class="ga-addendums" aria-label="Governance action addendums">
+  {timeline.originalOnchainMismatch && (
+    <div class="callout callout--error" role="alert">
+      <div class="callout__body">
+        <p style="margin:0 0 0.25rem;font-weight:700;">CIP-0169 Original Action Mismatch</p>
+        <p style="margin:0;font-size:0.875rem;">
+          {timeline.originalOnchainMismatchReason ??
+            'The original proposal metadata body.onChain does not match the on-chain governance action. Author signatures may have been copied from another proposal.'}
+        </p>
+      </div>
+    </div>
+  )}
+
+  <div class="ga-addendums__intro">
+    <h2 class="ga-addendums__heading">
+      Governance Action Addendums ({timeline.items.length})
+    </h2>
+    <p class="ga-addendums__sub">
+      CIP-0185 allows proposers to publish cryptographic clarifications, corrections, narrowing statements, commitments, or withdrawal notices after submission without altering the on-chain action itself. Newly anchored transactions appear after 10 block confirmations.
+    </p>
+  </div>
+
+  {timeline.items.length === 0 ? (
+    <div class="card ga-addendums__empty">
+      <p style="margin:0;color:var(--muted);">
+        No CIP-0185 addendums have been anchored on chain for this governance action yet.
+      </p>
+    </div>
+  ) : (
+    <div class="ga-addendums__list">
+      {timeline.items.map((item) => (
+        <AddendumCard item={item} network={network} />
+      ))}
+    </div>
+  )}
+
+  <details
+    id="publish-addendum"
+    class="card ga-addendums__publish"
+    open={timeline.items.length === 0 && isSignedIn}
+  >
+    <summary class="ga-addendums__publish-summary">
+      Publish an addendum (CIP-0185)
+    </summary>
+    <div class="ga-addendums__publish-body">
+      <PublishAddendum
+        client:load
+        gaId={gaId}
+        govActionId={govActionId}
+        network={network}
+        isSignedIn={isSignedIn}
+        loginHref={loginHref}
+      />
+    </div>
+  </details>
+</section>
+
+<style>
+  .ga-addendums {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+  .ga-addendums__heading {
+    margin: 0 0 0.35rem;
+    font-size: 1.15rem;
+  }
+  .ga-addendums__sub {
+    margin: 0;
+    font-size: 0.875rem;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+  .ga-addendums__empty {
+    padding: 1.25rem;
+  }
+  .ga-addendums__list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.875rem;
+  }
+  .ga-addendums__publish {
+    padding: 1rem 1.25rem;
+  }
+  .ga-addendums__publish-summary {
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 0.95rem;
+  }
+  .ga-addendums__publish-body {
+    margin-top: 1rem;
+  }
+</style>

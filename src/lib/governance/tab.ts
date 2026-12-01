@@ -1,5 +1,5 @@
 // Active-tab parsing for the governance detail page (?tab=).
-export type GaTabId = 'overview' | 'discussion' | 'positions' | 'onchain' | 'history';
+export type GaTabId = 'overview' | 'discussion' | 'positions' | 'onchain' | 'history' | 'addendums';
 
 export interface GaTabDef {
   id: GaTabId;
@@ -12,9 +12,14 @@ export const GA_TABS: GaTabDef[] = [
   { id: 'positions', label: 'Votes' },
   { id: 'onchain', label: 'On-chain Data' },
   { id: 'history', label: 'History' },
+  { id: 'addendums', label: 'Addendums' },
 ];
 
-/** Resolves the active tab from a ?tab= value; unknown or missing falls back to overview. */
-export function parseGaTab(param: string | null | undefined): GaTabId {
+/** Resolves the active tab from a ?tab= value; unknown or gated falls back to overview. */
+export function parseGaTab(
+  param: string | null | undefined,
+  opts?: { allowAddendums?: boolean },
+): GaTabId {
+  if (param === 'addendums' && !opts?.allowAddendums) return 'overview';
   return GA_TABS.some((t) => t.id === param) ? (param as GaTabId) : 'overview';
 }
