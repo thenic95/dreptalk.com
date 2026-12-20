@@ -1,0 +1,243 @@
+{
+  "scope": "Local rehearsal only. Public Preprod acceptance and mainnet approval outstanding.",
+  "commit": "bf862fb5a95841a8560fc8390e6adf68d42c1824",
+  "modifiedSources": false,
+  "node": "v24.24.0",
+  "templateHash": "b8dbecbb45f9ce57af136d63972edd89ba26ca4bb3712839fd9374ad",
+  "verification": {
+    "vitest": {
+      "passed": 74,
+      "byFile": {
+        "src/components/cosponsor/Campaign.dom.test.tsx": 5,
+        "src/lib/cosponsor/acceptance.test.ts": 2,
+        "src/lib/cosponsor/campaign.test.ts": 37,
+        "src/lib/cosponsor/chain.test.ts": 8,
+        "src/lib/cosponsor/localLedger.test.ts": 10,
+        "src/lib/cosponsor/store.workers.test.ts": 2,
+        "src/lib/cosponsor/wallet.test.ts": 7,
+        "src/pages/api/cosponsor/__tests__/routes.workers.test.ts": 3
+      }
+    },
+    "aiken": {
+      "seed": 42001,
+      "properties": 17,
+      "checks": 8500,
+      "mutation": {
+        "property": "payout_redirect_rejected",
+        "original": "pass",
+        "mutated": "fail",
+        "removed": "o.address == payout(c) && "
+      }
+    },
+    "browser": {
+      "scope": "Isolated browser and CIP-30 wallet doubles with local ledger checks, fixture Koios and metadata publication",
+      "chromium": "156.0.8078.4",
+      "templateHash": "b8dbecbb45f9ce57af136d63972edd89ba26ca4bb3712839fd9374ad",
+      "campaign": "fb22c528e4e865e79bc818686e5be1f35867c722a2c9bd9460a3bb38",
+      "opening": "2ed20b068f312413692da6f3d6c0564be990ebf1850c5967157f4a324c890d83",
+      "transactions": [
+        {
+          "walletDouble": "eternl",
+          "width": 1180,
+          "hash": "7da7a2e2d6aa8a3f423a9a14f060ca8952db598b6df770b4ded6fa293cc170f8",
+          "operation": "pledge",
+          "amount": "13000001"
+        },
+        {
+          "walletDouble": "lace",
+          "width": 390,
+          "hash": "ffe934950a8080a394b8dbc0abb25521e4160f8a291f6eaeb6af7048e316f09a",
+          "operation": "pledge",
+          "amount": "986999999"
+        },
+        {
+          "walletDouble": "eternl",
+          "width": 910,
+          "hash": "0825e5e76b94923244dbf20c6f237973192db68b65177cbcb0ce7da6f746bf5c",
+          "operation": "submit"
+        },
+        {
+          "walletDouble": "lace",
+          "width": 390,
+          "hash": "d519731b8f0385662685c60554d72711a218629b080902e03e9ac11105318dd5",
+          "operation": "collect-return",
+          "fixtureCampaign": "c591541403ca623256e7b18206d262fb5b2eda52052bef62ab10adee",
+          "stage": "Returned"
+        },
+        {
+          "walletDouble": "eternl",
+          "width": 1180,
+          "hash": "09bcffa1f860af0063f7fa53e96981646a2e0531f30217c9d7bd974d2e1a9791",
+          "operation": "claim",
+          "fixtureCampaign": "c591541403ca623256e7b18206d262fb5b2eda52052bef62ab10adee",
+          "stage": "Returned"
+        },
+        {
+          "walletDouble": "lace",
+          "width": 390,
+          "hash": "de4839f2ad87eef4b54879f80f1db35a27e55b3be98a529ca7d2d87641d25b14",
+          "operation": "claim",
+          "fixtureCampaign": "c591541403ca623256e7b18206d262fb5b2eda52052bef62ab10adee",
+          "stage": "Closed"
+        },
+        {
+          "walletDouble": "lace",
+          "width": 390,
+          "hash": "8528f70131a5b776aabd4b794511fe813e74e843f8b2c59f04018e6ccee6fc2f",
+          "operation": "refund",
+          "fixtureCampaign": "00c44e7a2e25feb1d740a1810254f9d7974b2d991a356a8be918b795",
+          "stage": "Refunding"
+        },
+        {
+          "walletDouble": "eternl",
+          "width": 1180,
+          "hash": "9409d8c8e2af1568d63a820be7c0263116322678294ee0b8b6a464dbbb946d15",
+          "operation": "refund",
+          "fixtureCampaign": "00c44e7a2e25feb1d740a1810254f9d7974b2d991a356a8be918b795",
+          "stage": "Closed"
+        }
+      ]
+    },
+    "recovery": {
+      "sha256": "93dd90871569af653d9a78a4c7c709e7c9d098d3b6deb6e91764db578b7de938",
+      "bytes": 1169722,
+      "dependencies": [
+        "@evolution-sdk/evolution@0.7.1",
+        "@noble/hashes@2.3.0",
+        "@scure/base@2.3.0",
+        "bech32@2.0.0",
+        "blakejs@1.2.1",
+        "effect@3.22.2",
+        "fast-check@3.23.2",
+        "pure-rand@6.1.0",
+        "zod@4.6.7"
+      ]
+    }
+  },
+  "sourceFiles": {
+    ".github/workflows/cosponsor.yml": "fc4368c283c0d1786bf14708ff7b91fde5b11b7a9fd9c9b7ec1e16b4afc6d146",
+    "AGENTS.md": "86c1f1e3084669c6085ae817f8d7fbada6c12fc6a8b2493acf227b4633d5a285",
+    "README.md": "dfa9da9e8088908ce28e05635dfe249a47cb26b6fdf41eb47e45bff72a29b96e",
+    "cosponsor/AGENTS.md": "0dbd9ef515dfb589f7d601b5e73fb39c0040d2a7fb6c3be405965012ca364552",
+    "cosponsor/ASSESSMENT.md": "5d8f3d59c10b62756e8a4bce9e77808c47f1e78995b804eac39905de6a044efc",
+    "cosponsor/LICENSE": "86d575fd26e5ddb0adc81380cfc0a89808ded37439b0b5758119b4d02412dda0",
+    "cosponsor/README.md": "0493326e2ce412ac9d569534e6aa831aef62c9a6fc3c6a353557fb215f3d65b2",
+    "cosponsor/RECOVERY.md": "d028573fdfcc260d05c42b665f5364ccc8a62745c8c961df31fa7ff4675a383b",
+    "cosponsor/aiken.lock": "052a36b44fa0bf99c0d59033efb70da953c71e8505ae85b98fe1fb64be43bc0f",
+    "cosponsor/aiken.toml": "d9f0b5d589ab74823ea04f4c8f3de90e6270f475c4f7ca4fe127f35385dc2da8",
+    "cosponsor/lib/body.ak": "a518de8a6df1b5d8946dba0154f3a77f699eae90e2c53ac8e3f39ab1880395bf",
+    "cosponsor/lib/pool.ak": "e35134e30eb186fe5c1bcaf0f24e6240a1783c3b9891cd684b47a9521bdcdcd1",
+    "cosponsor/lib/pool.test.ak": "b40d0a665a82eeda1c290c31ae0756fa62e306f2e61ec01d91a7253e9a7a2a05",
+    "cosponsor/validators/campaign.ak": "95643c5002ed6b20604cd1ef8067386e0d9a1f6e91eb319b4f605cf74450cc91",
+    "migrations/0143_cosponsor.sql": "b49165d62ea611eaa02df3996ddaa505127dc360cb8bbd9ca7c15d281f17a496",
+    "package-lock.json": "7cf732319c425603790b89382f8adecdbfd1d514c492a780df6859175713acf8",
+    "package.json": "f5063273449da8d4d788f229aef8f8cae1a165a6c4ec14badf898330ca41cc9a",
+    "scripts/cosponsor/blueprint.mjs": "64f8a33235c0d1a7508dd4118439d9b2ba0be582b59b408455f854b6481d2670",
+    "scripts/cosponsor/browser.mjs": "f61897e7ab4efa36af5c5fee67e31a3804d427b66a0cdc9c36c3ccae0dd28311",
+    "scripts/cosponsor/check-ledger.mjs": "b89eee1e18b179cb4cc1e0466f5ad450d62eaa9eaeb9bbdc10b6bb52458ad771",
+    "scripts/cosponsor/cli.mjs": "4333611e7c8ad55958a98c7bcf1df5355c6bdbe86cf290111e1e0a6d5deb0aa8",
+    "scripts/cosponsor/commands.mjs": "882ed198338fe4cfdc3f5cce71d7a719c9a7454502898372747614356f8f04ac",
+    "scripts/cosponsor/devnet.mjs": "6e0096900c5b86a639cf713cb6094d8b6d3ea6452733680f7d96e5a7ceef6b88",
+    "scripts/cosponsor/evidence.mjs": "0e04e44a4543d79975abd0800463c4096d7dc629d9ded6565691cd199736a587",
+    "scripts/cosponsor/independent.mjs": "773543a9b4343b9a6de0078a84a6ad5056ad94b5042f506f2eb54509c57cde1b",
+    "scripts/cosponsor/install-tools.sh": "44d42725cbed1eaca1bd27a4762f79eb58402cae7e6f9a9649eb2d7c86697168",
+    "scripts/cosponsor/local-budget.mjs": "319f96adfd3514a6ea33ee56adbfbb754fea713a68e686f90268b711c97caff8",
+    "scripts/cosponsor/measure.mjs": "f06f6bcdb6327fd69c603d18d2da051b366d36543f80712aa0d047e26027338a",
+    "scripts/cosponsor/mutation.mjs": "fc128fe6063e85643f296c878bef306670ae1d83489313f5c924269bfe054796",
+    "scripts/cosponsor/package.mjs": "a2fa499da568c187915de604b2ad5c16a614caa716b44b656dbe1d388f8e2e00",
+    "scripts/cosponsor/preprod-evaluation.mjs": "76eb453c0ff9a566f398f5b6445fd813be0a59868f84ebf63606d69f5bb522ac",
+    "scripts/cosponsor/preview-evaluation.mjs": "e7c9b77a7dc15bb84ddf7db9fcf7c17dbbd825ccfaa1221b653d56a38300780c",
+    "scripts/cosponsor/properties.mjs": "196bd84d736c044947971dca2a62f383a90c84565a94a307381f39f29c442555",
+    "scripts/cosponsor/public-evidence.mjs": "20632c1c14de175001b26aa6a47b2ab0cc8961f10249abbe29004d206658fbe1",
+    "scripts/cosponsor/run-local.mjs": "7bd6205a2788a6ec986428d4a38eff53e8b7d756a001b0446c25e4a912addd76",
+    "scripts/cosponsor/standalone-test.mjs": "ef21ff2352780dfac966d0e71bf3563d6a41914be3c01907484e8f3de51761c8",
+    "scripts/cosponsor/synthetic-evaluation.mjs": "eef2f444eae8f2989af75cf938cd6464a34540199833d05503565fc315bb5b68",
+    "scripts/cosponsor/upstream-install.mjs": "bf588068ac9debd94c4edc8b5651c86122bfea164e7cc11df7507f9fcc8a2570",
+    "scripts/cosponsor/upstream-report.mjs": "0a613f2aec4a7df75f16b9d26241e7de12c64faa21ae7f8da92f3a285d2baeb8",
+    "scripts/cosponsor/upstream.sh": "af9f5edb84cab322b7bf1764f5c015512e6f82e8cf0cef5a5d6189e5b0a8cbac",
+    "src/components/SubmitGovAction.tsx": "3793dc222e4b6ae94b982c8af01772002d1476330fb0e409bf1046faaa6f07b5",
+    "src/components/cosponsor/Campaign.dom.test.tsx": "c18efe72202427057e029c9c2c8c4cb6a9693ca9907db2319c541889ae8af257",
+    "src/components/cosponsor/Campaign.tsx": "fab6da2facae9e2ee874bbc7ca2f7ab2cccda47732c83522bc187a2c60ad0566",
+    "src/components/cosponsor/Open.tsx": "42d5668708597fce042598e5e4d4c1535676be86494e0befac3c0f83a7377621",
+    "src/components/cosponsor/Shared.tsx": "8e3d446e1498c4e4dac0ab2d4f49557b31b2ddc49bc9000de1b99d2ffcad99f9",
+    "src/components/cosponsor/cosponsor.css": "e62e2e4667e2de67d2964068a98d879a52e43bfc898ceb9f7c89f4fab819e9d1",
+    "src/env.d.ts": "07fd3a6d6e5c9116b6c59b7d347396ebde915ea9c3f84028db5a5b550ae2ee6b",
+    "src/lib/cosponsor/__tests__/example.ts": "f7f9518818471a2dd93217e77bf0e86efaa20f2e6223825e36bf57409f81fb2e",
+    "src/lib/cosponsor/__tests__/wallet.ts": "1905e06be2059a6479021eaf26a516480f14f08e72b81b2b10bf502160c7194c",
+    "src/lib/cosponsor/acceptance.test.ts": "ff0e09e160cb45c2130d70c50bf0a55ccab62edfa0bd26d6578337fa26377546",
+    "src/lib/cosponsor/acceptance.ts": "8f262cb7beaef6cd81658f8702375cfdf73a4b745f4b1b45deb58728a6709896",
+    "src/lib/cosponsor/builder.ts": "8b01ee4824badb46cb86bea5a4d306f1845829f84a878d8755f44d59afa373a9",
+    "src/lib/cosponsor/campaign.test.ts": "c8d3d41403f27a72b7a90fd54c02095d7456ed3808279852b1d9dc21e695c1e4",
+    "src/lib/cosponsor/campaign.ts": "459d27c6cba36e35926772f099516e0315957faa49f925832b0e260e9355f290",
+    "src/lib/cosponsor/chain.test.ts": "5e46a47d22720d87fbe8d1cecd5732041094d53a299cee1db06a2ba2fece4643",
+    "src/lib/cosponsor/chain.ts": "412a2cc811ca91838f4aca7f7c7e01025678c0c18c0234bd9fabd2b4f359901b",
+    "src/lib/cosponsor/client.ts": "fc5ddb30951fc255d411f9be98315e3a13e091537c2f92215b2874bc85d86c5a",
+    "src/lib/cosponsor/gate.ts": "55449e33bf52935f4f39199892285facccfcfe9e62a1928cca4fcf399223ce07",
+    "src/lib/cosponsor/localLedger.test.ts": "eaf5c82b7cc19e3b3906ec0958591d95dad74bf391839f45e398ee922df67d8e",
+    "src/lib/cosponsor/script.json": "9cbd66910f66f0d629960f41bbbba74bde5505308f68ea727bdd32187d0aa399",
+    "src/lib/cosponsor/store.ts": "22a48f4486ed67325bf0471d58d7f7d5bcea641720c569fbe0d879f913c478d6",
+    "src/lib/cosponsor/store.workers.test.ts": "9519892dde19ff4cdc285b0209aad17df7f2bfb38bf9230cae7a5d2e6eb0b7f2",
+    "src/lib/cosponsor/wallet.test.ts": "f1b460c0bd095345e21d9bc4bd0fde96735c98188c5a75f9a2c59c168070f0a6",
+    "src/lib/cosponsor/wallet.ts": "3d6f5447b459617c93fc74863dfa57e664fa1dfa3c5d29932b61d6adb2b95039",
+    "src/lib/db/requestDb.ts": "ccdad8cc0a9ae8ced0b18f8037e8be55ebcbedf80ef43fe04b4ca6ff94d21bde",
+    "src/lib/sync/phases/governance.ts": "51c4a835157aaf8354409d2de883040aef20312f67908dd12f7816f67fa14108",
+    "src/lib/sync/phases/registries.test.ts": "40d1210fe63663bacc30f2dd416f1a1ab29f623eee12b082f65187979d53350e",
+    "src/pages/api/cosponsor/[id].ts": "0d0e0dbcb8369ea25552485c90dbc91aec274002e0bc005c18ba2c0ef374362b",
+    "src/pages/api/cosponsor/__tests__/routes.workers.test.ts": "c2946ace92c103635d2fd893a90a47da3fed8a66efe2f02ac59202d1ccd3d80a",
+    "src/pages/cosponsor/[id].astro": "9ec80d7a2c6eecf3c6684cac9f60e02aa071fc5ad932f4615c5970c6fac2b2d1",
+    "src/pages/ga/new.astro": "f76bb1f307886eacdfa5320c3c3e9b29d16624553bbfbe6312a5be169dfb593a",
+    "src/pages/t/[slug].astro": "817fda94f818fd6df5790cf6670d95e7c2c9f2ea045525624c3f70bb2fd57d0c",
+    "tsconfig.json": "2cbbeb7130d17500a32557c2b02ba633145e1f6313bf645566868793e1defed4",
+    "workers/gov-sync/src/index.ts": "7bf2a5f3aca9e384f462d190a0829caaf4a55f6f8c6a940b5a7e89c908584cae"
+  },
+  "evidence": {
+    "cosponsor/artifacts/SHA256SUMS": "f8489efeca724e2d59aaa2e3c9598a31d4e7d25d852c64d545ea4b93c2a91c0d",
+    "cosponsor/artifacts/browser.json": "f3666ab4402d954a515f2f1e6d53c7027c9e3f88d6d36606c0ca1df804b704b5",
+    "cosponsor/artifacts/cosponsor-recovery.zip": "a75e108f83dd29f0c6dc786303ce0d1f02ac4d588459f833eae7e0f9210aed00",
+    "cosponsor/artifacts/manifest.json": "31c93b52128b8276dea8aad6b2939b0b7392b210b4464b0be434407ab707d326",
+    "cosponsor/artifacts/mutation.json": "07fc899ea4f1ccc3e15c1d9a27d6e59ab65c55a401f82185e7d0d7ec02695b59",
+    "cosponsor/artifacts/properties.json": "ff427a4eba9b4608dea7c41ebcaf05f494491f52fdc26a79d4721d2ae3ab903c",
+    "cosponsor/artifacts/recover.mjs": "93dd90871569af653d9a78a4c7c709e7c9d098d3b6deb6e91764db578b7de938",
+    "cosponsor/artifacts/tests.xml": "346e575840130ef21773289364ac35f54012cb0bde4d154ff896d602c455246f",
+    "cosponsor/evidence/bounds.json": "70d1015186ed3a276de5b2a2733054ee3dc24044959cb659560b18851adc19db",
+    "cosponsor/evidence/dependencies.json": "1dbb561f5f6492a72ea7648cd7268796f5f73dc520aeb6731b84f50cb221dae0",
+    "cosponsor/evidence/local.json": "08e152cd5ce12d57d6dc6d3d9ad190b4cef338819ac16d18831565bd645ab282",
+    "cosponsor/evidence/preprod-evaluation.json": "2a623606bf93184a2435047e271146d60f06cb627cea7ae8062fe45202d3d9ac",
+    "cosponsor/evidence/preview-evaluation.json": "b112e54d4230c1766c9872beb29cb76da8353d55729eb65644e415d0757ea363",
+    "cosponsor/evidence/preview-history.json": "1c4302154bc80e3ac3cfcb8351f9edb5d4402fed06c85181070e1c1472a7540f",
+    "cosponsor/evidence/preview.json": "29b341e6d8e8fba82094968d6149734a0f173db017921a3fa67e67427be4a650",
+    "cosponsor/evidence/upstream.json": "93f78562cac66813f6f38cbad305a3c82eed28a55ded7c9f3a6ce1e3d8b4c2bf"
+  },
+  "campaigns": [
+    {
+      "id": "740f5bc535779b60964e3db7ed60999d75dddd3a76689528e9a6aabf",
+      "credited": 1000000000,
+      "paid": 1000000000,
+      "retainedReserve": 6000000,
+      "returnedToScript": 1000000000,
+      "payoutTopUps": 0,
+      "separatelyPaidFees": 8497756,
+      "stage": "Closed"
+    },
+    {
+      "id": "0eeffb42958603a2e572b8e7be1e167a9bf44628d0d9d40ac2c86f3c",
+      "credited": 1000000000,
+      "paid": 1000000000,
+      "retainedReserve": 6000000,
+      "returnedToScript": 0,
+      "payoutTopUps": 0,
+      "separatelyPaidFees": 2729042,
+      "stage": "Closed"
+    },
+    {
+      "id": "5504008697f49ddc6541e1661ea5a7d2d5edd6c750d7fde7c0130ea1",
+      "credited": 55000000,
+      "paid": 55000000,
+      "retainedReserve": 6000000,
+      "returnedToScript": 0,
+      "payoutTopUps": 0,
+      "separatelyPaidFees": 2729042,
+      "stage": "Closed"
+    }
+  ]
+}
