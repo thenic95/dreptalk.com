@@ -11,6 +11,7 @@ import SubmitGovAction from '@/components/SubmitGovAction.tsx';
 import { currentNetwork, runtimeEnv } from '@/lib/api/response';
 import { loadSessionHeader } from '@/lib/forum/sessionHeader';
 import { listOpenProposalDrafts } from '@/lib/db/proposalDrafts';
+import { pilot } from '@/lib/cosponsor/gate';
 
 const net = currentNetwork();
 const user = Astro.locals.user;
@@ -19,6 +20,8 @@ if (!user) {
 }
 
 const network = net.network;
+const env = runtimeEnv(Astro.locals);
+const cosponsorEnabled = pilot(network, env) && env.COSPONSOR_PAUSE_FUNDING !== 'true';
 // Resolved the way /home/ resolves its greeting, so "Sign as author" prefills
 // the same name the user sees elsewhere on the site.
 const [account] = await loadSessionHeader(Astro.locals, user.id);
@@ -35,8 +38,9 @@ const siteOrigin = net.siteOrigin;
 <Layout title="Submit a governance action - DRepTalk" description="Draft and submit a Cardano governance action from your wallet." noindex={true}>
   <div class="callout callout--warning" role="status">
     <div class="callout__body">
-      Submitting locks the governance action deposit shown below,
-      refunded when the action is finalized.
+      {cosponsorEnabled
+        ? 'Submitting locks a governance deposit. CoSponsor is experimental and uses Preprod test ADA only. Review its cutoff, return conditions and separate setup costs before signing.'
+        : 'Submitting locks the governance action deposit shown below, refunded when the action is finalized.'}
     </div>
   </div>
 
@@ -47,5 +51,5 @@ const siteOrigin = net.siteOrigin;
     <a href="/help/submit-a-governance-action/">How submitting works</a>
   </p>
 
-  <SubmitGovAction network={network} displayName={displayName} openDrafts={openDrafts} siteOrigin={siteOrigin} client:load />
+  <SubmitGovAction network={network} displayName={displayName} openDrafts={openDrafts} siteOrigin={siteOrigin} cosponsorEnabled={cosponsorEnabled} client:load />
 </Layout>

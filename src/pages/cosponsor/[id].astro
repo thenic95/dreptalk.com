@@ -1,0 +1,21 @@
+---
+export const prerender = false;
+import Layout from '@/layouts/Layout.astro';
+import Campaign from '@/components/cosponsor/Campaign';
+import { currentNetwork, runtimeEnv } from '@/lib/api/response';
+import { pilot } from '@/lib/cosponsor/gate';
+import { requestDb } from '@/lib/db/requestDb';
+
+const { id } = Astro.params;
+const env = runtimeEnv(Astro.locals);
+const db = requestDb();
+if (!pilot(currentNetwork().network, env) || !db || !id || !/^[0-9a-f]{56}$/.test(id) ||
+    !await db.prepare('SELECT 1 FROM cosponsor_campaigns WHERE id=?').bind(id).first()) {
+  return new Response('Campaign unavailable', { status: 404 });
+}
+Astro.response.headers.set('Cache-Control', 'no-store');
+---
+<Layout title="CoSponsor · Preprod - DRepTalk" description="Review a testnet Info Action deposit and recover principal." noindex={true}>
+  <Campaign id={id} paused={env.COSPONSOR_PAUSE_FUNDING === 'true'} client:load />
+  <noscript>Enable JavaScript to verify this campaign or use the standalone CoSponsor recovery tool.</noscript>
+</Layout>

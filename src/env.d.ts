@@ -52,6 +52,8 @@ declare namespace Cloudflare {
      *  the newest Governance Review edition for the review-announce phase. */
     SITE?: Fetcher;
     CARDANO_NETWORK?: string;
+    COSPONSOR_PILOT?: string;
+    COSPONSOR_PAUSE_FUNDING?: string;
     /** Optional Koios secret for higher rate limits (app proxy + gov-sync). */
     KOIOS_API_KEY?: string;
     /** Local end-to-end tests only: a loopback Koios fixture server, honored on preprod only. */

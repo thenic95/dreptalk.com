@@ -19,7 +19,7 @@
 // guard and the wallet transitions are unit-tested without a DOM. The enabled
 // CIP-30 api object itself stays in enabledApiRef: it is a live IPC handle,
 // not data.
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { fetchWithTimeout } from '@/lib/http/fetchWithTimeout.js';
@@ -170,7 +170,10 @@ type Phase =
   // the form off the screen.
   | { status: 'error'; message: string; step: 'connect' | 'submit'; detail?: string | null };
 
+const OpenCampaign = lazy(() => import('./cosponsor/Open.js'));
+
 export interface SubmitGovActionProps {
+  cosponsorEnabled?: boolean;
   network: CardanoNetwork;
   /**
    * The signed-in user's display name, resolved by the page the way /home/
@@ -384,7 +387,8 @@ function DepositInfo({ deposit, network }: { deposit: DepositState; network: Car
 // React component
 // ---------------------------------------------------------------------------
 
-export default function SubmitGovAction({ network, displayName, openDrafts = [], siteOrigin }: SubmitGovActionProps) {
+export default function SubmitGovAction({ network, displayName, openDrafts = [], siteOrigin, cosponsorEnabled }: SubmitGovActionProps) {
+  const [poolDeposit, setPoolDeposit] = useState(false);
   // resolveNetwork returns the same cached config object for a given
   // network every call, so this needs no memoization to stay referentially
   // stable across renders.
@@ -866,6 +870,8 @@ export default function SubmitGovAction({ network, displayName, openDrafts = [],
   // they replace or remove the row the control is showing, rather than only
   // ever the one it added itself.
   const selectedDraftSlug = effectiveLinkedDraftSlug(state, openDrafts, draftSiteOrigin);
+  const showCampaign = cosponsorEnabled && network === 'preprod' && state.type === 'InfoAction';
+  const openCampaign = showCampaign && poolDeposit;
   function handleLinkDraft(pick: { slug: string; title: string }) {
     dispatch({
       kind: 'linkDraft',
@@ -1646,7 +1652,13 @@ export default function SubmitGovAction({ network, displayName, openDrafts = [],
         <DraftRestoreBanner savedAt={restoredAt} now={Date.now()} onDiscard={handleDiscardDraft} disabled={busy} />
       )}
 
-      <DepositInfo deposit={deposit} network={network} />
+      {openCampaign ? (
+        <div className="callout callout--info" role="status">
+          <div className="callout__body">
+            CoSponsor sends the ledger deposit back to the campaign script. Contributors recover their principal in separate transactions.
+          </div>
+        </div>
+      ) : <DepositInfo deposit={deposit} network={network} />}
 
       <form
         ref={formRef}
@@ -1655,7 +1667,7 @@ export default function SubmitGovAction({ network, displayName, openDrafts = [],
           // Signing starts only from the review's Sign and submit. The form
           // has no submit button, so this is a backstop for anything else
           // that submits it: it opens the review.
-          if (!busy) openReview();
+          if (!busy && !openCampaign) openReview();
         }}
         style={{ display: 'flex', flexDirection: 'column', gap: '0.875rem' }}
       >
@@ -1885,6 +1897,19 @@ export default function SubmitGovAction({ network, displayName, openDrafts = [],
           </CountedField>
         )}
 
+        {showCampaign && (
+          <label style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+            <input type="checkbox" checked={poolDeposit} disabled={busy} onChange={(e) => setPoolDeposit(e.target.checked)} />
+            Fund the deposit with CoSponsor on Preprod
+          </label>
+        )}
+        {openCampaign ? (
+          selectedDraftSlug && openDrafts.some(d => d.own && d.slug === selectedDraftSlug) ? (
+            <Suspense fallback={<p>Loading CoSponsor…</p>}>
+              <OpenCampaign draft={selectedDraftSlug} fields={metadata} epoch={epochParamsRow?.epoch_no ?? undefined} />
+            </Suspense>
+          ) : <p>Link one of your open Proposal Drafts to start funding.</p>
+        ) : <>
         {/* Order of operations, stated before the button rather than
             discovered at the wallet prompt. The publish step comes first
             because the transaction anchors the document by its hash, so
@@ -1996,6 +2021,7 @@ export default function SubmitGovAction({ network, displayName, openDrafts = [],
               : 'Please review and approve the transaction in your wallet.'}
           </p>
         )}
+        </>}
       </form>
     </div>
   );

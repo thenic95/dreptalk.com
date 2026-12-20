@@ -1,0 +1,137 @@
+{
+  "source": "https://github.com/SundaeSwap-finance/cosponsor-contracts",
+  "commit": "91759bff0433092c871decca6a000f04528c27c5",
+  "originalSha256": {
+    "aiken.toml": "1b95d251aeed778a9d9e35389488422cdf1683324853260f04dd28e13966a0b7",
+    "aiken.lock": "7db0cbe54696003744e71de7c36e4f535f613ab87a06faaa82aa4588bb825d1c",
+    "plutus.json": "c2d6827d7195bc58cfaa1a182298baaffa318b8c3dff0b4e539c43cdfeb2360c",
+    "LICENSE": "86d575fd26e5ddb0adc81380cfc0a89808ded37439b0b5758119b4d02412dda0",
+    "offchain/bun.lock": "1e2ce336d68a1223fcd2901614824f07065beea3fe6dfe554d17869570812c8a",
+    "offchain/package.json": "dc229da2c00cef52b7067567aac7fb42264ab5170d48e97a4dc8cacdfdfb85ea",
+    "offchain/package-lock.json": "cc6e8b70a2b8d6959de8eea1063e0f04b417296d0f7d6ff52c1ef70705aaafa7",
+    "offchain/LICENSE": "86d575fd26e5ddb0adc81380cfc0a89808ded37439b0b5758119b4d02412dda0"
+  },
+  "compiler": {
+    "name": "Aiken",
+    "version": "v1.1.17+c3a7fba"
+  },
+  "original": {
+    "fuzz": "main",
+    "check": "fail",
+    "build": "fail"
+  },
+  "comparison": {
+    "stdlib": "v2.2.0",
+    "mpf": "2.0.1",
+    "fuzz": "v2.2.0",
+    "manifest": "5a58402ca7e158c86cc1cd4193132729fff1a9eba12d4b543d8ee56814006fb8",
+    "lock": "5e2e3810974231745c42dd58266e9baa315d5be76fe49fcbe01dd34664b23ee5",
+    "seed": 3790695577,
+    "summary": {
+      "total": 7,
+      "passed": 7,
+      "failed": 0,
+      "kind": {
+        "unit": 0,
+        "property": 7
+      }
+    },
+    "silent": {
+      "sha256": "22b797b24fbb4ca977e4f435b33805c1f9fe0ecddce2205a9638186f64c0d696",
+      "hashes": {
+        "always_true": "def68337867cb4f1f95b6b811fedbfcdd7780d10a95cc072077088ea",
+        "cosponsor": "57aacdd245d4ba6b5884536029dddfe7898ee214db21940daeefe348",
+        "cosponsor_state": "28e3c3eae93c94501feb8ae9060b5d64ada82b96ca286019ddad2343"
+      }
+    },
+    "verbose": {
+      "sha256": "c2d6827d7195bc58cfaa1a182298baaffa318b8c3dff0b4e539c43cdfeb2360c",
+      "hashes": {
+        "always_true": "465209195f27c99dfefdcb725e939ad3262339a9b150992b66673be8",
+        "cosponsor": "f27337021119ab3eff66238123e8c1c1f2c545a302aa5378f263e68e",
+        "cosponsor_state": "687c030cf14df211530e7c2d6b5ba83131a2f9e01a066f028b8f5f03"
+      }
+    }
+  },
+  "offchain": {
+    "name": "@sundaeswap/cosponsor-sdk",
+    "version": "0.0.9",
+    "license": "MIT",
+    "bun": "1.2.22",
+    "node": "v26.15.1",
+    "npm": "11.21.3",
+    "uplcCommit": "2d99037a215950b46a47a13eb69a12190cb25836",
+    "build": "pass",
+    "tests": 165,
+    "failed": 0,
+    "expectations": 322,
+    "files": 22,
+    "resolved": {
+      "@aiken-lang/merkle-patricia-forestry": {
+        "version": "1.3.1",
+        "license": "MPL-2.0",
+        "licenseSha256": "1f256ecad192880510e84ad60474eab7589218784b9a50bc7ceee34c2b91f1d5"
+      },
+      "@blaze-cardano/core": {
+        "version": "0.7.0",
+        "license": "Apache-2.0",
+        "licenseSha256": "6ac18f33445cce5e70936870887d75e7f09b75a59a27c135d3a4e4ad1f4908a9"
+      },
+      "@blaze-cardano/data": {
+        "version": "0.6.4",
+        "license": "Apache-2.0",
+        "licenseSha256": "6ac18f33445cce5e70936870887d75e7f09b75a59a27c135d3a4e4ad1f4908a9"
+      },
+      "@blaze-cardano/ogmios": {
+        "version": "0.0.7",
+        "license": "Apache-2.0",
+        "licenseSha256": "6ac18f33445cce5e70936870887d75e7f09b75a59a27c135d3a4e4ad1f4908a9"
+      },
+      "@blaze-cardano/sdk": {
+        "version": "0.2.43",
+        "license": "Apache-2.0",
+        "licenseSha256": "6ac18f33445cce5e70936870887d75e7f09b75a59a27c135d3a4e4ad1f4908a9"
+      },
+      "@blaze-cardano/uplc": {
+        "version": "0.3.9",
+        "license": "Apache-2.0",
+        "licenseSha256": "6ac18f33445cce5e70936870887d75e7f09b75a59a27c135d3a4e4ad1f4908a9"
+      },
+      "@scure/bip39": {
+        "version": "2.0.0",
+        "license": "MIT",
+        "licenseSha256": "1565efd0ec4580bfaa96c7eeaaa9af3791baa1cc562c3bde62d0a055910b9ec7"
+      },
+      "dotenv": {
+        "version": "16.6.1",
+        "license": "BSD-2-Clause",
+        "licenseSha256": "74b629b24865e1e83c5277ee84590b7937644d6fd959d0c7bdce758676cd2ced"
+      },
+      "ws": {
+        "version": "8.18.3",
+        "license": "MIT",
+        "licenseSha256": "2b29dcfe0d6471f7e8c92c5fb38c9f93edee10330937055440192f1832b1ecef"
+      },
+      "@blaze-cardano/tx": {
+        "version": "0.13.4",
+        "license": "Apache-2.0",
+        "licenseSha256": "6ac18f33445cce5e70936870887d75e7f09b75a59a27c135d3a4e4ad1f4908a9"
+      },
+      "uplc-node": {
+        "version": "0.0.5",
+        "license": null,
+        "licenseSha256": null
+      },
+      "typescript": {
+        "version": "5.9.2",
+        "license": "Apache-2.0",
+        "licenseSha256": "a7d00bfd54525bc694b6e32f64c7ebcf5e6b7ae3657be5cc12767bce74654a47"
+      },
+      "tsdown": {
+        "version": "0.20.0-beta.3",
+        "license": "MIT",
+        "licenseSha256": "e6856ae5da11ab9028d3dde5fd2bffacaa4e696b8413fd01ef82c7f6537ef371"
+      }
+    }
+  }
+}

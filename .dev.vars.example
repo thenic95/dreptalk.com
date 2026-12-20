@@ -11,6 +11,10 @@
 # Network the app and gov-sync talk to. Local dev always runs on preprod.
 CARDANO_NETWORK=preprod
 
+# Optional isolated rehearsal only. See cosponsor/README.md before enabling.
+# COSPONSOR_PILOT=rehearsal
+# COSPONSOR_PAUSE_FUNDING=true
+
 # Koios token for higher rate limits (app proxy and gov-sync). A free
 # koios.rest account is enough locally, the same token works on every network.
 # KOIOS_API_KEY=

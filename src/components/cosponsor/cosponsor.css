@@ -1,0 +1,179 @@
+.cs {
+  display: grid;
+  gap: 1.25rem;
+  min-width: 0;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  font-size: 0.9375rem;
+}
+.cs-campaign {
+  max-width: 48rem;
+  margin: 2rem auto 4rem;
+}
+.cs .cs-panel,
+.cs .cs-terms,
+.cs .cs-warning {
+  border-radius: 1rem;
+  padding: clamp(1rem, 3vw, 1.65rem);
+  border: 1px solid var(--border);
+  background: var(--bg);
+  min-width: 0;
+}
+.cs h1,
+.cs h2,
+.cs h3 {
+  margin: 0.25rem 0 0.6rem;
+  line-height: 1.3;
+}
+.cs h1 {
+  font-size: clamp(1.7rem, 5vw, 2.45rem);
+  letter-spacing: -0.04em;
+}
+.cs h2 {
+  font-size: 1.35rem;
+  letter-spacing: -0.02em;
+}
+.cs p {
+  margin: 0.65rem 0;
+}
+.cs :last-child {
+  margin-bottom: 0;
+}
+.cs .cs-value {
+  font-size: 1.07rem;
+  font-variant-numeric: tabular-nums;
+}
+.cs .cs-value strong {
+  font-size: 1.5rem;
+}
+.cs .cs-summary {
+  background: linear-gradient(135deg, var(--avatar-ground), var(--surface-2) 85%);
+}
+.cs progress {
+  width: 100%;
+  height: 0.85rem;
+  accent-color: var(--accent);
+  display: block;
+  margin: 0.6rem 0 0.4rem;
+}
+.cs .cs-review {
+  border-color: var(--accent);
+}
+.cs .cs-terms {
+  background: var(--surface);
+  font-size: 0.9rem;
+}
+.cs .cs-warning {
+  border-left: 0.3rem solid var(--c-cc);
+  background: var(--surface-2);
+}
+.cs .cs-row {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-end;
+  flex-wrap: wrap;
+}
+.cs .cs-between {
+  justify-content: space-between;
+  align-items: center;
+}
+.cs .cs-label,
+.cs .cs-stage {
+  font-weight: 750;
+  color: var(--accent);
+  font-size: 0.8rem;
+  margin-top: 0;
+}
+.cs .cs-label {
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.cs .cs-stage {
+  border-radius: 2rem;
+  background: var(--bg);
+  padding: 0.25rem 0.875rem;
+}
+.cs code,
+.cs pre {
+  font-size: 0.83rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.cs pre {
+  background: var(--surface);
+  padding: 0.8rem;
+  max-height: 16rem;
+  overflow: auto;
+}
+.cs .cs-pre {
+  white-space: pre-wrap;
+}
+.cs details {
+  margin: 0.875rem 0;
+}
+.cs summary {
+  cursor: pointer;
+  font-weight: 650;
+  color: var(--accent);
+}
+.cs dl {
+  display: grid;
+  grid-template-columns: minmax(7rem, 30%) 1fr;
+  gap: 0.65rem 1rem;
+}
+.cs dt {
+  color: var(--muted);
+}
+.cs dd {
+  margin: 0;
+  min-width: 0;
+}
+.cs .cs-pair {
+  display: contents;
+}
+.cs label {
+  display: grid;
+  gap: 0.3rem;
+  font-weight: 600;
+  width: fit-content;
+  max-width: 100%;
+}
+.cs input:not([type="checkbox"]),
+.cs select {
+  font: inherit;
+  border: 1px solid var(--border);
+  padding: 0.625rem 0.75rem;
+  border-radius: 0.5rem;
+  color: var(--fg);
+  background: var(--surface);
+  width: 100%;
+  min-width: 0;
+}
+.cs .cs-ack {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.625rem;
+  margin: 1rem 0;
+}
+.cs .cs-ack input {
+  margin-top: 0.32rem;
+}
+.cs .cs-item {
+  border-top: 1px solid var(--border);
+  margin-top: 1rem;
+  padding-top: 0.5rem;
+}
+.cs .cs-panel > .btn {
+  margin-top: 1rem;
+}
+@media (max-width: 32rem) {
+  .cs dl {
+    display: block;
+  }
+  .cs dt {
+    margin-top: 0.625rem;
+  }
+  .cs .cs-row {
+    gap: 0.5rem;
+  }
+}

@@ -1,0 +1,5 @@
+build/
+plutus.json
+artifacts/
+*.signed
+*.skey

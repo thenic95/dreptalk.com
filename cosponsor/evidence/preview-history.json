@@ -1,0 +1,81 @@
+{
+  "scope": "Historical public Preview Info Actions unrelated to CoSponsor. Timing observations only.",
+  "observed": "2026-12-20",
+  "proposals": "https://preview.koios.rest/api/v1/proposal_list?proposal_type=eq.InfoAction&dropped_epoch=not.is.null&order=dropped_epoch.desc&limit=8",
+  "rewards": "https://preview.koios.rest/api/v1/account_rewards",
+  "match": "For each return_address, find a single proposal_refund for the deposit with spendable_epoch equal to dropped_epoch. These rows have different return addresses.",
+  "samples": [
+    {
+      "action": "3f2eace9b7bf68a5cb7f1938e56a41f1db0d91020ab1af54ce6bc48e25e592ca#0",
+      "proposed": 1452,
+      "expired": 1483,
+      "dropped": 1484,
+      "deposit": "1000000000",
+      "refund": "1000000000",
+      "spendable": 1484
+    },
+    {
+      "action": "7ae3d30acf51bc081583b89843de1a1007c120e47af9a7a0676684edc3c44565#0",
+      "proposed": 1451,
+      "expired": 1482,
+      "dropped": 1483,
+      "deposit": "1000000000",
+      "refund": "1000000000",
+      "spendable": 1483
+    },
+    {
+      "action": "05aabaf11a984cf78302b85e41fbac33cf6f6cf987f3d7a341af790f80fc67d5#0",
+      "proposed": 1449,
+      "expired": 1480,
+      "dropped": 1481,
+      "deposit": "1000000000",
+      "refund": "1000000000",
+      "spendable": 1481
+    },
+    {
+      "action": "c6b8228512190db6fdb10299d324d25e0f0af578af100fb45b22eea7a9eada77#0",
+      "proposed": 1445,
+      "expired": 1476,
+      "dropped": 1477,
+      "deposit": "1000000000",
+      "refund": "1000000000",
+      "spendable": 1477
+    },
+    {
+      "action": "35a7489d9567548320b4774c4decb66598c2ae8abd9a7f0fa030c49f11a05db8#0",
+      "proposed": 1445,
+      "expired": 1476,
+      "dropped": 1477,
+      "deposit": "1000000000",
+      "refund": "1000000000",
+      "spendable": 1477
+    },
+    {
+      "action": "68c05b41fecea54fe46dd7f99a316243dc9331fb1cb5df75420105cca85520a6#0",
+      "proposed": 1444,
+      "expired": 1475,
+      "dropped": 1476,
+      "deposit": "1000000000",
+      "refund": "1000000000",
+      "spendable": 1476
+    },
+    {
+      "action": "d1c0a7801943f80077046609a19cae5e90ba6e915086744b8ea527113f0ba52b#0",
+      "proposed": 1444,
+      "expired": 1475,
+      "dropped": 1476,
+      "deposit": "1000000000",
+      "refund": "1000000000",
+      "spendable": 1476
+    },
+    {
+      "action": "5634845753337bc2bd7c3146c65a30940a9f2f80da84be388142fb941dec41e5#0",
+      "proposed": 1434,
+      "expired": 1465,
+      "dropped": 1466,
+      "deposit": "1000000000",
+      "refund": "1000000000",
+      "spendable": 1466
+    }
+  ]
+}

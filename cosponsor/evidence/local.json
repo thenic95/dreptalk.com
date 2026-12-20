@@ -1,0 +1,851 @@
+{
+  "network": "local",
+  "networkMagic": 42,
+  "slotLength": 0.1,
+  "epochLength": 750,
+  "start": "2026-12-20T13:59:29Z",
+  "protocol": {
+    "major": 11,
+    "minor": 0
+  },
+  "lifetime": 1,
+  "deposit": 1000000000,
+  "node": "cardano-node 11.2.4 - darwin-aarch64 - ghc-9.6",
+  "cli": "cardano-cli 11.7.0.0 - darwin-aarch64 - ghc-9.6",
+  "kupo": "v2.12.0+491918",
+  "ogmios": "v7.0.0 (ef123abd)",
+  "registrationDeposit": 2000000,
+  "parametersDigest": "5d9875ee7d8f1aa89a76a460b4d0863eaa36d74813e2d642fad72ca97a264643",
+  "campaigns": [
+    {
+      "templateHash": "b8dbecbb45f9ce57af136d63972edd89ba26ca4bb3712839fd9374ad",
+      "campaign": "740f5bc535779b60964e3db7ed60999d75dddd3a76689528e9a6aabf",
+      "returnAccount": "stake_test17p6q7k79x4mekcykfc7m0mtqnxwhthwa8fmx39fgaxn240cr5jg7h",
+      "snapshot": {
+        "version": "0.1.0",
+        "network": "local",
+        "magic": 42,
+        "action": "InfoAction",
+        "draft": "local-rehearsal",
+        "seed": "7974a1f575762ec83330977140ba6c5a0c5f7f263b26b7da60c7bb0a9d1942cd#0",
+        "epoch": 0,
+        "lifetime": 1,
+        "cutoffSlot": 440,
+        "cutoffMs": 1797775213000,
+        "earliestReturnMs": 1797775394000,
+        "target": "1000000000",
+        "minimum": "2000000",
+        "reserve": "6000000",
+        "anchorUrl": "ipfs://bafkreicsbzm2jyxq657znp7oko2t3t65jvvfrzezqx7fxtnyjhsbmohcem",
+        "anchorHash": "05cc9f056efbae16c5f7eab0e6be18459aa6eee4d78524971df0259842643de4"
+      },
+      "procedureHex": "841a3b9aca00581df0740f5bc535779b60964e3db7ed60999d75dddd3a76689528e9a6aabf8106827842697066733a2f2f6261666b7265696373627a6d326a7978713635377a6e70376f6b6f3274337436356a767666727a657a7178376678746e796a6873626d6f6863656d582005cc9f056efbae16c5f7eab0e6be18459aa6eee4d78524971df0259842643de4",
+      "transactions": [
+        {
+          "kind": "create",
+          "hash": "0a5ab91b9453d6e7b3b1e9a0b5a5e8ad4e46f593d726192e24ec7c01c803b904",
+          "fee": 541074,
+          "signedBytes": 6422,
+          "measured": [
+            {
+              "validator": {
+                "index": 0,
+                "purpose": "mint"
+              },
+              "budget": {
+                "memory": 188029,
+                "cpu": 73271415
+              }
+            }
+          ],
+          "standalone": false,
+          "principal": 0,
+          "paid": [],
+          "payoutAddresses": [],
+          "directNodeCheck": false,
+          "rewards": 0,
+          "slot": 39
+        },
+        {
+          "kind": "pledge",
+          "hash": "01c61c97bebc7cf122d8e9ffcb91300cacaa2a293e312c01f5c23526e41e0d76",
+          "fee": 547058,
+          "signedBytes": 6558,
+          "measured": [
+            {
+              "validator": {
+                "index": 0,
+                "purpose": "spend"
+              },
+              "budget": {
+                "memory": 275742,
+                "cpu": 104030051
+              }
+            }
+          ],
+          "standalone": false,
+          "principal": 30000000,
+          "creditedAddress": "000050a1fc75fb493326c9869c735fbf56f53a044677576279d656ade90050a1fc75fb493326c9869c735fbf56f53a044677576279d656ade9",
+          "paid": [],
+          "payoutAddresses": [],
+          "directNodeCheck": false,
+          "rewards": 0,
+          "slot": 45
+        },
+        {
+          "kind": "pledge",
+          "hash": "51ec47a71d52dd501c83e821e9fad27cf2bbff1985ffa0a03d29c65e7744e663",
+          "fee": 550094,
+          "signedBytes": 6627,
+          "measured": [
+            {
+              "validator": {
+                "index": 0,
+                "purpose": "spend"
+              },
+              "budget": {
+                "memory": 300820,
+                "cpu": 112916251
+              }
+            }
+          ],
+          "standalone": false,
+          "principal": 45000000,
+          "creditedAddress": "001b7ae5190c133eb746d76d21229f82be52b737b68db28948971690601b7ae5190c133eb746d76d21229f82be52b737b68db2894897169060",
+          "paid": [],
+          "payoutAddresses": [],
+          "directNodeCheck": false,
+          "rewards": 0,
+          "slot": 53
+        },
+        {
+          "kind": "pledge",
+          "hash": "cbb57083fef8c4b3d450242006e6ae540a25c203264418094460bd67e8a5fcbf",
+          "fee": 553130,
+          "signedBytes": 6696,
+          "measured": [
+            {
+              "validator": {
+                "index": 0,
+                "purpose": "spend"
+              },
+              "budget": {
+                "memory": 325898,
+                "cpu": 121802451
+              }
+            }
+          ],
+          "standalone": false,
+          "principal": 90000000,
+          "creditedAddress": "00bcea9613e178e151e8c2d372aa6118b94cb9fe0be426dc1b69962333bcea9613e178e151e8c2d372aa6118b94cb9fe0be426dc1b69962333",
+          "paid": [],
+          "payoutAddresses": [],
+          "directNodeCheck": false,
+          "rewards": 0,
+          "slot": 62
+        },
+        {
+          "kind": "pledge",
+          "hash": "4b41ead67cd3389a51ffc73b809c570b2eca9c8866e7b280f753934c883924a3",
+          "fee": 556210,
+          "signedBytes": 6766,
+          "measured": [
+            {
+              "validator": {
+                "index": 1,
+                "purpose": "spend"
+              },
+              "budget": {
+                "memory": 350976,
+                "cpu": 130688651
+              }
+            }
+          ],
+          "standalone": false,
+          "principal": 11000000,
+          "creditedAddress": "003e52fc4d710b3075290159e6d9f86f5a21d35866c8a8073db1980c553e52fc4d710b3075290159e6d9f86f5a21d35866c8a8073db1980c55",
+          "paid": [],
+          "payoutAddresses": [],
+          "directNodeCheck": false,
+          "rewards": 0,
+          "slot": 68
+        },
+        {
+          "kind": "pledge",
+          "hash": "2bd5fac37f8387bb6a42aeb6746b6f6d059d384d338b3441f6e531c98ddfcd03",
+          "fee": 559246,
+          "signedBytes": 6835,
+          "measured": [
+            {
+              "validator": {
+                "index": 0,
+                "purpose": "spend"
+              },
+              "budget": {
+                "memory": 376054,
+                "cpu": 139574851
+              }
+            }
+          ],
+          "standalone": false,
+          "principal": 24000000,
+          "creditedAddress": "00fe0fecdcbb04d296155b620853cb434bfb1f1aeb11a825df1d499b6bfe0fecdcbb04d296155b620853cb434bfb1f1aeb11a825df1d499b6b",
+          "paid": [],
+          "payoutAddresses": [],
+          "directNodeCheck": false,
+          "rewards": 0,
+          "slot": 78
+        },
+        {
+          "kind": "pledge",
+          "hash": "26853da5c88bde74cdeefac8d7a461553a0bd845f6c80cc9804032c8a141a93c",
+          "fee": 562282,
+          "signedBytes": 6904,
+          "measured": [
+            {
+              "validator": {
+                "index": 0,
+                "purpose": "spend"
+              },
+              "budget": {
+                "memory": 401132,
+                "cpu": 148461051
+              }
+            }
+          ],
+          "standalone": false,
+          "principal": 200000000,
+          "creditedAddress": "005ad432f8581f7ec5c1f17c02f5ee4e265089781b93a2d195ed61160c5ad432f8581f7ec5c1f17c02f5ee4e265089781b93a2d195ed61160c",
+          "paid": [],
+          "payoutAddresses": [],
+          "directNodeCheck": false,
+          "rewards": 0,
+          "slot": 90
+        },
+        {
+          "kind": "pledge",
+          "hash": "1c89f89cc74c28e42fe5bd9d0e5db609bc75f6f96b2aa7ecd77a07d918987fef",
+          "fee": 565318,
+          "signedBytes": 6973,
+          "measured": [
+            {
+              "validator": {
+                "index": 0,
+                "purpose": "spend"
+              },
+              "budget": {
+                "memory": 426210,
+                "cpu": 157347251
+              }
+            }
+          ],
+          "standalone": false,
+          "principal": 350000000,
+          "creditedAddress": "00d703c12abf5470077260d2f22e01c5c3944aaed50e59978ff228ae35d703c12abf5470077260d2f22e01c5c3944aaed50e59978ff228ae35",
+          "paid": [],
+          "payoutAddresses": [],
+          "directNodeCheck": false,
+          "rewards": 0,
+          "slot": 94
+        },
+        {
+          "kind": "pledge",
+          "hash": "00ccf518ea969f23560e6797125609fd3ae96d41d8668504beda9113e1a4f703",
+          "fee": 568354,
+          "signedBytes": 7042,
+          "measured": [
+            {
+              "validator": {
+                "index": 0,
+                "purpose": "spend"
+              },
+              "budget": {
+                "memory": 449985,
+                "cpu": 165860275
+              }
+            }
+          ],
+          "standalone": false,
+          "principal": 250000000,
+          "creditedAddress": "006f8c64b6949cb15bafbdbe5599fc6b6123c18075ff18df1de23080596f8c64b6949cb15bafbdbe5599fc6b6123c18075ff18df1de2308059",
+          "paid": [],
+          "payoutAddresses": [],
+          "directNodeCheck": false,
+          "rewards": 0,
+          "staleCompetitorRejected": true,
+          "slot": 104
+        },
+        {
+          "kind": "submit",
+          "hash": "83b42fa5200f819aa2dead99457c090124b485d0ef2837a77af30fa4e7416349",
+          "fee": 573942,
+          "signedBytes": 7169,
+          "measured": [
+            {
+              "validator": {
+                "index": 0,
+                "purpose": "spend"
+              },
+              "budget": {
+                "memory": 471855,
+                "cpu": 246607853
+              }
+            }
+          ],
+          "standalone": false,
+          "principal": 0,
+          "paid": [],
+          "payoutAddresses": [],
+          "directNodeCheck": false,
+          "rewards": 0,
+          "staleCompetitorRejected": true,
+          "slot": 113
+        },
+        {
+          "kind": "collect-return",
+          "hash": "bdfb63fa6f1edbee0a77af5574810611837c791dee110205c1e02e34ff949679",
+          "fee": 561468,
+          "signedBytes": 7033,
+          "measured": [
+            {
+              "validator": {
+                "index": 0,
+                "purpose": "spend"
+              },
+              "budget": {
+                "memory": 336615,
+                "cpu": 127532668
+              }
+            },
+            {
+              "validator": {
+                "index": 0,
+                "purpose": "withdraw"
+              },
+              "budget": {
+                "memory": 60211,
+                "cpu": 18980466
+              }
+            }
+          ],
+          "standalone": true,
+          "principal": 0,
+          "paid": [],
+          "payoutAddresses": [],
+          "directNodeCheck": true,
+          "rewards": 1000000000,
+          "slot": 2284
+        },
+        {
+          "kind": "claim",
+          "hash": "133de32df0b68b0062adade830833a82d04329679366229ead507aaa234d7e68",
+          "fee": 566682,
+          "signedBytes": 7004,
+          "measured": [
+            {
+              "validator": {
+                "index": 1,
+                "purpose": "spend"
+              },
+              "budget": {
+                "memory": 525900,
+                "cpu": 194760322
+              }
+            }
+          ],
+          "standalone": true,
+          "principal": 0,
+          "paid": [
+            250000000
+          ],
+          "payoutAddresses": [
+            "006f8c64b6949cb15bafbdbe5599fc6b6123c18075ff18df1de23080596f8c64b6949cb15bafbdbe5599fc6b6123c18075ff18df1de2308059"
+          ],
+          "directNodeCheck": true,
+          "rewards": 0,
+          "staleCompetitorRejected": true,
+          "slot": 2306
+        },
+        {
+          "kind": "claim",
+          "hash": "6441bef20d02ce6165032cc4d96009ec50aaf6cc6dd658264d9d0339662794a3",
+          "fee": 563646,
+          "signedBytes": 6935,
+          "measured": [
+            {
+              "validator": {
+                "index": 0,
+                "purpose": "spend"
+              },
+              "budget": {
+                "memory": 499657,
+                "cpu": 186061425
+              }
+            }
+          ],
+          "standalone": true,
+          "principal": 0,
+          "paid": [
+            30000000
+          ],
+          "payoutAddresses": [
+            "000050a1fc75fb493326c9869c735fbf56f53a044677576279d656ade90050a1fc75fb493326c9869c735fbf56f53a044677576279d656ade9"
+          ],
+          "directNodeCheck": true,
+          "rewards": 0,
+          "staleCompetitorRejected": true,
+          "slot": 2328
+        },
+        {
+          "kind": "claim",
+          "hash": "486258255ea3cf364da91ea65e9c71773f3275a1af552239caf18d8371497008",
+          "fee": 589158,
+          "signedBytes": 6892,
+          "measured": [
+            {
+              "validator": {
+                "index": 0,
+                "purpose": "spend"
+              },
+              "budget": {
+                "memory": 546177,
+                "cpu": 204387718
+              }
+            }
+          ],
+          "standalone": false,
+          "principal": 0,
+          "paid": [
+            90000000,
+            200000000
+          ],
+          "payoutAddresses": [
+            "00bcea9613e178e151e8c2d372aa6118b94cb9fe0be426dc1b69962333bcea9613e178e151e8c2d372aa6118b94cb9fe0be426dc1b69962333",
+            "005ad432f8581f7ec5c1f17c02f5ee4e265089781b93a2d195ed61160c5ad432f8581f7ec5c1f17c02f5ee4e265089781b93a2d195ed61160c"
+          ],
+          "directNodeCheck": true,
+          "rewards": 0,
+          "staleCompetitorRejected": true,
+          "slot": 2343
+        },
+        {
+          "kind": "claim",
+          "hash": "1e5ccdf711a03d8e93f695a24f3129715dd3722dafd8740fd28e12e7f482088b",
+          "fee": 640094,
+          "signedBytes": 6804,
+          "measured": [
+            {
+              "validator": {
+                "index": 0,
+                "purpose": "spend"
+              },
+              "budget": {
+                "memory": 611653,
+                "cpu": 231948548
+              }
+            }
+          ],
+          "standalone": false,
+          "principal": 0,
+          "paid": [
+            45000000,
+            11000000,
+            24000000,
+            350000000
+          ],
+          "payoutAddresses": [
+            "001b7ae5190c133eb746d76d21229f82be52b737b68db28948971690601b7ae5190c133eb746d76d21229f82be52b737b68db2894897169060",
+            "003e52fc4d710b3075290159e6d9f86f5a21d35866c8a8073db1980c553e52fc4d710b3075290159e6d9f86f5a21d35866c8a8073db1980c55",
+            "00fe0fecdcbb04d296155b620853cb434bfb1f1aeb11a825df1d499b6bfe0fecdcbb04d296155b620853cb434bfb1f1aeb11a825df1d499b6b",
+            "00d703c12abf5470077260d2f22e01c5c3944aaed50e59978ff228ae35d703c12abf5470077260d2f22e01c5c3944aaed50e59978ff228ae35"
+          ],
+          "directNodeCheck": true,
+          "rewards": 0,
+          "staleCompetitorRejected": true,
+          "slot": 2363
+        }
+      ],
+      "alteredAnchorRejected": true,
+      "confirmed": {
+        "anchor": {
+          "dataHash": "05cc9f056efbae16c5f7eab0e6be18459aa6eee4d78524971df0259842643de4",
+          "url": "ipfs://bafkreicsbzm2jyxq657znp7oko2t3t65jvvfrzezqx7fxtnyjhsbmohcem"
+        },
+        "deposit": 1000000000,
+        "govAction": {
+          "tag": "InfoAction"
+        },
+        "returnAddr": {
+          "credential": {
+            "scriptHash": "740f5bc535779b60964e3db7ed60999d75dddd3a76689528e9a6aabf"
+          },
+          "network": "Testnet"
+        }
+      },
+      "batch": [
+        {
+          "validator": {
+            "index": 1,
+            "purpose": "spend"
+          },
+          "budget": {
+            "memory": 1013937,
+            "cpu": 376651002
+          }
+        }
+      ],
+      "redirectedBatchRejected": true,
+      "settlement": {
+        "credited": 1000000000,
+        "paid": 1000000000,
+        "retainedReserve": 6000000,
+        "returnedToScript": 1000000000,
+        "payoutTopUps": 0,
+        "separatelyPaidFees": 8497756,
+        "stage": "Closed"
+      }
+    },
+    {
+      "templateHash": "b8dbecbb45f9ce57af136d63972edd89ba26ca4bb3712839fd9374ad",
+      "campaign": "0eeffb42958603a2e572b8e7be1e167a9bf44628d0d9d40ac2c86f3c",
+      "returnAccount": "stake_test17q8wl76zjkrq8gh9w2uw00s7zeafhazx9rgdn4q2ctyx70qatlmrm",
+      "snapshot": {
+        "version": "0.1.0",
+        "network": "local",
+        "magic": 42,
+        "action": "InfoAction",
+        "draft": "local-rehearsal",
+        "seed": "83b42fa5200f819aa2dead99457c090124b485d0ef2837a77af30fa4e7416349#1",
+        "epoch": 0,
+        "lifetime": 1,
+        "cutoffSlot": 523,
+        "cutoffMs": 1797775221300,
+        "earliestReturnMs": 1797775394000,
+        "target": "1000000000",
+        "minimum": "2000000",
+        "reserve": "6000000",
+        "anchorUrl": "ipfs://bafkreicsbzm2jyxq657znp7oko2t3t65jvvfrzezqx7fxtnyjhsbmohcem",
+        "anchorHash": "05cc9f056efbae16c5f7eab0e6be18459aa6eee4d78524971df0259842643de4"
+      },
+      "procedureHex": "841a3b9aca00581df00eeffb42958603a2e572b8e7be1e167a9bf44628d0d9d40ac2c86f3c8106827842697066733a2f2f6261666b7265696373627a6d326a7978713635377a6e70376f6b6f3274337436356a767666727a657a7178376678746e796a6873626d6f6863656d582005cc9f056efbae16c5f7eab0e6be18459aa6eee4d78524971df0259842643de4",
+      "transactions": [
+        {
+          "kind": "create",
+          "hash": "05fd092a35e9c8d2f6c022dcd49fe14be4ee27ee56d9ab200a8d03607367b667",
+          "fee": 541074,
+          "signedBytes": 6422,
+          "measured": [
+            {
+              "validator": {
+                "index": 0,
+                "purpose": "mint"
+              },
+              "budget": {
+                "memory": 188029,
+                "cpu": 73271415
+              }
+            }
+          ],
+          "standalone": false,
+          "principal": 0,
+          "paid": [],
+          "payoutAddresses": [],
+          "directNodeCheck": false,
+          "rewards": 0,
+          "slot": 131
+        },
+        {
+          "kind": "pledge",
+          "hash": "c06b6374a275fae9fe45a38eca41eb7e2c21446a0e36c31852705c6c58b873fc",
+          "fee": 547058,
+          "signedBytes": 6558,
+          "measured": [
+            {
+              "validator": {
+                "index": 0,
+                "purpose": "spend"
+              },
+              "budget": {
+                "memory": 275742,
+                "cpu": 104030051
+              }
+            }
+          ],
+          "standalone": false,
+          "principal": 350000000,
+          "creditedAddress": "000050a1fc75fb493326c9869c735fbf56f53a044677576279d656ade90050a1fc75fb493326c9869c735fbf56f53a044677576279d656ade9",
+          "paid": [],
+          "payoutAddresses": [],
+          "directNodeCheck": false,
+          "rewards": 0,
+          "slot": 136
+        },
+        {
+          "kind": "pledge",
+          "hash": "c2672aab05ad2932fc9be603f76bfd0cda87ad027a44d1d1a4627f4ee578b498",
+          "fee": 550094,
+          "signedBytes": 6627,
+          "measured": [
+            {
+              "validator": {
+                "index": 1,
+                "purpose": "spend"
+              },
+              "budget": {
+                "memory": 299517,
+                "cpu": 112543075
+              }
+            }
+          ],
+          "standalone": false,
+          "principal": 650000000,
+          "creditedAddress": "001b7ae5190c133eb746d76d21229f82be52b737b68db28948971690601b7ae5190c133eb746d76d21229f82be52b737b68db2894897169060",
+          "paid": [],
+          "payoutAddresses": [],
+          "directNodeCheck": false,
+          "rewards": 0,
+          "slot": 148
+        },
+        {
+          "kind": "refund",
+          "hash": "030f0b3af04f74051e42125b3b0e1719c2d21170d4af611f1238efe8ee3e0ace",
+          "fee": 546970,
+          "signedBytes": 6556,
+          "measured": [
+            {
+              "validator": {
+                "index": 1,
+                "purpose": "spend"
+              },
+              "budget": {
+                "memory": 380441,
+                "cpu": 148070335
+              }
+            }
+          ],
+          "standalone": true,
+          "principal": 0,
+          "paid": [
+            350000000
+          ],
+          "payoutAddresses": [
+            "000050a1fc75fb493326c9869c735fbf56f53a044677576279d656ade90050a1fc75fb493326c9869c735fbf56f53a044677576279d656ade9"
+          ],
+          "directNodeCheck": true,
+          "rewards": 0,
+          "slot": 558
+        },
+        {
+          "kind": "refund",
+          "hash": "f5c77d2fa84d06329ac6c9376754ab4d69bcad015474b1ff2a72bd7d1e949865",
+          "fee": 543846,
+          "signedBytes": 6485,
+          "measured": [
+            {
+              "validator": {
+                "index": 0,
+                "purpose": "spend"
+              },
+              "budget": {
+                "memory": 354799,
+                "cpu": 139519771
+              }
+            }
+          ],
+          "standalone": true,
+          "principal": 0,
+          "paid": [
+            650000000
+          ],
+          "payoutAddresses": [
+            "001b7ae5190c133eb746d76d21229f82be52b737b68db28948971690601b7ae5190c133eb746d76d21229f82be52b737b68db2894897169060"
+          ],
+          "directNodeCheck": true,
+          "rewards": 0,
+          "slot": 592
+        }
+      ],
+      "settlement": {
+        "credited": 1000000000,
+        "paid": 1000000000,
+        "retainedReserve": 6000000,
+        "returnedToScript": 0,
+        "payoutTopUps": 0,
+        "separatelyPaidFees": 2729042,
+        "stage": "Closed"
+      }
+    },
+    {
+      "templateHash": "b8dbecbb45f9ce57af136d63972edd89ba26ca4bb3712839fd9374ad",
+      "campaign": "5504008697f49ddc6541e1661ea5a7d2d5edd6c750d7fde7c0130ea1",
+      "returnAccount": "stake_test17p2sgqyxjl6fmhr9g8skv8495lfdtmwkcagd0l08cqfsaggxk8sva",
+      "snapshot": {
+        "version": "0.1.0",
+        "network": "local",
+        "magic": 42,
+        "action": "InfoAction",
+        "draft": "local-rehearsal",
+        "seed": "c06b6374a275fae9fe45a38eca41eb7e2c21446a0e36c31852705c6c58b873fc#1",
+        "epoch": 0,
+        "lifetime": 1,
+        "cutoffSlot": 561,
+        "cutoffMs": 1797775225100,
+        "earliestReturnMs": 1797775394000,
+        "target": "1000000000",
+        "minimum": "2000000",
+        "reserve": "6000000",
+        "anchorUrl": "ipfs://bafkreicsbzm2jyxq657znp7oko2t3t65jvvfrzezqx7fxtnyjhsbmohcem",
+        "anchorHash": "05cc9f056efbae16c5f7eab0e6be18459aa6eee4d78524971df0259842643de4"
+      },
+      "procedureHex": "841a3b9aca00581df05504008697f49ddc6541e1661ea5a7d2d5edd6c750d7fde7c0130ea18106827842697066733a2f2f6261666b7265696373627a6d326a7978713635377a6e70376f6b6f3274337436356a767666727a657a7178376678746e796a6873626d6f6863656d582005cc9f056efbae16c5f7eab0e6be18459aa6eee4d78524971df0259842643de4",
+      "transactions": [
+        {
+          "kind": "create",
+          "hash": "a72b379c2ea6b6cbc055739375e8bd27009a529cea5d02086786b1660fe7aa64",
+          "fee": 541074,
+          "signedBytes": 6422,
+          "measured": [
+            {
+              "validator": {
+                "index": 0,
+                "purpose": "mint"
+              },
+              "budget": {
+                "memory": 188029,
+                "cpu": 73271415
+              }
+            }
+          ],
+          "standalone": false,
+          "principal": 0,
+          "paid": [],
+          "payoutAddresses": [],
+          "directNodeCheck": false,
+          "rewards": 0,
+          "slot": 160
+        },
+        {
+          "kind": "pledge",
+          "hash": "a5b6f2184659c846e27641951b63eb7ee1e9e933d90bc6fd61245086b00def8d",
+          "fee": 547058,
+          "signedBytes": 6558,
+          "measured": [
+            {
+              "validator": {
+                "index": 0,
+                "purpose": "spend"
+              },
+              "budget": {
+                "memory": 275742,
+                "cpu": 104030051
+              }
+            }
+          ],
+          "standalone": false,
+          "principal": 5000000,
+          "creditedAddress": "000050a1fc75fb493326c9869c735fbf56f53a044677576279d656ade90050a1fc75fb493326c9869c735fbf56f53a044677576279d656ade9",
+          "paid": [],
+          "payoutAddresses": [],
+          "directNodeCheck": false,
+          "rewards": 0,
+          "slot": 167
+        },
+        {
+          "kind": "pledge",
+          "hash": "995ef9c253080caea52325ac6a7c62f0c0ac86dc2e7dd0d50cf3f8c5164bac27",
+          "fee": 550094,
+          "signedBytes": 6627,
+          "measured": [
+            {
+              "validator": {
+                "index": 0,
+                "purpose": "spend"
+              },
+              "budget": {
+                "memory": 300820,
+                "cpu": 112916251
+              }
+            }
+          ],
+          "standalone": false,
+          "principal": 50000000,
+          "creditedAddress": "001b7ae5190c133eb746d76d21229f82be52b737b68db28948971690601b7ae5190c133eb746d76d21229f82be52b737b68db2894897169060",
+          "paid": [],
+          "payoutAddresses": [],
+          "directNodeCheck": false,
+          "rewards": 0,
+          "slot": 193
+        },
+        {
+          "kind": "refund",
+          "hash": "ce80447022c7bb076be19008c545da61080c46b2a4891e53f8f333970dc58422",
+          "fee": 546970,
+          "signedBytes": 6556,
+          "measured": [
+            {
+              "validator": {
+                "index": 0,
+                "purpose": "spend"
+              },
+              "budget": {
+                "memory": 380441,
+                "cpu": 148070335
+              }
+            }
+          ],
+          "standalone": true,
+          "principal": 0,
+          "paid": [
+            50000000
+          ],
+          "payoutAddresses": [
+            "001b7ae5190c133eb746d76d21229f82be52b737b68db28948971690601b7ae5190c133eb746d76d21229f82be52b737b68db2894897169060"
+          ],
+          "directNodeCheck": true,
+          "rewards": 0,
+          "slot": 614
+        },
+        {
+          "kind": "refund",
+          "hash": "f885461cfe4f3afb1308ae10ea948d29585f333ab53661a7b897944bd10c7857",
+          "fee": 543846,
+          "signedBytes": 6485,
+          "measured": [
+            {
+              "validator": {
+                "index": 1,
+                "purpose": "spend"
+              },
+              "budget": {
+                "memory": 354799,
+                "cpu": 139519771
+              }
+            }
+          ],
+          "standalone": true,
+          "principal": 0,
+          "paid": [
+            5000000
+          ],
+          "payoutAddresses": [
+            "000050a1fc75fb493326c9869c735fbf56f53a044677576279d656ade90050a1fc75fb493326c9869c735fbf56f53a044677576279d656ade9"
+          ],
+          "directNodeCheck": true,
+          "rewards": 0,
+          "slot": 641
+        }
+      ],
+      "settlement": {
+        "credited": 55000000,
+        "paid": 55000000,
+        "retainedReserve": 6000000,
+        "returnedToScript": 0,
+        "payoutTopUps": 0,
+        "separatelyPaidFees": 2729042,
+        "stage": "Closed"
+      }
+    }
+  ],
+  "metadata": "{\"@context\":{\"@language\":\"en-us\",\"CIP100\":\"https://github.com/cardano-foundation/CIPs/blob/master/CIP-0100/README.md#\",\"CIP108\":\"https://github.com/cardano-foundation/CIPs/blob/master/CIP-0108/README.md#\",\"hashAlgorithm\":\"CIP100:hashAlgorithm\",\"body\":{\"@id\":\"CIP108:body\",\"@context\":{\"references\":{\"@id\":\"CIP108:references\",\"@container\":\"@set\",\"@context\":{\"GovernanceMetadata\":\"CIP100:GovernanceMetadataReference\",\"Other\":\"CIP100:OtherReference\",\"label\":\"CIP100:reference-label\",\"uri\":\"CIP100:reference-uri\",\"referenceHash\":{\"@id\":\"CIP108:referenceHash\",\"@context\":{\"hashDigest\":\"CIP108:hashDigest\",\"hashAlgorithm\":\"CIP100:hashAlgorithm\"}}}},\"title\":\"CIP108:title\",\"abstract\":\"CIP108:abstract\",\"motivation\":\"CIP108:motivation\",\"rationale\":\"CIP108:rationale\"}},\"authors\":{\"@id\":\"CIP100:authors\",\"@container\":\"@set\",\"@context\":{\"name\":\"http://xmlns.com/foaf/0.1/name\",\"witness\":{\"@id\":\"CIP100:witness\",\"@context\":{\"witnessAlgorithm\":\"CIP100:witnessAlgorithm\",\"publicKey\":\"CIP100:publicKey\",\"signature\":\"CIP100:signature\"}}}}},\"hashAlgorithm\":\"blake2b-256\",\"authors\":[],\"body\":{\"title\":\"Local CoSponsor rehearsal\",\"abstract\":\"An Info Action for the disposable Conway ledger.\",\"motivation\":\"Exercise registration, funding and return of the governance deposit.\",\"rationale\":\"Use generated test funds and verify each payout on the local node.\",\"references\":[{\"@type\":\"Other\",\"label\":\"Local draft\",\"uri\":\"https://example.invalid/t/local-rehearsal/\"}]}}",
+  "durationMs": 242787
+}

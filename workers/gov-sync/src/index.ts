@@ -188,6 +188,8 @@ export default {
               // Mainnet only, set in wrangler.toml: the app worker that serves
               // the Governance Review editions, for the review-announce phase.
               site: env.SITE ?? null,
+              cosponsor: env.COSPONSOR_PILOT === 'rehearsal' && core.cfg.network === 'preprod'
+                ? { token: env.KOIOS_API_KEY } : undefined,
               // No retries and a short timeout, so the phase's request budget
               // bounds the real requests and the wall time of a tick.
               contractNamesKoios: createKoiosClient({

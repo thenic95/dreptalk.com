@@ -12,6 +12,8 @@
   "include": [".astro/types.d.ts", "**/*"],
   "exclude": [
     "dist",
+    "cosponsor/artifacts",
+    "cosponsor/build",
     "e2e",
     "vitest.config.ts",
     "vitest.workspace.ts",

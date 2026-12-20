@@ -91,7 +91,13 @@ function expectBefore(names: string[], first: string, later: string) {
 }
 
 describe('governancePhases', () => {
-  const allGates = govCtx(true, { tessera: true, pinGc: true, site: true, network: 'preprod' });
+  const allGates = { ...govCtx(true, { tessera: true, pinGc: true, site: true, network: 'preprod' }), cosponsor: {} };
+
+  it('only indexes CoSponsor during an enabled Preprod rehearsal', () => {
+    expect(activePhaseNames(governancePhases, govCtx(false, { network: 'preprod' }))).not.toContain('cosponsor');
+    expect(activePhaseNames(governancePhases, { ...govCtx(true, { network: 'mainnet' }), cosponsor: {} })).not.toContain('cosponsor');
+    expect(activePhaseNames(governancePhases, allGates)).toContain('cosponsor');
+  });
 
   it('reaches every registered phase when all gates are open', () => {
     expect(activePhaseNames(governancePhases, allGates)).toEqual(governancePhases.map((d) => d.name));

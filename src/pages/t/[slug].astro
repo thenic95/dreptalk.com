@@ -107,7 +107,8 @@ import { getDraftInviteById } from '@/lib/db/draftInvites.js';
 import { canEditTitle as titleEditable } from '@/lib/forum/postVisibility.js';
 import { AVATAR_SIZE } from '@/lib/forum/avatarSizes.js';
 import { isWriter, isModerator } from '@/lib/auth/roles.js';
-import { currentNetwork } from '@/lib/api/response.js';
+import { currentNetwork, runtimeEnv } from '@/lib/api/response.js';
+import { pilot } from '@/lib/cosponsor/gate';
 import { listPostIdsWithDocs } from '@/lib/db/cip100.js';
 import { originForNetwork, threadManifestUrl } from '@/lib/cip100/origin.js';
 import { getCategory, PROPOSAL_DRAFTS_CATEGORY_SLUG } from '../../../config/categories.js';
@@ -198,6 +199,9 @@ const isDrep = user?.roles?.includes('drep') ?? false;
 
 const netCfg = currentNetwork();
 const network = netCfg.network;
+const campaigns = isDraftTopic && db && topic && pilot(network, runtimeEnv(Astro.locals))
+  ? (await db.prepare('SELECT id, stale FROM cosponsor_campaigns WHERE draft_slug=? AND projection IS NOT NULL ORDER BY created_at DESC')
+      .bind(topic.slug).all<{id:string;stale:number}>()).results : [];
 const addendumsEnabled = addendumsAvailable(network);
 
 // Governance detail page extras: tab, protocol params, stake participation.
@@ -1347,6 +1351,12 @@ if (isDraftTopic && db && topic) {
       </div>
       {isDraftTopic && (
         <div class="thread-layout__sidebar">
+          {campaigns.length > 0 && (
+            <section aria-label="Preprod campaigns">
+              <h2>CoSponsor on Preprod</h2>
+              {campaigns.map(c => <p><a href={`/cosponsor/${c.id}/`}>Deposit campaign {c.id.slice(0, 10)}…</a>{c.stale ? ' · Last known state' : ''}</p>)}
+            </section>
+          )}
           <DraftSidebar
             topicId={topic.id}
             canonicalUrl={`${netCfg.siteOrigin}/t/${topic.slug}/`}

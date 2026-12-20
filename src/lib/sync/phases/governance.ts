@@ -46,6 +46,7 @@ import type { CoreSyncContext, GovSyncKoios } from './context.js';
 import type { SyncPhaseDef } from './registry.js';
 
 export interface GovernanceSyncContext extends CoreSyncContext {
+  cosponsor?: { token?: string };
   /** Heavy tick (scheduled minute % 15 === 0): tally/backfill/params phases run. */
   heavy: boolean;
   /** Null while TESSERA_BACKEND_URL is unset/empty (the maintainer's off switch
@@ -458,6 +459,15 @@ export const governancePhases: readonly SyncPhaseDef<GovernanceSyncContext>[] = 
     run: async (ctx) => {
       const r = await syncContractNames({ db: ctx.db, koios: ctx.contractNamesKoios, cfg: ctx.cfg, now: ctx.now });
       return { items: r.checked ? 1 : 0, failed: r.failed };
+    },
+  },
+  {
+    name: 'cosponsor',
+    when: (ctx) => !!ctx.cosponsor && ctx.cfg.network === 'preprod',
+    run: async (ctx) => {
+      const { syncCampaigns } = await import('../../cosponsor/store.js');
+      const { koios } = await import('../../cosponsor/chain.js');
+      return syncCampaigns(ctx.db, koios(ctx.cfg.koiosBaseUrl, ctx.cosponsor?.token), ctx.now);
     },
   },
   {
