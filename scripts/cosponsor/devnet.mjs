@@ -52,7 +52,10 @@ const rapid = process.argv[2] === '--rapid';
 if (rapid) process.argv.splice(2, 1);
 const slotMs = rapid ? 50 : 100;
 const epochSlots = rapid ? 200 : 750;
-const validity = rapid ? 50 : 60;
+// Keep the upper validity bound inside the node's forecast even just
+// before an epoch transition. The rapid ledger only forecasts 30 slots
+// at its shortest horizon. A 50-slot TTL can fail with PastHorizon there.
+const validity = rapid ? 25 : 60;
 const started = performance.now();
 
 // The public CLI has no network switch. This test-only child process uses
@@ -154,6 +157,8 @@ const conway = read('local/conway-genesis.json');
 assert.equal(genesis.networkMagic, 42);
 assert.equal(genesis.slotLength * 1000, slotMs);
 assert.equal(genesis.epochLength, epochSlots);
+const stabilityWindow = Math.ceil((3 * genesis.securityParam) / genesis.activeSlotsCoeff);
+assert(validity < stabilityWindow, 'Local validity must fit within the ledger forecast.');
 const start = Math.ceil(Date.now() / 1000) + (rapid ? 2 : 5);
 genesis.systemStart = new Date(start * 1000).toISOString().replace('.000Z', 'Z');
 byron.startTime = start;
