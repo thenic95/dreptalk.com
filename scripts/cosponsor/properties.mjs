@@ -18,7 +18,7 @@ assert.equal(report.summary.failed, 0);
 assert.equal(report.summary.passed, properties.length);
 assert.equal(report.summary.kind.property, properties.length);
 assert(
-  properties.length >= 17 && properties.every(t => t.status === 'pass' && t.iterations === 500),
+  properties.length >= 21 && properties.every(t => t.status === 'pass' && t.iterations === 500),
 );
 mkdirSync('cosponsor/artifacts', { recursive: true });
 writeFileSync('cosponsor/artifacts/properties.json', `${JSON.stringify(report, null, 2)}\n`);
