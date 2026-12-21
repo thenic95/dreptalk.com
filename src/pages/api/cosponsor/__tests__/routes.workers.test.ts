@@ -1,16 +1,25 @@
 import { env } from 'cloudflare:test';
-import { beforeEach, afterEach, describe, it, expect, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as response from '@/lib/api/response.js';
 import { resolveNetwork } from '@/lib/config/network.js';
-import { createTopic } from '@/lib/db/forum.js';
-import { mayReadFromReplica } from '@/lib/db/requestDb.js';
+import {
+  addr,
+  c,
+  ledger,
+  metadata,
+  pledge,
+  s,
+  slot,
+  wallet,
+} from '@/lib/cosponsor/__tests__/example.js';
+import { build } from '@/lib/cosponsor/builder.js';
+import { campaign, preprodMs } from '@/lib/cosponsor/campaign.js';
+import { json } from '@/lib/cosponsor/chain.js';
+import { loadCampaign, register } from '@/lib/cosponsor/store.js';
 import { encodeBech32 } from '@/lib/crypto/bech32.js';
 import { hexToBytes as bytes } from '@/lib/crypto/hex.js';
-import { c, s, slot, ledger, wallet, metadata, pledge } from '@/lib/cosponsor/__tests__/example.js';
-import { preprodMs } from '@/lib/cosponsor/campaign.js';
-import { build } from '@/lib/cosponsor/builder.js';
-import { json } from '@/lib/cosponsor/chain.js';
-import { register, loadCampaign } from '@/lib/cosponsor/store.js';
+import { createTopic } from '@/lib/db/forum.js';
+import { mayReadFromReplica } from '@/lib/db/requestDb.js';
 import { GET, POST } from '../[id].js';
 
 const origin = 'https://preprod.dreptalk.com';
@@ -45,7 +54,7 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
-function mockSource(l: ReturnType<typeof ledger>) {
+function mockSource(l: ReturnType<typeof ledger>, purposes = [{ purpose: 'mint', index: 0 }]) {
   const submitted: string[] = [];
   vi.stubGlobal('fetch', async (input: string, init: RequestInit) => {
     const path = input.split('/api/v1/')[1];
@@ -54,9 +63,10 @@ function mockSource(l: ReturnType<typeof ledger>) {
       expect(args.method).toBe('evaluateTransaction');
       submitted.push(args.params.transaction.cbor);
       return Response.json({
-        result: [
-          { validator: { purpose: 'mint', index: 0 }, budget: { memory: 500000, cpu: 100000000 } },
-        ],
+        result: purposes.map(validator => ({
+          validator,
+          budget: { memory: 500000, cpu: 100000000 },
+        })),
       });
     }
     if (path === 'utxo_info') {
@@ -162,5 +172,63 @@ describe('CoSponsor API', () => {
     });
     expect(mayReadFromReplica(new Request(`${origin}/cosponsor/${c.id}/`))).toBe(false);
     expect(mayReadFromReplica(new Request(`${origin}/api/cosponsor/${c.id}`))).toBe(false);
+  });
+  // The route gives one answer for every refusal. Each case therefore changes
+  // one thing in a request that is accepted otherwise.
+  it('refuses to check a wallet or open a campaign for the wrong draft', async () => {
+    const l = ledger();
+    mockSource(l);
+    expect((await call('wallet', wallet, 'author')).status).toBe(200);
+    expect((await call('wallet', wallet)).status).toBe(409);
+    await env.DB.prepare(
+      'INSERT INTO gov_action_metadata(hash,cid,body,created_at) VALUES (?,?,?,?)',
+    )
+      .bind(s.anchorHash, s.anchorUrl.slice(7), metadata, Date.now())
+      .run();
+    const request = async (draft: string, rand: string) => {
+      const { topic } = await createTopic(env.DB, {
+        categorySlug: 'proposal-drafts',
+        authorId: 'author',
+        title: 'Test campaign',
+        bodyMd: 'x',
+        bodyHtml: '<p>x</p>',
+        source: 'user',
+        now: Date.now(),
+        rand,
+      });
+      await env.DB.prepare('UPDATE topics SET slug=? WHERE id=?').bind(draft, topic.id).run();
+      const other = campaign({ ...s, draft });
+      const { txId } = build(other, l.context(), wallet, { kind: 'create' });
+      return { snapshot: other.s, wallet, slot, txId, kind: 'create' };
+    };
+    const wrong = await request('unrelated-draft', 'ab124');
+    expect((await call('evaluate', wrong, 'author')).status).toBe(409);
+    const right = await request(s.draft, 'ab125');
+    expect((await call('evaluate', right, 'author')).status).toBe(200);
+  });
+  it('refuses an unknown campaign, a stale preview and a payout address that is not the payer', async () => {
+    const l = ledger();
+    l.next({ kind: 'create' });
+    const request = (n: number) => {
+      const action = pledge(n, 400000000n);
+      const tx = build(c, l.context(), wallet, action);
+      const address = action.kind === 'pledge' ? action.credit.address : '';
+      const body = { snapshot: s, wallet, slot: l.h.slot, txId: tx.txId, kind: 'pledge' };
+      return { tx, data: { ...body, amount: '400000000', address } };
+    };
+    const { tx, data } = request(1);
+    expect(data.address).toBe(wallet.funds.address);
+    mockSource(
+      l,
+      tx.purposes.map(x => ({ purpose: x.tag, index: x.index })),
+    );
+    expect((await call('evaluate', data)).status).toBe(409);
+    await register(env.DB, c, metadata, Date.now());
+    expect((await call('evaluate', data)).status).toBe(200);
+    expect(addr(3)).not.toBe(wallet.funds.address);
+    expect((await call('evaluate', request(3).data)).status).toBe(409);
+    l.h.slot += 91;
+    vi.spyOn(Date, 'now').mockReturnValue(preprodMs(l.h.slot));
+    expect((await call('evaluate', data)).status).toBe(409);
   });
 });
