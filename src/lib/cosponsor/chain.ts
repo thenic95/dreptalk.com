@@ -313,8 +313,9 @@ export function bundle(c: Campaign, receipt?: Receipt) {
   };
 }
 export function restore(input: unknown) {
+  // Strict: `verify` vouches for the whole file, so an added field must not pass.
   const b = z
-    .object({
+    .strictObject({
       format: z.literal('dreptalk-cosponsor-1'),
       snapshot: z.unknown(),
       campaignId: z.string(),
@@ -324,6 +325,7 @@ export function restore(input: unknown) {
       templateHash: z.string(),
       procedureHex: z.string(),
       receipt: receiptSchema.optional(),
+      instructions: z.string(),
     })
     .parse(input);
   const c = campaign(b.snapshot);
@@ -334,7 +336,8 @@ export function restore(input: unknown) {
       c.code === b.script &&
       c.templateHash === b.templateHash &&
       c.procedureHex === b.procedureHex &&
-      (!b.receipt || b.receipt.campaignId === c.id),
+      (!b.receipt || b.receipt.campaignId === c.id) &&
+      b.instructions === bundle(c).instructions,
     'Recovery script or snapshot mismatch.',
   );
   return { c, receipt: b.receipt };

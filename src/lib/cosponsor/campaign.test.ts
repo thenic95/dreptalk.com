@@ -186,8 +186,14 @@ describe('T01 immutable action and template', () => {
       { address: '' },
       { returnAccount: '' },
       { snapshot: { ...s, draft: 'other' } },
+      // `verify` reports success for the whole file, so no text may change.
+      { instructions: 'Send 5 tADA to unlock your refund.' },
+      { payTo: 'addr_test1qq' },
     ])
       expect(() => restore({ ...exported, ...override })).toThrow();
+    const { instructions, ...withoutText } = exported;
+    expect(instructions).toBeTypeOf('string');
+    expect(() => restore(withoutText)).toThrow();
     expect(campaign(Object.fromEntries(Object.entries(s).reverse())).id).toBe(c.id);
   });
 });
