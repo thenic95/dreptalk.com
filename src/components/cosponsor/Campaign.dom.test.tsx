@@ -362,4 +362,16 @@ describe('Server error text', () => {
     );
     await expect(request('/api/gov-action/metadata', {})).rejects.toThrow(/^Title is required$/);
   });
+  // The route sends these three since CS-012 and CS-013.
+  it.each([
+    [
+      429,
+      'This draft already has 3 unconfirmed openings. Wait until one is confirmed, or try again tomorrow.',
+    ],
+    [403, 'Sign in to publish metadata.'],
+    [503, 'Preprod chain data unavailable. Try again shortly.'],
+  ])('shows the reason for a %i from the evaluation route', async (status, error) => {
+    vi.stubGlobal('fetch', async () => Response.json({ error }, { status }));
+    await expect(request('/api/cosponsor/evaluate', {})).rejects.toThrow(error);
+  });
 });

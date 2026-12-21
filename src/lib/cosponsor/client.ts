@@ -16,6 +16,7 @@ import {
 } from './campaign.js';
 import { hexToBytes as bytes } from '../crypto/hex.js';
 import { paramsSchema, build, type Preview, type Context } from './builder.js';
+import { ERRORS } from './errors.js';
 import {
   assertFresh,
   event as readEvent,
@@ -47,22 +48,8 @@ export type FormFields = z.infer<typeof metadataSchema>['body'] & {
   signAsAuthor: boolean;
   authorName: string;
 };
-// The only error texts the CoSponsor API sends (src/pages/api/cosponsor/[id].ts).
-// Any other text from that API is not shown, so a changed response cannot
-// put its own instructions in the page.
-const SERVER_ERRORS = new Set([
-  'Unavailable',
-  'Too many requests. Please wait.',
-  'Sign in to open a campaign.',
-  'Missing metadata',
-  'Preprod parameters unavailable.',
-  'Unable to verify the published campaign snapshot or script.',
-  'Unknown campaign.',
-  'Invalid transaction.',
-  'Forbidden',
-  'Request too large',
-  'Cannot verify this transaction against current Preprod state. Refresh and review again.',
-]);
+// Any other text from the CoSponsor API is not shown.
+const SERVER_ERRORS = new Set<string>(Object.values(ERRORS));
 export async function request<T>(path: string, data?: unknown): Promise<T> {
   const response = await fetch(path, {
     method: data ? 'POST' : 'GET',

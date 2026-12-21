@@ -13,6 +13,7 @@ import {
   walletSchema,
 } from '@/lib/cosponsor/chain';
 import { build, verifyEvaluation, type Context } from '@/lib/cosponsor/builder';
+import { ERRORS, PENDING_OPENINGS, type ErrorKey } from '@/lib/cosponsor/errors';
 import { pilot } from '@/lib/cosponsor/gate';
 import { register, loadCampaign, pendingOpenings } from '@/lib/cosponsor/store';
 import { readBodyLimited } from '@/lib/http/bodyLimit';
@@ -24,12 +25,11 @@ import { mapOgmiosEvaluation } from '@/lib/governance/evaluateContract';
 import { draftSlugsFromReferences } from '@/lib/governance/draftLink';
 
 export const prerender = false;
-const reply = (data: unknown, status = 200) =>
-  jsonResponse(data, status, { 'cache-control': 'no-store' });
-// Unconfirmed openings per draft in any 24 hours. Each one stores the full
-// metadata before anything is signed.
-const PENDING_OPENINGS = 3;
-const TOO_MANY = `This draft already has ${PENDING_OPENINGS} unconfirmed openings. Wait until one is confirmed, or try again tomorrow.`;
+// Errors go through refuse(), so the page knows every text it can receive.
+const reply = (data: { error?: never; [key: string]: unknown }) =>
+  jsonResponse(data, 200, { 'cache-control': 'no-store' });
+const refuse = (key: ErrorKey, status: number) =>
+  jsonResponse({ error: ERRORS[key] }, status, { 'cache-control': 'no-store' });
 const requestSchema = z.strictObject({
   snapshot: z.unknown(),
   wallet: walletSchema,
@@ -49,7 +49,7 @@ const handle: APIRoute = async ({ request, locals, params, url }) => {
     db = env.DB;
   const id = params.id ?? '';
   if (!pilot(net.network, env) || !db || !env.RATE_LIMITER)
-    return reply({ error: 'Unavailable' }, 404);
+    return refuse('unavailable', 404);
   const api = koios(net.koiosBaseUrl, env.KOIOS_API_KEY);
   // Advisory only. Direct builders may still evaluate and submit a valid
   // transaction, including any repayment, without an operator decision.
@@ -61,19 +61,19 @@ const handle: APIRoute = async ({ request, locals, params, url }) => {
       now: Date.now(),
     }))
   )
-    return reply({ error: 'Too many requests. Please wait.' }, 429);
+    return refuse('rate', 429);
   if (request.method === 'GET') {
     if (id === 'head') {
       const hash = url.searchParams.get('hash') ?? '';
       if (!locals.user || !HASH.test(hash))
-        return reply({ error: 'Sign in to open a campaign.' }, 403);
+        return refuse('signIn', 403);
       const meta = await db
         .prepare(
           "SELECT cid,body FROM gov_action_metadata WHERE hash=? AND kind='cip108' AND deleting_at IS NULL",
         )
         .bind(hash)
         .first<{ cid: string; body: string }>();
-      if (!meta) return reply({ error: 'Missing metadata' }, 404);
+      if (!meta) return refuse('metadata', 404);
       try {
         return reply({
           ...(await head(api)),
@@ -82,17 +82,17 @@ const handle: APIRoute = async ({ request, locals, params, url }) => {
           url: `ipfs://${meta.cid}`,
         });
       } catch {
-        return reply({ error: 'Preprod parameters unavailable.' }, 503);
+        return refuse('parameters', 503);
       }
     }
-    if (!KEY.test(id)) return reply({ error: 'Unknown campaign.' }, 404);
+    if (!KEY.test(id)) return refuse('campaign', 404);
     const record = await loadCampaign(db, id).catch(() => undefined);
     if (record === undefined)
-      return reply({ error: 'Unable to verify the published campaign snapshot or script.' }, 409);
-    if (!record) return reply({ error: 'Unknown campaign.' }, 404);
+      return refuse('snapshot', 409);
+    if (!record) return refuse('campaign', 404);
     const { c, metadata, projection } = record;
     const tx = url.searchParams.get('tx');
-    if (tx && !HASH.test(tx)) return reply({ error: 'Invalid transaction.' }, 400);
+    if (tx && !HASH.test(tx)) return refuse('transaction', 400);
     try {
       const view = await readChain(c, api);
       const event = tx ? view.history.find(x => x.hash === tx) : null;
@@ -124,13 +124,13 @@ const handle: APIRoute = async ({ request, locals, params, url }) => {
     }
   }
   if ((id !== 'evaluate' && id !== 'wallet') || !isSameOriginRequest(request))
-    return reply({ error: 'Forbidden' }, 403);
+    return refuse('forbidden', 403);
   const read = await readBodyLimited(request.body, 12000);
-  if (!read.ok) return reply({ error: 'Request too large' }, 413);
+  if (!read.ok) return refuse('size', 413);
   try {
     const body = JSON.parse(new TextDecoder().decode(read.bytes));
     if (id === 'wallet') {
-      check(locals.user, 'Sign in to publish metadata.');
+      check(locals.user, ERRORS.signInPublish);
       const { funds, collateral } = walletSchema.parse(body);
       await verifyCoins(api, [funds, collateral]);
       return reply({ verified: true });
@@ -141,7 +141,7 @@ const handle: APIRoute = async ({ request, locals, params, url }) => {
     let metadata: string | undefined;
     if (kind === 'create') {
       const user = locals.user;
-      check(user, 'Sign in to open a campaign.');
+      check(user, ERRORS.signIn);
       const drafts = await listOpenProposalDrafts(db, user.id);
       check(
         drafts.some(d => d.own && d.slug === c.s.draft),
@@ -163,7 +163,7 @@ const handle: APIRoute = async ({ request, locals, params, url }) => {
       // Refuse early, before any Koios call. register() enforces the bound.
       // Re-evaluating an opening that is already registered stays allowed.
       if ((await pendingOpenings(db, c, Date.now())) >= PENDING_OPENINGS)
-        return reply({ error: TOO_MANY }, 429);
+        return refuse('openings', 429);
     } else check(await loadCampaign(db, c.id), 'Unknown campaign.');
     const ctx: Context =
       kind === 'create'
@@ -206,25 +206,20 @@ const handle: APIRoute = async ({ request, locals, params, url }) => {
       })),
     );
     if (metadata && !(await register(db, c, metadata, Date.now(), PENDING_OPENINGS)))
-      return reply({ error: TOO_MANY }, 429);
+      return refuse('openings', 429);
     return reply({ txId: tx.txId, fundingPaused });
   } catch (e) {
     // Reasons come from check(), zod and the Koios wrapper. None holds the token.
     const reason = e instanceof Error ? e.message : 'Unknown error';
     console.warn(`[cosponsor] ${id} refused: ${reason.slice(0, 200)}`);
-    if (reason.startsWith('Sign in ')) return reply({ error: reason }, 403);
+    if (reason === ERRORS.signIn) return refuse('signIn', 403);
+    if (reason === ERRORS.signInPublish) return refuse('signInPublish', 403);
     if (
       reason.startsWith('Preprod chain data unavailable') ||
       (e instanceof Error && e.name === 'TimeoutError')
     )
-      return reply({ error: 'Preprod chain data unavailable. Try again shortly.' }, 503);
-    return reply(
-      {
-        error:
-          'Cannot verify this transaction against current Preprod state. Refresh and review again.',
-      },
-      409,
-    );
+      return refuse('chain', 503);
+    return refuse('refused', 409);
   }
 };
 export const GET = handle;
