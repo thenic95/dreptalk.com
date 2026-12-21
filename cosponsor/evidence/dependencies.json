@@ -80,5 +80,39 @@
       "license": "MIT",
       "integrity": "sha512-E8LUcbtBWt20bbl2YoHfx4ZDBdxVTfOKtCZn9cDSJ4l6/nuoApcpIBcj47t2wZoVX8g2ZHuMHbiShgCR1T5Sog=="
     }
-  }
+  },
+  "tools": [
+    {
+      "url": "https://github.com/aiken-lang/aiken/releases/download/v1.1.17/aiken-aarch64-apple-darwin.tar.gz",
+      "sha256": "f26c07764c29ac488354751106971ddc32e00375c26284957dab8986cc0086aa"
+    },
+    {
+      "url": "https://github.com/IntersectMBO/cardano-node/releases/download/11.2.4/cardano-node-11.2.4-macos-arm64.tar.gz",
+      "sha256": "1a0f34befea7e98190a2ce4f78bc70aa6a3c89a1441e01e8e9d9a4f2fb5bca38"
+    },
+    {
+      "url": "https://github.com/CardanoSolutions/kupo/releases/download/v2.12/kupo-v2.12.0-aarch64-macos.zip",
+      "sha256": "d4fe86fade5209533aae20958ffdc23802cb8531b8c44dce9aed215b97132c57"
+    },
+    {
+      "url": "https://github.com/CardanoSolutions/ogmios/releases/download/v7.0.0/ogmios-v7.0.0-aarch64-macos.zip",
+      "sha256": "b3e5bfc1bd04d923a91f05371378ce98c918ee6c3b0f0e74bdbcf81f8be2f510"
+    },
+    {
+      "url": "https://github.com/aiken-lang/aiken/releases/download/v1.1.17/aiken-x86_64-unknown-linux-musl.tar.gz",
+      "sha256": "02b5c8efd1a6af1b8a1c390615b42017dd054657079f4cc67ce2abd7836c8f5d"
+    },
+    {
+      "url": "https://github.com/IntersectMBO/cardano-node/releases/download/11.2.4/cardano-node-11.2.4-linux-amd64.tar.gz",
+      "sha256": "fb69ec27ecf7ccaa9b44cdc0d4b3cc1e1a97898947b649a451faa9cd48ed5540"
+    },
+    {
+      "url": "https://github.com/CardanoSolutions/kupo/releases/download/v2.12/kupo-v2.12.0-x86_64-linux.zip",
+      "sha256": "888b5c26c0fbada7af75ba6542820b76249d79e06ac6faf6497adad5023c6a3b"
+    },
+    {
+      "url": "https://github.com/CardanoSolutions/ogmios/releases/download/v7.0.0/ogmios-v7.0.0-x86_64-linux.zip",
+      "sha256": "a4d07112dbbacf9a302970b6f6f7d35aa06c9a9edf013dff5547f6a7afee295e"
+    }
+  ]
 }

@@ -209,7 +209,7 @@ const files = git('ls-files', '--cached', '--others', '--exclude-standard', '--'
 const junit = readFileSync('cosponsor/artifacts/tests.xml', 'utf8');
 const suite = junit.match(/<testsuites\b[^>]*\btests="(\d+)"[^>]*\bfailures="0"[^>]*\berrors="0"/);
 assert(
-  suite && Number(suite[1]) >= 145 && !/<(skipped|failure|error)\b/.test(junit),
+  suite && Number(suite[1]) >= 192 && !/<(skipped|failure|error)\b/.test(junit),
   'Run npm run test:cosponsor and resolve failures or skips.',
 );
 const cases = [...junit.matchAll(/<testcase\b[^>]*classname="([^"]+)"/g)].map(m => m[1]).sort();
