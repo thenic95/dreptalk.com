@@ -1,3 +1,4 @@
+import type { CBOR } from '@evolution-sdk/evolution';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   addr,
@@ -124,6 +125,44 @@ describe('T01–T05 confirmed chain projection', () => {
       ]),
     );
     expect(reconcile(c, [...prior, valid], valid.ref).at(-1)?.state.stage).toBe('Closed');
+  });
+  it('reads every form of a plain ADA payout that the ledger accepts', async () => {
+    const forms: ((address: Uint8Array, amount: bigint) => CBOR.CBOR)[] = [
+      (a, n) => [a, [n, new Map()]],
+      (a, n) => new Map<bigint, CBOR.CBOR>([[0n, a], [1n, n]]),
+      (a, n) => new Map<bigint, CBOR.CBOR>([[0n, a], [1n, [n, new Map()]]]),
+    ];
+    const token = new Map([[bytes('cd'.repeat(28)), new Map([[bytes('aa'), 1n]])]]);
+    for (const form of [...forms, (a: Uint8Array, n: bigint) => [a, [n, token]]]) {
+      const l = ledger();
+      l.next({ kind: 'create' });
+      l.next(pledge(1, 400000000n));
+      l.next(pledge(2, target - 400000000n));
+      l.next({ kind: 'submit' });
+      l.h.slot = readySlot;
+      l.h.rewards = target;
+      vi.spyOn(Date, 'now').mockReturnValue(preprodMs(readySlot));
+      l.next({ kind: 'collect-return' });
+      const claim = l.next({ kind: 'claim', keys: [keyOf(addr(1))] });
+      const outputs = claim.body.get(1n);
+      if (!Array.isArray(outputs)) throw Error('Missing outputs');
+      const body = new Map(claim.body).set(1n, [
+        outputs[0],
+        form(bytes(addr(1)), 400000000n),
+        outputs[2],
+      ]);
+      const unsigned = hex(encode([body, new Map(), true, null]));
+      l.txs[l.txs.length - 1] = { ...claim, body, unsigned, txId: digest(encode(body)) };
+      if (!forms.includes(form)) {
+        await expect(readChain(c, l.api)).rejects.toThrow(/payout/);
+        continue;
+      }
+      expect((await readChain(c, l.api)).history.at(-1)?.paid).toEqual([
+        { address: addr(1), amount: '400000000' },
+      ]);
+      l.next({ kind: 'claim', keys: [keyOf(addr(2))] });
+      expect((await readChain(c, l.api)).history.at(-1)?.stage).toBe('Closed');
+    }
   });
   it('blocks redirects in the Worker without forwarding credentials', async () => {
     const fetch = vi.fn(

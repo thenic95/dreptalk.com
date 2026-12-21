@@ -181,17 +181,22 @@ export function reconcile(c: Campaign, events: Event[], latest: string) {
   return history;
 }
 
+// Anyone can pay a claim or refund with their own builder. The ledger accepts
+// plain ADA as `amount` or as `[amount, {}]`, so both must be readable here.
 function payment(output: unknown) {
   const fields =
     output instanceof Map && output.size === 2 ? [output.get(0n), output.get(1n)] : output;
+  check(Array.isArray(fields) && fields.length === 2, 'Missing dedicated payout.');
+  const [address, value] = fields;
+  const amount =
+    Array.isArray(value) && value.length === 2 && value[1] instanceof Map && !value[1].size
+      ? value[0]
+      : value;
   check(
-    Array.isArray(fields) &&
-      fields.length === 2 &&
-      fields[0] instanceof Uint8Array &&
-      typeof fields[1] === 'bigint',
+    address instanceof Uint8Array && typeof amount === 'bigint',
     'Missing dedicated payout.',
   );
-  return { address: hex(fields[0]), amount: fields[1] };
+  return { address: hex(address), amount };
 }
 
 // Reconcile the actual outputs with each removed credit. Replaying a legal
