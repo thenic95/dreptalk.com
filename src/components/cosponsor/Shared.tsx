@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { encodeBech32 } from '@/lib/crypto/bech32.js';
 import { hexToBytes } from '@/lib/crypto/hex.js';
 import { ada, preprodMs, type Campaign, type PledgeRange } from '@/lib/cosponsor/campaign.js';
@@ -167,10 +167,16 @@ export function TransactionReview({
 }) {
   const { c, action, tx, session } = review;
   const [accepted, setAccepted] = useState(false);
+  // The button that opened the preview is gone. Move keyboard and screen
+  // reader focus to the preview itself.
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => heading.current?.focus(), []);
   return (
     <section className="cs-panel cs-review" aria-label="Transaction preview">
       <p className="cs-label">Review before signing · Preprod only</p>
-      <h2>{labels[action.kind]}</h2>
+      <h2 ref={heading} tabIndex={-1}>
+        {labels[action.kind]}
+      </h2>
       <dl>
         <dt>Wallet</dt>
         <dd>{session.name}</dd>

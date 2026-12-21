@@ -46,6 +46,15 @@ export default function Campaign({ id, paused }: { id: string; paused: boolean }
   const [input, setInput] = useState('');
   const { run, error, busy, setError } = useAction();
   const sequence = useRef(0);
+  // After a cancelled preview, return focus to the actions it replaced.
+  const actionsHeading = useRef<HTMLHeadingElement>(null);
+  const [refocus, setRefocus] = useState(false);
+  useEffect(() => {
+    if (refocus && !review) {
+      actionsHeading.current?.focus();
+      setRefocus(false);
+    }
+  }, [refocus, review]);
 
   const refresh = useCallback(async () => {
     const version = ++sequence.current;
@@ -253,7 +262,7 @@ export default function Campaign({ id, paused }: { id: string; paused: boolean }
       <Terms c={c} />
       {showActions && !review && (
         <section className="cs-panel">
-          <h2>
+          <h2 ref={actionsHeading} tabIndex={-1}>
             {stage === 'Funding'
               ? 'Make a pledge'
               : stage === 'Funded'
@@ -356,6 +365,7 @@ export default function Campaign({ id, paused }: { id: string; paused: boolean }
           cancel={() => {
             setReview(undefined);
             setError('');
+            setRefocus(true);
           }}
         />
       )}

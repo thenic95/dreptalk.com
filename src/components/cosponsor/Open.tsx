@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { epochStart, preprodMs } from '@/lib/cosponsor/campaign.js';
 import { openReview, sign, type FormFields, type Review } from '@/lib/cosponsor/client.js';
 import type { WalletName } from '@/lib/cosponsor/wallet.js';
@@ -20,6 +20,15 @@ export default function Open({
   const { run, busy, error } = useAction();
   const form = JSON.stringify({ draft, fields, name, cutoff });
   const review = proposal?.form === form ? proposal.review : undefined;
+  // After a cancelled preview, return focus to the button it replaced.
+  const publish = useRef<HTMLButtonElement>(null);
+  const [refocus, setRefocus] = useState(false);
+  useEffect(() => {
+    if (refocus && !review) {
+      publish.current?.focus();
+      setRefocus(false);
+    }
+  }, [refocus, review]);
   const end = epoch ? preprodMs(epochStart(epoch + 1)) : null;
   return (
     <div className="cs">
@@ -61,6 +70,7 @@ export default function Open({
             </p>
             {!review && (
               <button
+                ref={publish}
                 type="button"
                 className="btn btn-primary"
                 disabled={busy || !cutoff}
@@ -84,7 +94,10 @@ export default function Open({
             key={review.tx.txId}
             review={review}
             busy={busy}
-            cancel={() => setProposal(undefined)}
+            cancel={() => {
+              setProposal(undefined);
+              setRefocus(true);
+            }}
             approve={() =>
               run(async () => {
                 await sign(review, () => setSent(review.c.id));

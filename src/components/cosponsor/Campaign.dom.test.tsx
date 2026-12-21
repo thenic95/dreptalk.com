@@ -277,3 +277,60 @@ describe('Pledge guidance', () => {
     );
   });
 });
+
+describe('Focus around the transaction preview', () => {
+  it('moves to the preview and back to the actions on Cancel', async () => {
+    const l = ledger();
+    l.next({ kind: 'create' });
+    const { extensions } = bridge();
+    vi.stubGlobal('cardano', extensions);
+    const view = await readChain(c, l.api);
+    vi.stubGlobal('fetch', async () =>
+      Response.json({ snapshot: s, metadata, view, stale: false }),
+    );
+    render(<Campaign id={c.id} paused={false} />);
+    fireEvent.change(await screen.findByLabelText('Pledge in test ADA'), {
+      target: { value: '130' },
+    });
+    click('Review pledge');
+    await screen.findByText('Principal locked');
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Pledge' })),
+    );
+    click('Cancel');
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Make a pledge' })),
+    );
+  });
+  it('does the same when opening a campaign', async () => {
+    const { extensions } = bridge();
+    vi.stubGlobal('cardano', extensions);
+    vi.stubGlobal('fetch', async (path: string) => {
+      if (path.endsWith('/wallet')) return Response.json({ verified: true });
+      if (path.endsWith('/metadata'))
+        return Response.json({ anchorHash: s.anchorHash, anchorUrl: url });
+      return Response.json({ params, slot, metadata, url });
+    });
+    const fields = {
+      ...JSON.parse(metadata).body,
+      signAsAuthor: false,
+      authorName: '',
+      surveyRef: '',
+    };
+    render(<Open draft="test" fields={fields} epoch={s.epoch} />);
+    fireEvent.change(screen.getByLabelText('Funding and submission cutoff (UTC)'), {
+      target: { value: new Date(preprodMs(cutoffSlot)).toISOString().slice(0, 16) },
+    });
+    click('Publish metadata and review');
+    await screen.findByText('Permanent reserve');
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Open campaign' })),
+    );
+    click('Cancel');
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        screen.getByRole('button', { name: 'Publish metadata and review' }),
+      ),
+    );
+  });
+});
