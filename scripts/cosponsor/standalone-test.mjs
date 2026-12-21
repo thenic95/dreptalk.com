@@ -175,6 +175,28 @@ function exercise(outcome) {
     ['--ogmios', 'http://127.0.0.1:2', /Cannot reach Ogmios at http:\/\/127\.0\.0\.1:2/],
   ])
     assert.match(run(['inspect', '--bundle', 'receipt.json', flag, url], false), message);
+  // Ogmios 7 omits an undelegated script account. Refunds and claims do not read it.
+  write('fixture.json', { ...fixture, 'queryLedgerState/rewardAccountSummaries': [] });
+  const unlisted = run([...args.slice(0, -1), `${outcome}-unlisted.tx`]);
+  assert.equal(unlisted.transaction, expected.txId);
+  if (outcome === 'claim') {
+    // Collection does read it, so without a summary it still needs --socket.
+    const [submit] = chain.txs.filter(tx => tx.next.stage === 'Submitted');
+    const before = {
+      ...outputs[0],
+      transaction: { id: submit.txId },
+      value: { ada: { lovelace: Number(locked(s, submit.next)) }, [c.id]: { '': 1 } },
+      datum: hex(datum(submit.next)),
+    };
+    write('fixture.json', {
+      ...fixture,
+      'queryLedgerState/rewardAccountSummaries': [],
+      outputs: [before, ...outputs.slice(1)],
+    });
+    const collect = ['recover', '--bundle', 'campaign.json', '--wallet', 'wallet.json'];
+    assert.match(run([...collect, '--out', 'collect.tx'], false), /Supply --socket/);
+  }
+  write('fixture.json', fixture);
   write('receipt.json', { ...exported, receipt: { ...receipt, amount: '20000000' } });
   assert.match(run(args, false), /unrelated or invalid/);
   write('receipt.json', { ...exported, templateHash: '00'.repeat(28) });

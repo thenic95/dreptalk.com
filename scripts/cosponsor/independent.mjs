@@ -139,10 +139,13 @@ export function sources({ kupo, ogmios, socket }, devnet = false) {
       );
     }
   }
-  async function account(c) {
+  // Only collection reads the balance. Ogmios 7 omits an undelegated account,
+  // so other actions must not need --socket for it.
+  async function account(c, needed) {
     const rows = await rpc('queryLedgerState/rewardAccountSummaries', { scripts: [c.id] });
     const row = rows.find(x => x.from === 'script' && x.credential === c.id);
     if (row) return BigInt(integer.parse(row.rewards.ada.lovelace));
+    if (!needed && !socket) return 0n;
     check(
       socket,
       'Missing script account summary. Supply --socket for the cardano-cli node lookup.',
@@ -188,7 +191,8 @@ export function sources({ kupo, ogmios, socket }, devnet = false) {
           BigInt(integer.parse(o.value.ada.lovelace)) === locked(c.s, state),
         'Unreconciled principal.',
       );
-      return { ...h, registered: true, rewards: await account(c), current: { state, ref } };
+      const rewards = await account(c, state.stage === 'Submitted');
+      return { ...h, registered: true, rewards, current: { state, ref } };
     }
     const rows = await request(
       `${kupo}/matches/${c.id}.*?order=oldest_first&resolve_hashes`,
@@ -255,7 +259,7 @@ export function sources({ kupo, ogmios, socket }, devnet = false) {
         amount(after) - amount(before) === BigInt(receipt.amount),
       'Receipt is unrelated or invalid. Use a Kupo instance with full campaign history.',
     );
-    const rewards = await account(c);
+    const rewards = await account(c, current.state.stage === 'Submitted');
     return { ...h, registered: true, rewards, current: { state: current.state, ref: current.ref } };
   }
   async function evaluate(tx) {
