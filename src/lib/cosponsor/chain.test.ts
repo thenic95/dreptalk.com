@@ -15,6 +15,7 @@ import {
 } from './__tests__/example.js';
 import { keyOf, preprodMs, digest, encode } from './campaign.js';
 import {
+  assertFresh,
   bundle,
   context,
   event,
@@ -212,6 +213,15 @@ describe('T01–T05 confirmed chain projection', () => {
     vi.spyOn(Date, 'now').mockReturnValue(preprodMs(slot + 181));
     await expect(head(l.api)).rejects.toThrow(/stale/);
     expect(() => koios('https://api.koios.rest/api/v1')).toThrow();
+  });
+  it('names the device clock when the chain time and the clock disagree', () => {
+    const wrong =
+      'Preprod index is stale, the network is wrong or this device’s clock is off. Check the clock, then refresh.';
+    const at = preprodMs(slot);
+    expect(() => assertFresh(slot, at - 30_000)).not.toThrow();
+    expect(() => assertFresh(slot, at + 180_000)).not.toThrow();
+    expect(() => assertFresh(slot, at - 31_000)).toThrow(wrong);
+    expect(() => assertFresh(slot, at + 181_000)).toThrow(wrong);
   });
   it('refuses substituted snapshots and incomplete receipt accounting in the browser', async () => {
     const l = ledger();

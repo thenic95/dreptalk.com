@@ -360,11 +360,13 @@ export const walletSchema = z.strictObject({
   funds: coinSchema,
   collateral: coinSchema,
 });
+// The lag is the device clock minus the chain time, so a wrong clock fails
+// here too. Say so, or users keep refreshing a source that is fine.
 export function assertFresh(slot: number, now = Date.now()) {
   const lag = now - preprodMs(slot);
   check(
     lag >= -30000 && lag <= 180000,
-    'Preprod index is stale or the network is wrong. Refresh before signing.',
+    'Preprod index is stale, the network is wrong or this device’s clock is off. Check the clock, then refresh.',
   );
 }
 export type Koios = (path: string, body?: unknown) => Promise<unknown>;
