@@ -1,5 +1,7 @@
 # Fix order
 
+**Status, 21 December 2026:** both batches are applied. Continue with [HANDOFF.md](HANDOFF.md).
+
 Instructions for the session that applies the fixes. It needs this folder and the repository, nothing else. Each patch was tested in this order.
 
 ## Before you start

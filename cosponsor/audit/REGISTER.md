@@ -239,4 +239,4 @@ Problems found while applying the batch, all fixed on the branch:
 - **Some tests ran out of time on a busy machine.** They have longer limits (`e471efa`, `9cfccf1`).
 - **The code guard tool also ran the long contract tests.** `--exclude` has no effect with this vitest setup. The tool now names its test files, runs the likeliest ones first, and no longer counts a timeout, or a failure without a named test, as caught.
 
-Not tested on this branch: real wallets, real Preprod timing and the CI workflow itself, which runs only after a push.
+Not tested on this branch: real wallets, real Preprod timing and the CI workflow itself, which runs only on a pull request or a push to `main`. The next steps are in [HANDOFF.md](HANDOFF.md).
