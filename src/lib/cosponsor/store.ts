@@ -1,13 +1,15 @@
 /// <reference types="@cloudflare/workers-types" />
 import { campaign, check, digest, utf8, type Campaign } from './campaign.js';
-import { json, readChain, type Koios, type View } from './chain.js';
+import { json, readChain, UnconfirmedOpening, type Koios, type View } from './chain.js';
 
+// checked_at starts at the registration time, so a new row queues behind the
+// campaigns already waiting instead of jumping ahead of all of them.
 export async function register(db: D1Database, c: Campaign, metadata: string, now: number) {
   check(digest(utf8(metadata)) === c.s.anchorHash, 'Metadata integrity failure.');
   await db
-    .prepare(`INSERT OR IGNORE INTO cosponsor_campaigns (id,draft_slug,anchor_hash,snapshot,metadata,created_at)
-    VALUES (?,?,?,?,?,?)`)
-    .bind(c.id, c.s.draft, c.s.anchorHash, json(c.s), metadata, now)
+    .prepare(`INSERT OR IGNORE INTO cosponsor_campaigns (id,draft_slug,anchor_hash,snapshot,metadata,created_at,checked_at)
+    VALUES (?,?,?,?,?,?,?)`)
+    .bind(c.id, c.s.draft, c.s.anchorHash, json(c.s), metadata, now, now)
     .run();
 }
 
@@ -61,20 +63,35 @@ export async function refresh(db: D1Database, c: Campaign, api: Koios, now = Dat
     throw e;
   }
 }
+// Campaigns with a confirmed projection and unconfirmed openings take turns,
+// so new registrations can never stop the refresh of a live campaign.
 export async function syncCampaigns(db: D1Database, api: Koios, now: number) {
-  const rows = await db
-    .prepare(`SELECT id FROM cosponsor_campaigns WHERE projection IS NOT NULL OR created_at>=?
-    ORDER BY checked_at LIMIT 2`)
-    .bind(now - 86400000)
-    .all<{ id: string }>();
+  const lane = (where: string) =>
+    db.prepare(
+      `SELECT id FROM cosponsor_campaigns WHERE ${where} ORDER BY checked_at, created_at LIMIT 2`,
+    );
+  const [live, opening] = await db.batch<{ id: string }>([
+    lane('projection IS NOT NULL'),
+    lane('projection IS NULL AND created_at>=?').bind(now - 86400000),
+  ]);
+  const ids = [live.results[0], opening.results[0], live.results[1], opening.results[1]]
+    .filter(x => x !== undefined)
+    .slice(0, 2);
   let failed = 0;
-  for (const { id } of rows.results) {
+  for (const { id } of ids) {
     try {
       const data = await loadCampaign(db, id);
       if (data) await refresh(db, data.c, api, now);
-    } catch {
+    } catch (e) {
       failed++;
+      if (!(e instanceof UnconfirmedOpening))
+        console.warn(`[cosponsor] sync ${id}: ${e instanceof Error ? e.message : 'unknown error'}`);
+      // A row that cannot even be loaded must still move to the back of its lane.
+      await db
+        .prepare('UPDATE cosponsor_campaigns SET stale=1,checked_at=? WHERE id=? AND checked_at<?')
+        .bind(now, id, now)
+        .run();
     }
   }
-  return { items: rows.results.length, failed };
+  return { items: ids.length, failed };
 }
