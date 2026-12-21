@@ -40,6 +40,8 @@ import { type FormFields, openReview, readPublication, sign, verifyView } from '
 import { connect, getPending, pendingKey, signAndRelay, withWitnesses } from './wallet.js';
 
 type Body = Map<bigint, CBOR.CBOR>;
+// The opening tests compile the script several times. Allow for a busy machine.
+vi.setConfig({ testTimeout: 60_000 });
 const at = (n: number) => vi.spyOn(Date, 'now').mockReturnValue(preprodMs(n));
 beforeEach(() => {
   vi.stubGlobal('localStorage', new Storage());
@@ -379,6 +381,39 @@ describe('wallet guards', () => {
     expect(api.signTx).toHaveBeenCalledOnce();
     api.submitTx.mockResolvedValue('ab'.repeat(32));
     await expect(send(tx)).rejects.toThrow('Relay confirmation unavailable.');
+    expect(getPending(window.localStorage, c.id)?.txId).toBe(tx.txId);
+  });
+  const relay =
+    'Relay confirmation unavailable. Check this transaction on Preprod before retrying.';
+  it.each<[string, unknown, string]>([
+    [
+      'a CIP-30 error',
+      { code: 2, info: 'BadInputsUTxO' },
+      `${relay} Wallet message: BadInputsUTxO`,
+    ],
+    ['an Error', new Error('Node offline'), `${relay} Wallet message: Node offline`],
+    [
+      'hidden characters and line breaks',
+      'Refused\n\u202e by\u200b node',
+      `${relay} Wallet message: Refused by node`,
+    ],
+    ['a long text', 'x'.repeat(500), `${relay} Wallet message: ${'x'.repeat(200)}`],
+    ['no text', { code: 1 }, relay],
+    ['nothing', undefined, relay],
+  ])('keeps the lock and quotes the wallet after %s', async (_, thrown, message) => {
+    const { connected, tx, api } = await session();
+    api.submitTx.mockRejectedValue(thrown);
+    const sent = signAndRelay(
+      connected,
+      c.id,
+      tx,
+      slot,
+      async () => tx.txId,
+      window.localStorage,
+      vi.fn(),
+    );
+    const error = await sent.catch((e: Error) => e);
+    expect((error as Error).message).toBe(message);
     expect(getPending(window.localStorage, c.id)?.txId).toBe(tx.txId);
   });
 });

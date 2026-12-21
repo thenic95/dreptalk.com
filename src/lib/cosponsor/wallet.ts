@@ -218,6 +218,16 @@ export function lockOnce() {
     }
   };
 }
+// What the wallet said about a failed relay, as short plain text. It may help
+// the user, but it never proves that the transaction was not relayed.
+function walletText(e: unknown) {
+  // CIP-30 wallets throw { code, info }. Others throw an Error or a string.
+  const x = e as { info?: unknown; message?: unknown } | null | undefined;
+  const text = typeof e === 'string' ? e : (x?.info ?? x?.message);
+  if (typeof text !== 'string') return '';
+  const plain = text.replace(/[\p{C}\s]+/gu, ' ').trim();
+  return plain && ` Wallet message: ${[...plain].slice(0, 200).join('')}`;
+}
 export async function signAndRelay(
   session: Session,
   id: string,
@@ -272,11 +282,15 @@ export async function signAndRelay(
   store.setItem(pendingKey(id), json(p));
   if (seed) store.setItem(pendingKey(seed), json(p));
   onPending(p);
+  let relayed: unknown;
+  let said = '';
   try {
-    check((await api.submitTx(signed)).toLowerCase() === tx.txId, 'Unexpected relay response.');
-  } catch {
-    throw new Error(
-      'Relay confirmation unavailable. Check this transaction on Preprod before retrying.',
-    );
+    relayed = await api.submitTx(signed);
+  } catch (e) {
+    said = walletText(e);
   }
+  check(
+    String(relayed).toLowerCase() === tx.txId,
+    `Relay confirmation unavailable. Check this transaction on Preprod before retrying.${said}`,
+  );
 }
