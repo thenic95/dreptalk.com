@@ -179,6 +179,12 @@ function exercise(outcome) {
   );
 }
 try {
+  // A kit without its package records and notices still runs. Refuse it here.
+  const release = JSON.parse(readFileSync('cosponsor/artifacts/manifest.json', 'utf8'));
+  const kit = readFileSync('cosponsor/artifacts/recover.mjs', 'utf8');
+  assert(release.dependencies.length > 0, 'The kit records no bundled packages.');
+  for (const x of release.dependencies)
+    assert(kit.includes(`${x.name} ${x.version} · ${x.license}`), `No notice for ${x.name}.`);
   copyFileSync('cosponsor/artifacts/recover.mjs', join(dir, 'recover.mjs'));
   writeFileSync(
     join(dir, 'transport.mjs'),

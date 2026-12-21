@@ -1,7 +1,16 @@
 import { build, version } from 'esbuild';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, readFileSync, writeFileSync, mkdtempSync, rmSync, utimesSync } from 'node:fs';
+import {
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  realpathSync,
+  writeFileSync,
+  mkdtempSync,
+  rmSync,
+  utimesSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { strict as assert } from 'node:assert';
@@ -28,11 +37,28 @@ const result = await build({
   },
 });
 const [output] = Object.values(result.metafile.outputs);
-const inputs = new Set(
-  Object.keys(output.inputs)
-    .map(x => x.match(/^node_modules\/(?:@[^/]+\/)?[^/]+/)?.[0])
-    .filter(Boolean),
-);
+// esbuild reports real paths. Map them back to top-level packages so a symlinked
+// node_modules (or per-package links) cannot silently drop notices and records.
+const roots = new Map();
+for (const entry of readdirSync('node_modules')) {
+  if (entry.startsWith('.')) continue;
+  const names = entry.startsWith('@')
+    ? readdirSync(join('node_modules', entry)).map(x => `${entry}/${x}`)
+    : [entry];
+  for (const name of names)
+    roots.set(realpathSync(join('node_modules', name)), `node_modules/${name}`);
+}
+const owner = file => {
+  const real = realpathSync(file);
+  let best;
+  for (const [root, path] of roots)
+    if (real.startsWith(`${root}/`) && (!best || root.length > best[0].length)) best = [root, path];
+  return best?.[1];
+};
+const external = Object.keys(output.inputs).filter(x => realpathSync(x).includes('/node_modules/'));
+const inputs = new Set(external.map(owner));
+assert(!inputs.has(undefined), 'Bundled file outside a top-level package.');
+assert(inputs.size > 0, 'No bundled packages found. Check the node_modules layout.');
 const notices = [
   'DRepTalk CoSponsor · modified for a Preprod Info Action rehearsal',
   'DRepTalk and Aiken standard library · Apache-2.0',
