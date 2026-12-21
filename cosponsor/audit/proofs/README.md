@@ -16,7 +16,7 @@ Test files are stored with a `.txt` suffix, so that the type check, lint and tes
 | `cs-014-layout.sh` | CS-014 | stays here | `bash cosponsor/audit/proofs/cs-014-layout.sh` |
 | `auditF-l11.dom.test.tsx.txt` | CS-020 | `src/components/cosponsor/` | `vitest run src/components/cosponsor/auditF-l11.dom.test.tsx` |
 | `auditF.dom.test.tsx.txt` | CS-021, CS-023 | `src/components/cosponsor/` | `vitest run src/components/cosponsor/auditF.dom.test.tsx` |
-| `display-mutants.mjs` | CS-024 | stays here | `TESTS=<test file> node cosponsor/audit/proofs/display-mutants.mjs` |
+| `display-mutants.mjs` | CS-024 | stays here | `TESTS=<test file> node cosponsor/audit/proofs/display-mutants.mjs`. Its new preview rows exist only after batch 2 |
 | `audit-f-browser.mjs` | CS-020 to CS-022 | the root of a scratch copy, after `npm run build` | `node audit-f-browser.mjs`. Written for a scratch copy: it writes screenshots to `../shots` and its record to `../proofs` |
 
 The proofs show the problem at the commit named in each card. They pass there because they assert the faulty behaviour. Each card's patch carries the tests that fail before the fix and pass after it.

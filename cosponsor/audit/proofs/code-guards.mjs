@@ -1,9 +1,10 @@
 // Removes one check() call at a time from the website and server code and runs
 // the tests. Run from the repository root after CS-001 and CS-006:
 //   node cosponsor/audit/proofs/code-guards.mjs [file:line ...]
-// Works in temporary copies. WORKERS sets how many run at once (default 2).
+// Works in temporary copies. WORKERS sets how many run at once (default 3).
+// Each check first gets the tests most likely to notice it, then all the others.
 import { execFile } from 'node:child_process';
-import { cpSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { cpSync, globSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
 
@@ -16,7 +17,6 @@ const NO_EFFECT = [
   'State or payout below minimum ADA.',
   'Invalid campaign blueprint',
   'Bad script encoding',
-  'Sign in to open a campaign.',
   'Unknown payout address.',
   'Evaluation failed.',
 ];
@@ -40,18 +40,48 @@ for (const f of [...['wallet', 'client', 'chain', 'builder', 'campaign', 'store'
       });
   }
 }
-const suites = [LIB, 'src/components/cosponsor', 'src/pages/api/cosponsor'];
-const test = d =>
+// The recorded evidence and the long contract tests do not read these checks.
+// They are left out by name, because --exclude has no effect on vitest projects.
+const all = [LIB, 'src/components/cosponsor', 'src/pages/api/cosponsor']
+  .flatMap(d => globSync(`${d}/**/*.test.{ts,tsx}`, { cwd: ROOT }))
+  .filter(f => !f.includes('/contract/'));
+const FIRST = {
+  wallet: ['guards', 'wallet', 'lifetime'],
+  client: ['guards', 'opening', 'campaign'],
+  chain: ['guards', 'chain'],
+  builder: ['guards', 'campaign', 'lifetime'],
+  campaign: ['guards', 'campaign', 'lifetime'],
+  store: ['store', 'sync', 'openings'],
+  '[id]': ['routes', 'openings', 'errors'],
+};
+const first = f => {
+  const names = FIRST[basename(f, '.ts')];
+  return all.filter(t => names.includes(basename(t).split('.')[0]));
+};
+const stop = new AbortController();
+const test = (d, files, bail = true) =>
   new Promise(done =>
     execFile(
       'node',
-      // The recorded evidence and the long contract tests do not read these checks.
-      ['node_modules/vitest/vitest.mjs', 'run', ...suites, '--exclude', '**/contract/**', '--testTimeout=90000'],
-      { cwd: d, maxBuffer: 1e8, env: { ...process.env, NODE_OPTIONS: '--no-experimental-webstorage' } },
-      (e, out) =>
+      // One failing test is enough, so stop there.
+      [
+        ...['node_modules/vitest/vitest.mjs', 'run', ...files],
+        ...['--testTimeout=90000', '--maxWorkers=2', ...(bail ? ['--bail=1'] : [])],
+      ],
+      {
+        cwd: d,
+        signal: stop.signal,
+        maxBuffer: 1e8,
+        env: { ...process.env, NODE_OPTIONS: '--no-experimental-webstorage' },
+      },
+      (e, out, err) =>
         done({
           failed: !!e,
-          by: out.replace(/\x1b\[[0-9;]*m/g, '').match(/^ +× (.*?)(?: \d+ms)?$/m)?.[1] ?? '',
+          // Too slow is not the same as caught.
+          slow: /timed out/i.test(out),
+          by:
+            out.replace(/\x1b\[[0-9;]*m/g, '').match(/^ +× (.*?)(?: \d+ms)?$/m)?.[1] ??
+            (/heap out of memory/.test(out + err) ? 'a read that never ends' : ''),
         }),
     ),
   );
@@ -66,21 +96,29 @@ async function worker(i) {
   });
   symlinkSync(join(ROOT, 'node_modules'), join(d, 'node_modules'));
   if (i === 0) {
-    const r = await test(d);
+    const r = await test(d, all);
     if (r.failed) throw Error(`The unchanged code fails: ${r.by}`);
     console.log('Unchanged code passes.');
   }
   for (let j; (j = jobs.shift()); ) {
     writeFileSync(join(d, j.f), j.text);
-    const r = await test(d);
+    let r = await test(d, first(j.f));
+    if (!r.failed) r = await test(d, all);
+    // Stopping the Workers tests early can hide the name of the failing test.
+    if (r.failed && !r.by) r = await test(d, all, false);
     writeFileSync(join(d, j.f), j.plain);
-    if (!r.failed && !j.reason) missed.push(j.at);
-    console.log(j.at, r.failed ? `caught by ${r.by}` : j.reason ? 'no effect, as expected' : 'NOT CAUGHT');
+    if (r.slow || (r.failed ? !r.by : !j.reason)) missed.push(j.at);
+    console.log(j.at, r.slow ? `TIMED OUT in ${r.by}, run it again` : r.failed ? `caught by ${r.by || 'NO NAMED TEST, look at it by hand'}` : j.reason ? 'no effect, as expected' : 'NOT CAUGHT');
   }
 }
+const workers = Array.from({ length: Number(process.env.WORKERS ?? 3) }, (_, i) => worker(i));
 try {
-  await Promise.all(Array.from({ length: Number(process.env.WORKERS ?? 2) }, (_, i) => worker(i)));
+  await Promise.all(workers);
 } finally {
+  // After an error, stop the other workers too.
+  jobs.length = 0;
+  stop.abort();
+  await Promise.allSettled(workers);
   rmSync(tmp, { recursive: true, force: true });
 }
 console.log(total, 'checks.', missed.length ? `Not caught: ${missed.join(', ')}` : 'Every one is caught or has no effect.');

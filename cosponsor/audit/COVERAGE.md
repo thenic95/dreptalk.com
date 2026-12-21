@@ -276,6 +276,8 @@ Workstream E removed each of these rules alone and ran the affected test files: 
 
 With all 18 patches applied, the code guard tool removed each of the 126 checks in turn. 122 were caught. The other 4 have no effect, for the reasons in the tool's list: `builder.ts:270`, `campaign.ts:129`, `campaign.ts:135` and `[id].ts:177` in that stack. The four checks above are at `client.ts:197`, `wallet.ts:158`, `wallet.ts:246` and `chain.ts:371` there, and each was caught by the test named above. CS-020 adds three checks to `pledgeRange` (`campaign.ts:290`, `:294` and `:298` in that stack), and its tests catch each one.
 
+On `fix/cosponsor-audit-batch-2`, with the follow-up commits, the tool selects 126 checks: 122 caught and 4 with no effect (`builder.ts:270`, `campaign.ts:129`, `campaign.ts:135` and `[id].ts:187` on the branch). "Sign in to open a campaign." is no longer in the tool's list of checks without effect, because a test now covers it.
+
 ## Changed files
 
 | File | Status |

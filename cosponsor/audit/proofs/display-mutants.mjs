@@ -1,4 +1,5 @@
-// Run from $W/src. One exact text replacement per mutant, asserted to match
+// Run from a scratch copy with TESTS=src/components/cosponsor/Preview.dom.test.tsx,
+// or from a clean checkout. One exact text replacement per mutant, asserted to match
 // once, then the F display tests. The source is restored after every mutant.
 // An unmodified control run comes first and must pass.
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -20,6 +21,12 @@ const mutants = [
   [S, '{tADA(x.amount)} to <code>{address(x.address)}</code>\n            </dd>', '{tADA(x.amount + 1n)} to <code>{address(x.address)}</code>\n            </dd>'],
   [S, '{tADA(tx.setup - BigInt(c.s.reserve))}', '{tADA(tx.setup)}'],
   [S, '<dd>{tADA(c.s.reserve)} for', '<dd>{tADA(tx.setup)} for'],
+  [S, 'Top-up: new total ${tADA(credit.amount)}', 'Top-up: new total ${tADA(tx.contribution)}'],
+  [S, 'slot ${tx.next.credits.length} of', 'slot ${tx.next.credits.length + 1} of'],
+  [S, 'credit.amount > tx.contribution', 'credit.amount >= tx.contribution'],
+  [S, '<dd>{time(c.s.earliestReturnMs)} if', '<dd>{time(c.s.cutoffMs)} if'],
+  [S, '{tADA(collected)}\n', '{tADA(c.s.target)}\n'],
+  [S, '${tADA(collected - BigInt(c.s.target))} stays', '${tADA(collected)} stays'],
   [S, '<code>{tx.txId}</code>', '<code>{review.c.id}</code>'],
   [S, '.slice(0, 19)', '.slice(0, 16)'],
   [S, 'Math.ceil((c.s.earliestReturnMs', 'Math.floor((c.s.earliestReturnMs'],

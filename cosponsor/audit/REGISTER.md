@@ -8,7 +8,7 @@ Audited commit `d1a4609`, script template `b8dbecbb45f9ce57af136d63972edd89ba26c
 
 **Fixes:** on 21 December 2026 all six patches were committed on `feat/cosponsor-local-ledger`, one commit per card, in the order of [FIX-ORDER.md](FIX-ORDER.md). Each commit has the same patch ID as the tested stack. The evidence for the new template `4e799a24ef5df94634f2b891638febd109e9f00421b169770a603671` is in `6818305`. The code guard tool then found two tests that the fixes had made too loose. `6603f1c` tightens them, and `fcfed1c` holds the verification record for that commit. They were pushed on 21 December 2026, together with this folder.
 
-**Workstreams E to H:** 18 new cards at `06f7126`, CS-007 to CS-024: 2 Medium (CS-007, CS-012), 14 Low and 2 test gaps. None is Critical or High, and none changes the script hash. Every card has a patch, and the 18 patches pass together (see the last section). Before a Preprod trial: apply batch 2 of [FIX-ORDER.md](FIX-ORDER.md), especially the two Medium cards, publish the new recovery kit, and decide whether to store each document once (CS-012, item 3), which the card recommends before the pilot. The audit found nothing else that should delay a Preprod trial. Not tested: real wallets, real Preprod timing and refusals by the ledger itself. The three checks that need the network were run afterwards and found nothing that should delay a trial (see the last section).
+**Workstreams E to H:** 18 new cards at `06f7126`, CS-007 to CS-024: 2 Medium (CS-007, CS-012), 14 Low and 2 test gaps. None is Critical or High, and none changes the script hash. Every card has a patch, and the 18 patches pass together (see the last section). All 18 were applied on 21 December 2026 on branch `fix/cosponsor-audit-batch-2`, with most of the recommendations in [FIX-ORDER.md](FIX-ORDER.md#owner-decisions). Before a Preprod trial: publish the new recovery kit, and settle the open decisions listed there. The audit found nothing else that should delay a Preprod trial. Not tested: real wallets, real Preprod timing and refusals by the ledger itself. The three checks that need the network were run afterwards and found nothing that should delay a trial (see the last section).
 
 ## Findings
 
@@ -16,28 +16,28 @@ Audited commit `d1a4609`, script template `b8dbecbb45f9ce57af136d63972edd89ba26c
 | --- | --- | --- | --- |
 | [CS-002](findings/CS-002.md) | Seven tiny pledges can block a campaign | Medium | Fixed in `35c941a`, option A |
 | [CS-005](findings/CS-005.md) | One unusual repayment can stop the website for a campaign | Medium | Fixed in `364ecc0`, test in `6603f1c` |
-| [CS-007](findings/CS-007.md) | A wrong governance lifetime can push the collection date out by years | Medium | Open. Patch tested. The independent check confirmed Medium. The bound and the severity reading need the owner |
-| [CS-012](findings/CS-012.md) | Unsigned openings copy the whole document into rows that are never deleted | Medium | Open. Per-draft bound tested, including openings that arrive together. Owner decisions open |
+| [CS-007](findings/CS-007.md) | A wrong governance lifetime can push the collection date out by years | Medium | Fixed in `c9699e0`, Worker check in `b7c2dd8`. Severity Medium, bound 1 to 15 epochs |
+| [CS-012](findings/CS-012.md) | Unsigned openings copy the whole document into rows that are never deleted | Medium | Fixed in `b3b986e`, one copy per document in `8525a93`. The per-user limit and the deletion of old rows are left out |
 | [CS-003](findings/CS-003.md) | A stranger can make an opening fail | Low | Fixed in `195ddbc`, test in `6603f1c`. Publish the new recovery kit first |
 | [CS-004](findings/CS-004.md) | Nothing stops a wrong price from inflating the network charges | Low | Fixed in `5b45ad2` |
-| [CS-008](findings/CS-008.md) | A retry from another wallet output can open the same campaign twice | Low | Open. Completes CS-003. Patch tested in a scratch copy |
-| [CS-009](findings/CS-009.md) | A compromised API can make a confirmed pledge look expired | Low | Open. Patch tested in a scratch copy |
-| [CS-010](findings/CS-010.md) | A wrong device clock is reported as a stale index | Low | Open. Patch tested in a scratch copy |
-| [CS-011](findings/CS-011.md) | New openings can stop the sync of live campaigns | Low | Open. Patch tested |
-| [CS-013](findings/CS-013.md) | Every evaluation refusal gives the same 409, and nothing is logged | Low | Open. Patch tested |
-| [CS-014](findings/CS-014.md) | The recovery kit can lose its package records and licence notices without an error | Low | Open. Patch tested |
-| [CS-015](findings/CS-015.md) | `verify` passes an export whose instructions were rewritten | Low | Open. Patch tested |
-| [CS-016](findings/CS-016.md) | `recover` prints a preview for a transaction it then fails to write | Low | Open. Patch tested |
-| [CS-017](findings/CS-017.md) | The recovery tool does not say which chain source failed | Low | Open. Patch tested |
-| [CS-018](findings/CS-018.md) | Refunds and claims need `--socket` although they never read the balance | Low | Open. Patch tested |
-| [CS-020](findings/CS-020.md) | The pledge guidance names amounts that the contract refuses | Low | Open. Patch tested |
-| [CS-021](findings/CS-021.md) | The signing preview does not take focus, and Cancel drops it | Low | Open. Patch tested |
-| [CS-022](findings/CS-022.md) | Direction overrides change how the frozen proposal reads | Low | Open. Patch tested |
-| [CS-023](findings/CS-023.md) | Any error text from the API is shown as the page's own alert | Low | Open. Patch tested |
+| [CS-008](findings/CS-008.md) | A retry from another wallet output can open the same campaign twice | Low | Fixed in `245973e` |
+| [CS-009](findings/CS-009.md) | A compromised API can make a confirmed pledge look expired | Low | Fixed in `b792cea` |
+| [CS-010](findings/CS-010.md) | A wrong device clock is reported as a stale index | Low | Fixed in `a9b21cc` |
+| [CS-011](findings/CS-011.md) | New openings can stop the sync of live campaigns | Low | Fixed in `4c14df2` |
+| [CS-013](findings/CS-013.md) | Every evaluation refusal gives the same 409, and nothing is logged | Low | Fixed in `ea97b66`. Its new messages reach the page since `1ae13ce` |
+| [CS-014](findings/CS-014.md) | The recovery kit can lose its package records and licence notices without an error | Low | Fixed in `5f5e718` |
+| [CS-015](findings/CS-015.md) | `verify` passes an export whose instructions were rewritten | Low | Fixed in `1a28529` |
+| [CS-016](findings/CS-016.md) | `recover` prints a preview for a transaction it then fails to write | Low | Fixed in `5c07819` |
+| [CS-017](findings/CS-017.md) | The recovery tool does not say which chain source failed | Low | Fixed in `2af06d5` |
+| [CS-018](findings/CS-018.md) | Refunds and claims need `--socket` although they never read the balance | Low | Fixed in `8942af3` |
+| [CS-020](findings/CS-020.md) | The pledge guidance names amounts that the contract refuses | Low | Fixed in `683519e` |
+| [CS-021](findings/CS-021.md) | The signing preview does not take focus, and Cancel drops it | Low | Fixed in `bf50e4f` |
+| [CS-022](findings/CS-022.md) | Direction overrides change how the frozen proposal reads | Low | Fixed in `726302b` |
+| [CS-023](findings/CS-023.md) | Any error text from the API is shown as the page's own alert | Low | Fixed in `758c4ff`. Its list missed three refusals that CS-012 and CS-013 add. Fixed in `1ae13ce` |
 | [CS-001](findings/CS-001.md) | Most contract rules can be removed without any test failing | Test gap | Fixed in `38186a4` |
 | [CS-006](findings/CS-006.md) | Most checks in the website and server code have no test | Test gap | Fixed in `d19578f` |
-| [CS-019](findings/CS-019.md) | No test covers `inspect`, the campaign-only export or the published parser on a ledger | Test gap | Open. Patch tested, including one relaxed ledger run |
-| [CS-024](findings/CS-024.md) | No test ties the preview and the summary to the signed bytes and the chain | Test gap | Open. Patch tested |
+| [CS-019](findings/CS-019.md) | No test covers `inspect`, the campaign-only export or the published parser on a ledger | Test gap | Fixed in `d348e60` |
+| [CS-024](findings/CS-024.md) | No test ties the preview and the summary to the signed bytes and the chain | Test gap | Fixed in `a9d41e3` |
 
 No Critical or High finding so far. No way was found to take, redirect or permanently lock a contributor's principal.
 
@@ -68,10 +68,10 @@ Each workstream also settled leads of its own, at `06f7126`.
 | E-01 | The opening lock fails for a retry that spends another wallet output, or after a fast clock | Confirmed offline. CS-008, which completes CS-003 |
 | E-02 | The chain data source can freeze an implausible governance lifetime into a campaign | Confirmed offline. CS-007 |
 | E-03 | A compromised API can make a confirmed pledge look expired, so a second pledge is signed | Confirmed offline. CS-009 |
-| E-04 | Every relay error, including a definite wallet refusal, is reported as "unavailable" and locks for the TTL | Owner decision. Safe, but the wallet's reason is dropped |
+| E-04 | Every relay error, including a definite wallet refusal, is reported as "unavailable" and locks for the TTL | Changed in `27633a1`. The lock stays, and the notice now quotes the wallet as plain text |
 | E-05 | A wrong device clock blocks signing with a message about the index | Confirmed offline. CS-010 |
-| E-06 | A compromised API can serve a fabricated, never-relayed submission as proof, which hides the refunds | Owner decision. The browser checks only the view's own consistency, by design. The recovery tool is not affected |
-| E-07 | False prices below the CS-004 limits pass without warning | Owner decision. What CS-004 leaves: `min_fee_b` ×10 gives a 1.94 tADA fee instead of 0.56 |
+| E-06 | A compromised API can serve a fabricated, never-relayed submission as proof, which hides the refunds | Changed in `abee4b4`. The page now says that DRepTalk reported the submission and names the recovery tool for an independent check. The browser still checks only the consistency of the view |
+| E-07 | False prices below the CS-004 limits pass without warning | Accepted. What CS-004 leaves: `min_fee_b` ×10 gives a 1.94 tADA fee instead of 0.56 |
 | E-08 | The preview amounts shown could differ from the signed body | Refuted. All come from one `build()` call, and `checkPreview` ties bytes, body and ID together |
 | E-09 | A hostile wallet changes what is signed | Refuted. Changed inputs, accounts, keys, signatures and bodies are all refused before relay |
 | E-10 | A lost relay response or a second tab gets a second signature | Refuted. The pending lock refuses it, and both would spend the same state output |
@@ -92,10 +92,10 @@ Each workstream also settled leads of its own, at `06f7126`.
 | F-12 | The draft link can point to another or hostile thread | Refuted by reading. The slug pattern is fixed, it is in the script hash, and the server accepts only the author's own open draft |
 | F-13 | The recovery file has an unsafe or wrong name or content | Refuted. Real Chromium downloads restore, and the receipt amounts are right. Cosmetic: the instructions inside the file say `receipt.json`, while the saved name is `cosponsor-….json` |
 | F-14 | The signing step fails on a phone or with the keyboard at 390, 910 or 1180 | Refuted, apart from the focus fault in F-02 |
-| F-15 | The page does not repeat README's warning not to reuse the return account | **Owner decision.** See section 2 |
-| F-16 | The collection preview names neither the amount withdrawn nor the excess that stays locked | **Owner decision.** See section 2 |
-| F-17 | The pledge preview looks the same for a top-up and for a new payout key that uses a slot | **Owner decision.** See section 2 |
-| F-18 | "Valid until" shows five minutes, but the server refuses after 90 slots and the page after 180 seconds | **Owner decision.** See section 2 |
+| F-15 | The page does not repeat README's warning not to reuse the return account | Changed in `abee4b4` and `facf6d6`. The page warns under "Deposit return" |
+| F-16 | The collection preview names neither the amount withdrawn nor the excess that stays locked | Changed in `abee4b4`. A "Collected" row shows both amounts |
+| F-17 | The pledge preview looks the same for a top-up and for a new payout key that uses a slot | Changed in `abee4b4`. A "Payout key" row shows the slot or the new total |
+| F-18 | "Valid until" shows five minutes, but the server refuses after 90 slots and the page after 180 seconds | Changed in `abee4b4` and `b7c2dd8`. The preview says how long to sign, and the server says when a preview is too old |
 | G-01 | A symlinked `node_modules` drops the kit's package records and notices | Confirmed offline. CS-014 |
 | G-02 | `verify` accepts rewritten instructions and unknown fields | Confirmed offline and on the ledger. CS-015 |
 | G-03 | `recover` prints a preview before a write that fails | Confirmed on the ledger. CS-016 |
@@ -103,9 +103,9 @@ Each workstream also settled leads of its own, at `06f7126`.
 | G-05 | Ogmios 7.0.0 never lists the campaign account, so every action needs `--socket` | Confirmed on the ledger. CS-018 |
 | G-06 | No test runs the CLI `inspect` | Confirmed: a mutant passes all tests. CS-019 |
 | G-07 | The local ledger's recovery child skips campaign-only exports, `restore()` and nonces | Confirmed on the ledger. CS-019 |
-| G-08 | A hostile Kupo can make a forged receipt pass | **Owner decision.** No loss: the payout comes from the state checked through Ogmios. See section 2 |
-| G-09 | RECOVERY.md names no independent source for the kit's hash | **Owner decision.** Low. See section 2 |
-| G-10 | The kit bundles fast-check and pure-rand (155,339 bytes) through `effect` | **Owner decision.** Handed to workstream H. See section 2 |
+| G-08 | A hostile Kupo can make a forged receipt pass | Accepted, and stated in RECOVERY.md in `5cb954c`. No loss: the payout comes from the state checked through Ogmios |
+| G-09 | RECOVERY.md names no independent source for the kit's hash | **Open.** RECOVERY.md can only name a second place for the hash once the owner has chosen one |
+| G-10 | The kit bundles fast-check and pure-rand (155,339 bytes) through `effect` | Accepted. `Schema.js` in `effect` itself calls fast-check, and Evolution SDK uses `Schema` throughout, so no narrower import drops it |
 | G-11 | Kupo and Ogmios disagree (behind, ahead, old datum, no rows) | Refuted. Each case refused, pass-through control accepted |
 | G-12 | Kupo history missing (late index, pruned, down) | Refuted. Receipt path refuses with "Incomplete Kupo history"; campaign-only path works |
 | G-13 | Wrong network | Refuted. Refused in each direction, magic-42 control accepted |
@@ -116,13 +116,13 @@ Each workstream also settled leads of its own, at `06f7126`.
 | G-18 | A third-party fee payer redirects a repayment | Refuted. Sponsored builds paid the recorded address the exact amount |
 | G-19 | CLI output files can be overwritten | Refuted. Never overwritten; the preview problem is G-03 |
 | H-01 | A row that cannot be loaded blocks the sync queue for good | Confirmed. Two such rows stopped every refresh in 6 runs. CS-011 |
-| H-02 | A template change cuts the website off from existing campaigns | Owner decision. `GET` returns 409 and evaluations fail with "Unknown campaign.". The standalone kit with the old bundle still works |
+| H-02 | A template change cuts the website off from existing campaigns | Accepted, with a deployment rule in `cosponsor/README.md` since `5cb954c`. `GET` returns 409 and evaluations fail with "Unknown campaign.". The standalone kit with the old bundle still works |
 | H-03 | Unsigned openings store about 458 KB per request of 1.3 KB, and are never deleted | Confirmed. CS-012 |
-| H-04 | One anonymous campaign read makes 6 uncached Koios requests on the shared token | Owner decision. The route allows 40 reads a minute per address. The existing Koios proxy allows 100 single requests |
-| H-05 | `cosponsor_events` is rewritten on every refresh but never read | Owner decision |
-| H-06 | The pin's seven-day grace restarts only when the browser fetches the document, not on `head` or `create` | Owner decision. Low, no principal at stake. A provider that omits a late submission for more than 2 days also lets the pin go |
+| H-04 | One anonymous campaign read makes 6 uncached Koios requests on the shared token | **Open.** The route allows 40 reads a minute per address. A limit of 15 without a session was tried and dropped: in the browser test, wallets behind one address used it up in under a minute, and a refused read also closes an open preview. Caching belongs with L-06. The README asks for a separate Koios token since `5cb954c` |
+| H-05 | `cosponsor_events` is rewritten on every refresh but never read | Removed in `8525a93` |
+| H-06 | The pin's seven-day grace restarts only when the browser fetches the document, not on `head` or `create` | Changed in `6a0e25e`. `head` and `create` restart the period, and the document of a confirmed campaign is kept until its earliest return date |
 | H-07 | The kit packager credits only top-level packages | Refuted. All 9 bundled packages are top-level today (`scripts/cosponsor/package.mjs:31-35`) |
-| H-08 | CI supply chain: Playwright download, tool checksums, transitive `esbuild`, no `paths` filter | Owner decision. Low: the job is read-only and has no secrets. All pins match upstream (last section). What to change is in the H-08 row of [FIX-ORDER.md](FIX-ORDER.md) |
+| H-08 | CI supply chain: Playwright download, tool checksums, transitive `esbuild`, no `paths` filter | Changed in `bf5ec04`: digests recorded and compared, version comments, a `paths` filter. The Playwright download is accepted for a read-only job |
 
 ## Independent check
 
@@ -210,3 +210,33 @@ The Moderate advisories in production dependencies:
 | `satori` 0.15.2, through `workers-og` 0.0.27 | GHSA-wx4j-mvgx-mqwp, text not escaped in the SVG it generates; fixed in 0.33.5 | Yes, outside CoSponsor. The social preview cards (`src/lib/og/templates.ts`) show governance action titles and DRep names, which anyone can set on chain. The SVG is converted to PNG and only the PNG is served, so no markup reaches a browser. The worst case found is a crafted title that changes what its own preview picture shows. `workers-og` 0.0.27 pins `satori` ^0.15.2, so the fix needs a newer `workers-og` or an npm `overrides` entry, then a check that the cards still render |
 
 None of this changes a CoSponsor card or the fix order. The `satori` item is for the app's owner and is not a CoSponsor finding.
+
+## Batch 2 on the branch
+
+Applied on 21 December 2026 on `fix/cosponsor-audit-batch-2`, from `93a75db`. After the 18 card commits the tree was identical to the tested stack. The follow-up commits come from the owner decisions in [FIX-ORDER.md](FIX-ORDER.md#owner-decisions) and from the problems below.
+
+| Check | Result |
+| --- | --- |
+| Each fix with a test, with and without it | The tests of CS-007 to CS-018 and CS-020 to CS-023 fail without the fix and pass with it. CS-019 and CS-024 close test gaps, so their tests pass either way |
+| Contract tests, budgets, Preprod and Preview replays | Passed. The script hash is unchanged |
+| Focused tests | 194 of 194. `evidence.mjs` now requires at least that many |
+| Full repository suite | 7,522 passed, 5 skipped at `74d4cb9`. The one test added after that is in the focused tests |
+| Type check and lint | 0 errors. The same 32 lint warnings as before |
+| Recovery kit | Passed. `recover.mjs` is still `bf370f3c3030d1b10eea709f7f4eccc98b858ee36d9f878f4b27add42fdfc155` with 9 bundled packages, also with a symlinked `node_modules` |
+| Build, chunk check, browser test | Passed at 390, 910 and 1180 |
+| Migrations 0143 and 0144 on a database with rows | Rows kept, equal documents merged |
+| Local ledger | Passed in 41.0 s, 2,255 test ADA repaid |
+| `test:cosponsor:devnet -- --evidence` | Passed in 243.7 s, 2,255 test ADA repaid. Recorded in `d1737a2`, verification record in `c9c75f1` |
+| Display changes (`display-mutants.mjs`) | 34 of 34 caught. Six are new, for the new preview rows |
+| Code guard tool, every check | 126 checks: 122 caught and 4 with no effect, in 8 minutes with 3 workers. The full run reported `[id].ts:182` as not caught. With the test in `784877b` it is caught |
+
+Problems found while applying the batch, all fixed on the branch:
+
+- **CS-023 hid messages that CS-012 and CS-013 add.** The page shows only listed error texts, and three new ones were not on the list. A user saw "Preprod service is unavailable" instead of the reason. The combined run of the 18 patches missed this, because no test compared the two sides. Both now use `src/lib/cosponsor/errors.ts` (`1ae13ce`).
+- **The sign-in check for opening a campaign had no test.** The code guard tool listed it as having no effect, which stopped being true with CS-013 (`81d70c7`).
+- **The check for a preview slot ahead of the chain had lost its test.** `b7c2dd8` split the old check in two, and the existing test reached only the new half. The code guard tool found it (`784877b`).
+- **The return account warning moved later rows into the wrong column.** The browser test now checks the columns of every list (`facf6d6`).
+- **Some tests ran out of time on a busy machine.** They have longer limits (`e471efa`, `9cfccf1`).
+- **The code guard tool also ran the long contract tests.** `--exclude` has no effect with this vitest setup. The tool now names its test files, runs the likeliest ones first, and no longer counts a timeout, or a failure without a named test, as caught.
+
+Not tested on this branch: real wallets, real Preprod timing and the CI workflow itself, which runs only after a push.
