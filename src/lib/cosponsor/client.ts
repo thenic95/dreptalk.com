@@ -47,6 +47,22 @@ export type FormFields = z.infer<typeof metadataSchema>['body'] & {
   signAsAuthor: boolean;
   authorName: string;
 };
+// The only error texts the CoSponsor API sends (src/pages/api/cosponsor/[id].ts).
+// Any other text from that API is not shown, so a changed response cannot
+// put its own instructions in the page.
+const SERVER_ERRORS = new Set([
+  'Unavailable',
+  'Too many requests. Please wait.',
+  'Sign in to open a campaign.',
+  'Missing metadata',
+  'Preprod parameters unavailable.',
+  'Unable to verify the published campaign snapshot or script.',
+  'Unknown campaign.',
+  'Invalid transaction.',
+  'Forbidden',
+  'Request too large',
+  'Cannot verify this transaction against current Preprod state. Refresh and review again.',
+]);
 export async function request<T>(path: string, data?: unknown): Promise<T> {
   const response = await fetch(path, {
     method: data ? 'POST' : 'GET',
@@ -56,10 +72,16 @@ export async function request<T>(path: string, data?: unknown): Promise<T> {
     body: data ? json(data) : undefined,
     signal: AbortSignal.timeout(45000),
   });
-  const body: unknown = await response.json();
-  if (!response.ok) {
+  // A parse error would quote the start of the body.
+  const body: unknown = await response.json().catch(() => undefined);
+  if (!response.ok || body === undefined) {
     const problem = z.object({ error: z.string() }).safeParse(body);
-    throw new Error(problem.success ? problem.data.error : 'Preprod service is unavailable.');
+    const shown =
+      problem.success &&
+      (!path.startsWith('/api/cosponsor/') || SERVER_ERRORS.has(problem.data.error));
+    throw new Error(
+      shown ? problem.data.error : `Preprod service is unavailable (${response.status}).`,
+    );
   }
   return body as T;
 }

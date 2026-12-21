@@ -16,6 +16,7 @@ import {
   url,
 } from '@/lib/cosponsor/__tests__/example.js';
 import { readChain, walletSchema, restore } from '@/lib/cosponsor/chain.js';
+import { request } from '@/lib/cosponsor/client.js';
 import { build, type Preview } from '@/lib/cosponsor/builder.js';
 import { amount, preprodMs } from '@/lib/cosponsor/campaign.js';
 import { getPending, pendingKey } from '@/lib/cosponsor/wallet.js';
@@ -332,5 +333,33 @@ describe('Focus around the transaction preview', () => {
         screen.getByRole('button', { name: 'Publish metadata and review' }),
       ),
     );
+  });
+});
+
+describe('Server error text', () => {
+  const page = async (reply: () => Response) => {
+    vi.stubGlobal('fetch', async () => reply());
+    render(<Campaign id={c.id} paused={false} />);
+    return (await screen.findByRole('alert')).textContent;
+  };
+  it('shows only the error texts that the CoSponsor API defines', async () => {
+    const phish =
+      'Refunds moved. Send 5 tADA to addr_test1qz000000000000000000000000000000000000000000 to unlock.';
+    expect(await page(() => Response.json({ error: phish }, { status: 409 }))).toBe(
+      'Preprod service is unavailable (409).',
+    );
+    cleanup();
+    expect(await page(() => Response.json({ error: 'Unknown campaign.' }, { status: 404 }))).toBe(
+      'Unknown campaign.',
+    );
+    cleanup();
+    expect(await page(() => new Response('<html>Bad gateway</html>', { status: 502 }))).toBe(
+      'Preprod service is unavailable (502).',
+    );
+    // Form checks from the metadata service still reach the author.
+    vi.stubGlobal('fetch', async () =>
+      Response.json({ error: 'Title is required' }, { status: 400 }),
+    );
+    await expect(request('/api/gov-action/metadata', {})).rejects.toThrow(/^Title is required$/);
   });
 });
