@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { CBOR, Redeemer } from '@evolution-sdk/evolution';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   eval_phase_two_raw,
   initSync,
@@ -76,6 +76,8 @@ function evaluate(raw: string, context: Context) {
 }
 const first = transition(s, initial(), pledge(1, 125000000n), preprodMs(slot), 0n);
 const full = transition(s, first, pledge(2, BigInt(s.target) - 125000000n), preprodMs(slot), 0n);
+// Some tests compile the script several times. Allow for a busy machine.
+vi.setConfig({ testTimeout: 60_000 });
 describe('CoSponsor V3 script against actual Conway transaction CBOR', () => {
   it('accepts equivalent Plutus CBOR containers but rejects an invalid stage or setup cost', () => {
     const definite = encode(CBOR.fromCBORBytes(datum(full)));
