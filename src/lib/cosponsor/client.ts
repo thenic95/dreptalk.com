@@ -167,6 +167,16 @@ export async function readPublication(id: string, pending: Pending | null) {
   };
 }
 export type Publication = Awaited<ReturnType<typeof readPublication>>;
+// Plutus cannot read protocol parameters, so the collection date is frozen
+// from the lifetime the chain data source reports at opening. Refuse a value
+// outside 1 to 15 epochs before anyone locks principal behind it. Repayment
+// and the standalone recovery tool never call this.
+function plausible(s: Campaign['s']) {
+  check(
+    s.lifetime >= 1 && s.lifetime <= 15,
+    'Unexpected Preprod governance parameters. Do not open or fund this campaign.',
+  );
+}
 export type Review = {
   c: Campaign;
   metadata: string;
@@ -187,6 +197,7 @@ export async function prepare(
   principal?: bigint,
   address?: string,
 ): Promise<Review> {
+  if (kind === 'pledge' || kind === 'submit') plausible(c.s);
   const session = await connect(name);
   const destination = kind === 'pledge' ? session.wallet.funds.address : address;
   const action: Action =
@@ -284,6 +295,7 @@ export async function openReview(
     cutoffSlot,
     newNonce(),
   );
+  plausible(c.s);
   check(
     c.s.anchorHash === anchorHash && c.s.anchorUrl === anchorUrl,
     'The published metadata changed.',
