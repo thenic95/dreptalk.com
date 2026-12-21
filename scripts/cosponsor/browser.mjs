@@ -441,6 +441,16 @@ try {
       });
       await page.getByRole('button', { name: button }).first().click();
       await page.getByRole('checkbox').check();
+      const preview = page.getByRole('region', { name: 'Transaction preview' });
+      await preview.screenshot({ path: join(screenshots, `${operation}-${name}-review.png`) });
+      // Every value of a list belongs to the value column.
+      const columns = await page.$$eval('.cs dl', lists =>
+        lists.map(dl => new Set([...dl.querySelectorAll('dd')].map(x => x.offsetLeft)).size),
+      );
+      assert(
+        columns.length && columns.every(n => n === 1),
+        `Misplaced value at ${width}: ${columns}`,
+      );
       await page.getByRole('button', { name: 'Sign with wallet' }).click();
       await page
         .getByText(/Pending transaction/)
