@@ -1,12 +1,12 @@
 {
   "scope": "Local rehearsal only. Public Preprod acceptance and mainnet approval outstanding.",
-  "commit": "d1737a24d0d708707947a3e5a7283b487a6b51ca",
+  "commit": "784877b7daa396c49070f9e600f8e42ce1fa88ec",
   "modifiedSources": false,
   "node": "v26.15.1",
   "templateHash": "4e799a24ef5df94634f2b891638febd109e9f00421b169770a603671",
   "verification": {
     "vitest": {
-      "passed": 193,
+      "passed": 194,
       "byFile": {
         "src/components/cosponsor/Campaign.dom.test.tsx": 14,
         "src/components/cosponsor/Preview.dom.test.tsx": 12,
@@ -23,7 +23,7 @@
         "src/lib/cosponsor/store.workers.test.ts": 2,
         "src/lib/cosponsor/sync.workers.test.ts": 4,
         "src/lib/cosponsor/wallet.test.ts": 9,
-        "src/pages/api/cosponsor/__tests__/errors.workers.test.ts": 2,
+        "src/pages/api/cosponsor/__tests__/errors.workers.test.ts": 3,
         "src/pages/api/cosponsor/__tests__/openings.workers.test.ts": 4,
         "src/pages/api/cosponsor/__tests__/routes.workers.test.ts": 5
       }
@@ -150,7 +150,7 @@
     "scripts/cosponsor/cli.mjs": "4333611e7c8ad55958a98c7bcf1df5355c6bdbe86cf290111e1e0a6d5deb0aa8",
     "scripts/cosponsor/commands.mjs": "cbe647346f5ae52ed87537aa9dd8b92df8fcf4e60c4dca339b532b01361712d4",
     "scripts/cosponsor/devnet.mjs": "3ab6b41d9c2884133309673527eaf595c4d81570b086dc667b2e411f2fa7953a",
-    "scripts/cosponsor/evidence.mjs": "0fb0d18cb8ae9bfb4a52665e2d3193ab374c3dbb2b9a7492df8997df9fea739b",
+    "scripts/cosponsor/evidence.mjs": "350c04ffbc26d22a7631ec9b312383f060c39d74210e7031fe19854dabf49445",
     "scripts/cosponsor/independent.mjs": "6cccc535499d7954978671ceb54751800f918ca0009a59e9fcc85622a2c48a60",
     "scripts/cosponsor/install-tools.sh": "44d42725cbed1eaca1bd27a4762f79eb58402cae7e6f9a9649eb2d7c86697168",
     "scripts/cosponsor/local-budget.mjs": "319f96adfd3514a6ea33ee56adbfbb754fea713a68e686f90268b711c97caff8",
@@ -205,7 +205,7 @@
     "src/lib/sync/phases/governance.ts": "a55aa253e9f36781959270c9c1ea9d95086c521e9527f32c5569d8c8d3077c8d",
     "src/lib/sync/phases/registries.test.ts": "40d1210fe63663bacc30f2dd416f1a1ab29f623eee12b082f65187979d53350e",
     "src/pages/api/cosponsor/[id].ts": "3ce80180e410e6f736179a6686d8a04a3ec229da7d397fc17eb31a0140e9a542",
-    "src/pages/api/cosponsor/__tests__/errors.workers.test.ts": "27ec3833264bf69c0a8db5353bb787ee774600e2c0ada11877d110c2bd8872dc",
+    "src/pages/api/cosponsor/__tests__/errors.workers.test.ts": "25c301728fa028a1c34db7e0aec8602c30d9791d922e662189d9e76bebaf1c5f",
     "src/pages/api/cosponsor/__tests__/openings.workers.test.ts": "2ff218eeb455b8a19aa81d91c78958709e413006e8f4eead8ed7c94a1ca475b7",
     "src/pages/api/cosponsor/__tests__/routes.workers.test.ts": "1d3011aa696e4f1edf8533aa0ad750230143bb3dc5abb58663958fcc26761332",
     "src/pages/cosponsor/[id].astro": "9ec80d7a2c6eecf3c6684cac9f60e02aa071fc5ad932f4615c5970c6fac2b2d1",
@@ -222,7 +222,7 @@
     "cosponsor/artifacts/mutation.json": "07fc899ea4f1ccc3e15c1d9a27d6e59ab65c55a401f82185e7d0d7ec02695b59",
     "cosponsor/artifacts/properties.json": "8cd1f8cf9400d74c9edbd5febef6dbb2cc5e6aea3cdc500ad1fa4f3a8c365559",
     "cosponsor/artifacts/recover.mjs": "bf370f3c3030d1b10eea709f7f4eccc98b858ee36d9f878f4b27add42fdfc155",
-    "cosponsor/artifacts/tests.xml": "e33ba0c582eb82df6478fd61b23e7558f8cdb66c9dc443aa635b9b3423d01972",
+    "cosponsor/artifacts/tests.xml": "14b717b78f58f85a20863493c4ecc9222959546669d6c286aed4a338cab7f691",
     "cosponsor/evidence/bounds.json": "1fb64009ea36f889d3580f8517c05064838c8dd1f191639ac6063d6b985445b8",
     "cosponsor/evidence/dependencies.json": "31d97aa4b98d71dccdb576deb5f4c8aa091ec411dbfe4b1d0b5a8d9dddbb2eb6",
     "cosponsor/evidence/local.json": "e45b6cbedfc3dc4829182195fb46a87df9c7c25c778275666d0f75afc286b9b5",
