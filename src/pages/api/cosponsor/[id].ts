@@ -14,7 +14,7 @@ import {
 } from '@/lib/cosponsor/chain';
 import { build, verifyEvaluation, type Context } from '@/lib/cosponsor/builder';
 import { pilot } from '@/lib/cosponsor/gate';
-import { register, loadCampaign } from '@/lib/cosponsor/store';
+import { register, loadCampaign, pendingOpenings } from '@/lib/cosponsor/store';
 import { readBodyLimited } from '@/lib/http/bodyLimit';
 import { isSameOriginRequest } from '@/lib/http/origin';
 import { checkRate } from '@/lib/rate';
@@ -26,6 +26,10 @@ import { draftSlugsFromReferences } from '@/lib/governance/draftLink';
 export const prerender = false;
 const reply = (data: unknown, status = 200) =>
   jsonResponse(data, status, { 'cache-control': 'no-store' });
+// Unconfirmed openings per draft in any 24 hours. Each one stores the full
+// metadata before anything is signed.
+const PENDING_OPENINGS = 3;
+const TOO_MANY = `This draft already has ${PENDING_OPENINGS} unconfirmed openings. Wait until one is confirmed, or try again tomorrow.`;
 const requestSchema = z.strictObject({
   snapshot: z.unknown(),
   wallet: walletSchema,
@@ -156,6 +160,10 @@ const handle: APIRoute = async ({ request, locals, params, url }) => {
         'Missing draft reference.',
       );
       metadata = row.body;
+      // Refuse early, before any Koios call. register() enforces the bound.
+      // Re-evaluating an opening that is already registered stays allowed.
+      if ((await pendingOpenings(db, c, Date.now())) >= PENDING_OPENINGS)
+        return reply({ error: TOO_MANY }, 429);
     } else check(await loadCampaign(db, c.id), 'Unknown campaign.');
     const ctx: Context =
       kind === 'create'
@@ -197,7 +205,8 @@ const handle: APIRoute = async ({ request, locals, params, url }) => {
         steps: Number(e.ex_units.steps),
       })),
     );
-    if (metadata) await register(db, c, metadata, Date.now());
+    if (metadata && !(await register(db, c, metadata, Date.now(), PENDING_OPENINGS)))
+      return reply({ error: TOO_MANY }, 429);
     return reply({ txId: tx.txId, fundingPaused });
   } catch {
     return reply(

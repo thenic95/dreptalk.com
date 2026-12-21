@@ -2,15 +2,51 @@
 import { campaign, check, digest, utf8, type Campaign } from './campaign.js';
 import { json, readChain, UnconfirmedOpening, type Koios, type View } from './chain.js';
 
+// Other unconfirmed openings of the same draft registered in the last 24 hours.
+const PENDING =
+  'SELECT COUNT(*) FROM cosponsor_campaigns WHERE draft_slug=? AND projection IS NULL AND created_at>=? AND id<>?';
+const pendingArgs = (c: Campaign, now: number) => [c.s.draft, now - 86400000, c.id];
+
+export async function pendingOpenings(db: D1Database, c: Campaign, now: number) {
+  const row = await db
+    .prepare(`SELECT (${PENDING}) AS n`)
+    .bind(...pendingArgs(c, now))
+    .first<{ n: number }>();
+  return row?.n ?? 0;
+}
+
 // checked_at starts at the registration time, so a new row queues behind the
 // campaigns already waiting instead of jumping ahead of all of them.
-export async function register(db: D1Database, c: Campaign, metadata: string, now: number) {
+// With a bound, the count and the insert are one statement, so openings that
+// arrive together cannot all pass it. Returns false only when the bound
+// refused a campaign that is not registered yet.
+export async function register(
+  db: D1Database,
+  c: Campaign,
+  metadata: string,
+  now: number,
+  bound = Number.MAX_SAFE_INTEGER,
+) {
   check(digest(utf8(metadata)) === c.s.anchorHash, 'Metadata integrity failure.');
-  await db
+  const added = await db
     .prepare(`INSERT OR IGNORE INTO cosponsor_campaigns (id,draft_slug,anchor_hash,snapshot,metadata,created_at,checked_at)
-    VALUES (?,?,?,?,?,?,?)`)
-    .bind(c.id, c.s.draft, c.s.anchorHash, json(c.s), metadata, now, now)
+    SELECT ?,?,?,?,?,?,? WHERE (${PENDING}) < ?`)
+    .bind(
+      c.id,
+      c.s.draft,
+      c.s.anchorHash,
+      json(c.s),
+      metadata,
+      now,
+      now,
+      ...pendingArgs(c, now),
+      bound,
+    )
     .run();
+  if (added.meta.changes) return true;
+  return (
+    (await db.prepare('SELECT 1 FROM cosponsor_campaigns WHERE id=?').bind(c.id).first()) !== null
+  );
 }
 
 export async function loadCampaign(db: D1Database, id: string) {
