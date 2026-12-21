@@ -1,0 +1,265 @@
+--- devnet.mjs	2026-12-20 15:12:47
++++ audit-proof.mjs	2026-12-20 19:35:18
+@@ -46,6 +46,32 @@
+ import { encodeBech32 } from '../../src/lib/crypto/bech32.ts';
+ import { bytesToHex as hex, hexToBytes as bytes } from '../../src/lib/crypto/hex.ts';
+ 
++// Alternative spellings of the same transaction. `b` is the decoded body, `raw` edits the encoded hex.
++const other = () => Uint8Array.from({ length: 28 }, () => 0xcd);
++const aa = () => Uint8Array.of(0xaa);
++const stateForms = id => {
++  const pid = () => Uint8Array.from(id.match(/../g), x => parseInt(x, 16)); const none = () => new Uint8Array();
++  const value = m => b => { const o = b.get(1n)[0]; o.set(1n, [o.get(1n)[0], new Map(m())]); };
++  return {
++    'extra empty policy': { b: value(() => [[pid(), new Map([[none(), 1n]])], [other(), new Map()]]) },
++    'extra policy with zero tokens': { b: value(() => [[pid(), new Map([[none(), 1n]])], [other(), new Map([[aa(), 0n]])]]) },
++    'extra zero token under the campaign policy': { b: value(() => [[pid(), new Map([[none(), 1n], [aa(), 0n]])]]) },
++    'campaign policy listed twice, first empty': { b: value(() => [[pid(), new Map()], [pid(), new Map([[none(), 1n]])]]) },
++    'campaign policy listed twice, second empty': { b: value(() => [[pid(), new Map([[none(), 1n]])], [pid(), new Map()]]) },
++    'state address in two chunks': { raw: r => r.replace(`581d70${id}`, `5f4170581c${id}ff`) },
++    'token name in chunks': { raw: r => r.replace(`581c${id}a14001`, `581c${id}a15fff01`) },
++    'outputs as an open-ended list': { raw: r => r.replace(/0182a300581d70(.*?)021a/, (_, x) => `019fa300581d70${x}ff021a`) },
++  };
++};
++const payoutForms = {
++  'list form, empty token map': b => { const o = b.get(1n)[1]; b.get(1n)[1] = [o[0], [o[1], new Map()]]; },
++  'map form, plain amount': b => { const o = b.get(1n)[1]; b.get(1n)[1] = new Map([[0n, o[0]], [1n, o[1]]]); },
++  'map form, empty token map': b => { const o = b.get(1n)[1]; b.get(1n)[1] = new Map([[0n, o[0]], [1n, [o[1], new Map()]]]); },
++  'list form, empty policy': b => { const o = b.get(1n)[1]; b.get(1n)[1] = [o[0], [o[1], new Map([[other(), new Map()]])]]; },
++  'list form, zero token': b => { const o = b.get(1n)[1]; b.get(1n)[1] = [o[0], [o[1], new Map([[other(), new Map([[aa(), 0n]])]])]]; },
++};
++
++
+ // Change only the disposable ledger clock. Both profiles must wait for the
+ // actual ledger credit and execute all of the same competing transactions.
+ const rapid = process.argv[2] === '--rapid';
+@@ -442,10 +468,11 @@
+   const cid = `b${words.map(n => 'abcdefghijklmnopqrstuvwxyz234567'[n]).join('')}`;
+   record.metadata = metadata.body;
+   assert.equal(digest(utf8(metadata.body)), metadata.hash);
++  let opened = 0;
+   function open() {
+     const t = query('tip');
+     const cutoffSlot = Math.min(
+-      t.slot + (rapid ? epochSlots : 410),
++      t.slot + epochSlots,
+       (t.epoch + 1) * genesis.epochLength,
+     );
+     const s = {
+@@ -453,7 +480,7 @@
+       network: 'local',
+       magic: 42,
+       action: 'InfoAction',
+-      draft: 'local-rehearsal',
++      draft: `local-rehearsal-${(opened += 1)}`,
+       seed: wallets[0].funds.ref,
+       epoch: t.epoch,
+       lifetime: 1,
+@@ -593,6 +620,7 @@
+     const out = await submit(independentTx ?? tx.unsigned, [i + 1], tx.txId);
+     if (!rapid) console.log(action.kind, tx.txId, 'fee', String(tx.fee));
+     const signed = read('signed.json').cborHex;
++    (pool.raws ??= []).push([action.kind, tx.txId, signed]);
+     const observed = event(pool.c, tx.txId, signed);
+     assert.deepEqual(observed.state, tx.next);
+     pool.events.push(observed);
+@@ -634,7 +662,7 @@
+     const tip = query('tip');
+     // Do not open the next campaign in the last few slots of an epoch.
+     const minimumWindow =
+-      amounts.length === 8 ? Math.ceil(epochSlots * 0.8) : Math.ceil(epochSlots * 0.4);
++      amounts.length >= 7 ? Math.ceil(epochSlots * 0.8) : Math.ceil(epochSlots * 0.4);
+     if ((tip.epoch + 1) * epochSlots - tip.slot < minimumWindow)
+       await waitForSlot((tip.epoch + 1) * epochSlots);
+     const pool = { ...open(), receipts: [] };
+@@ -648,106 +676,92 @@
+       );
+     return pool;
+   }
+-  const round = await fund([30n, 45n, 90n, 11n, 24n, 200n, 350n, 250n]);
+-  const proposed = await send(round, { kind: 'submit' });
+-  const gov = query('gov-state');
+-  write('gov.json', gov);
+-  const confirmed = gov.proposals.find(p => p.actionId.txId === proposed.txId);
+-  round.evidence.confirmed = confirmed.proposalProcedure;
+-  assert.equal(confirmed.actionId.govActionIx, 0);
+-  assert.deepEqual(confirmed.proposalProcedure, {
+-    anchor: { url: round.c.s.anchorUrl, dataHash: round.c.s.anchorHash },
+-    deposit: Number(round.c.s.target),
+-    govAction: { tag: 'InfoAction' },
+-    returnAddr: { network: 'Testnet', credential: { scriptHash: round.c.id } },
+-  });
+-  console.log('Info Action confirmed with eight pledges.', `${proposed.txId}#0`);
+-  const timeout = await fund([350n, 650n]);
+-  await assert.rejects(
+-    independent.inspect(timeout.c, { ...timeout.receipts[0], amount: '1' }),
+-    /unrelated or invalid/,
+-  );
+-  await assert.rejects(independent.inspect(timeout.c, round.receipts[0]), /unrelated or invalid/);
+-  const short = await fund([5n, 50n]);
+-  await waitForSlot(timeout.c.s.cutoffSlot);
+-  for (const i of [0, 1])
+-    await send(timeout, { kind: 'refund', keys: [keyOf(wallets[i].change)] }, i);
+-  assert.equal(timeout.current.state.stage, 'Closed');
+-  await waitForSlot(short.c.s.cutoffSlot);
+-  for (const i of [1, 0])
+-    await send(short, { kind: 'refund', keys: [keyOf(wallets[i].change)] }, i);
+-  assert.equal(short.current.state.stage, 'Closed');
+-  console.log('Four individual refunds confirmed across the two unsubmitted campaigns.');
+-  const releaseSlot = (round.c.s.epoch + round.c.s.lifetime + 2) * epochSlots;
+-  console.log('Waiting for the local ledger return at slot', releaseSlot);
+-  await waitForSlot(releaseSlot);
+-  const returned = await until(() => {
+-    const balance = query('stake-address-info', '--address', round.c.reward)[0]
+-      .rewardAccountBalance;
+-    return balance && clock(query('tip').slot) >= round.c.s.earliestReturnMs ? BigInt(balance) : 0n;
+-  }, 320);
+-  assert.equal(returned, BigInt(round.c.s.target));
+-  await send(round, { kind: 'collect-return' }, 1, returned);
+-  console.log('Deposit credited and collected. Checking individual and batched claims.');
+-  for (const group of [[7], [0], [2, 5], [1, 3, 4, 6]])
+-    await send(round, { kind: 'claim', keys: group.map(i => keyOf(wallets[i].change)) }, group[0]);
+-  assert.equal(round.current.state.stage, 'Closed');
+-  for (const pool of [round, timeout, short]) {
+-    // Capture the inclusion slot from the block that created each state.
+-    // The node tip may have advanced past a cutoff by the time we read it.
+-    const txs = pool.evidence.transactions;
+-    const history = await until(async () => {
+-      const response = await fetch(`${kupo}/matches/${pool.c.id}.*?order=oldest_first`, {
+-        redirect: 'error',
+-        signal: AbortSignal.timeout(2000),
+-      });
+-      assert(response.ok, 'Cannot read local campaign history.');
+-      const rows = await response.json();
+-      return rows.some(row => row.transaction_id === txs.at(-1).hash) && rows;
+-    });
+-    assert.equal(history.length, txs.length);
+-    for (const [i, row] of history.entries()) {
+-      assert.equal(row.transaction_id, txs[i].hash);
+-      assert.equal(row.output_index, 0);
+-      assert.equal(row.address, pool.c.address);
+-      assert.equal(row.spent_at?.transaction_id, txs[i + 1]?.hash);
+-      txs[i].slot = row.created_at.slot_no;
++
++  const out = { genesis: { epochSlots, slotMs } };
++  const note = (k, v) => { out[k] = v; console.log('AUDIT', k, typeof v === 'string' ? v : json(v)); };
++  const why = e => String(e.stderr ?? e.message ?? e).replace(/\s+/g, ' ').slice(0, 900);
++  const attempt = async fn => { try { await fn(); return 'ACCEPTED'; } catch (e) { return `REJECTED ${why(e)}`; } };
++  const idOf = raw => digest(Transaction.extractBodyBytes(bytes(raw)));
++  const edit = (raw, fn) => { const x = CBOR.fromCBORHex(raw); fn(x[0]); return hex(encode(x)); };
++  // A plain wallet transaction without scripts.
++  async function plain(i, extra, spend) {
++    const w = wallets[i]; const fee = 400000n; const left = w.funds.amount - fee - spend;
++    const body = new Map([[0n, set([reference(w.funds.ref)])], [1n, [[bytes(w.change), left]]], [2n, fee], [15n, 0n], ...extra]);
++    const id = digest(encode(body)); await submit(hex(encode([body, new Map(), true, null])), [i + 1], id);
++    w.funds = { ...w.funds, ref: `${id}#0`, amount: left }; return id;
++  }
++  // Send a transaction that another builder might produce, then follow the state.
++  async function odd(pool, action, i, fn, rawEdit = x => x) {
++    const slot = query('tip').slot; const w = wallets[i];
++    const context = { params: { ...params, epoch_no: Math.floor(slot / genesis.epochLength) }, slot, current: pool.current, registered: true, rewards: 0n };
++    const tx = buildAt(pool.c, context, w, action, clock(slot), undefined, validity);
++    const extra = 60000n; const raw = rawEdit(edit(tx.unsigned, b => { b.set(2n, b.get(2n) + extra); const o = b.get(1n).at(-1); o[1] -= extra; const back = b.get(16n); const loss = ((b.get(2n)) * 150n + 99n) / 100n; back[1] -= loss - b.get(17n); b.set(17n, loss); fn(b, tx); })); const id = idOf(raw);
++    const result = await attempt(() => submit(raw, [i + 1], id));
++    if (result === 'ACCEPTED') {
++      const signed = read('signed.json').cborHex; let site = 'reads'; pool.raws.push(['odd', id, signed]);
++      try { pool.events.push(event(pool.c, id, signed)); } catch (e) { site = `FAILS ${e.message}`; }
++      pool.current = { ref: `${id}#0`, state: tx.next }; const n = 1 + tx.payouts.length;
++      w.funds = { ...w.funds, ref: `${id}#${n}`, amount: CBOR.fromCBORHex(raw)[0].get(1n).at(-1)[1] };
++      const tool = await attempt(() => independent.inspect(pool.c));
++      return { ledger: result, website: site, tool: tool === 'ACCEPTED' ? 'reads' : tool };
+     }
+-    const events = historyView(reconcile(pool.c, pool.events, pool.current.ref));
+-    const sum = field =>
+-      events.flatMap(e => e[field]).reduce((acc, r) => acc + Number(r.amount), 0);
+-    assert.equal(sum('credited'), pool === short ? 55000000 : pp.govActionDeposit);
+-    assert.equal(sum('paid'), sum('credited'));
+-    pool.evidence.settlement = {
+-      credited: sum('credited'),
+-      paid: sum('paid'),
+-      retainedReserve: Number(locked(pool.c.s, pool.current.state)),
+-      returnedToScript: events.reduce((a, e) => a + Number(e.withdrawn), 0),
+-      payoutTopUps: events.reduce((a, e) => a + Number(e.payoutTopUp), 0),
+-      separatelyPaidFees: events.reduce((a, e) => a + Number(e.fee), 0),
+-      stage: pool.current.state.stage,
+-    };
++    return { ledger: result };
+   }
+-  checkLedger(record, round.c.templateHash, pp.maxTxSize);
+-  const durationMs = Math.round(performance.now() - started);
+-  const output = process.argv.includes('--evidence')
+-    ? 'cosponsor/evidence/local.json'
+-    : 'cosponsor/artifacts/local-run.json';
+-  mkdirSync('cosponsor/artifacts', { recursive: true });
+-  const tmp = `${output}.${process.pid}.tmp`;
+-  writeFileSync(tmp, `${JSON.stringify({ ...record, durationMs }, null, 2)}\n`);
+-  renameSync(tmp, output);
+-  const totals = record.campaigns.map(c => c.settlement);
+-  const sum = field => totals.reduce((n, row) => n + row[field], 0);
+-  console.log('Three local campaigns reconciled in', (durationMs / 1000).toFixed(1), 's.');
+-  console.log(
+-    'Repaid',
+-    sum('paid') / 1e6,
+-    'test ADA. Fees paid separately',
+-    sum('separatelyPaidFees') / 1e6,
+-    'test ADA.',
+-  );
+-  console.log('Results', output);
++  const history = pool => { try { return `reads ${historyView(reconcile(pool.c, pool.events, pool.current.ref)).length} events`; } catch (e) { return `FAILS ${e.message}`; } };
++
++  // ---- L-02: someone else registers the return account first
++  const victim = open();
++  await plain(3, [[4n, set([[0n, [1n, bytes(victim.c.id)]]])]], 2000000n);
++  note('L02.front-registration', 'ACCEPTED without any script witness');
++  note('L02.opening', await attempt(() => send({ ...victim, receipts: [] }, { kind: 'create' })));
++  const spentSeed = Object.keys(query('utxo', '--tx-in', wallets[0].funds.ref)).length === 1;
++  note('L02.opener seed still unspent', String(spentSeed));
++  note('L02.retry with identical settings', await attempt(() => send({ ...victim, receipts: [] }, { kind: 'create' })));
++  const again = { ...open(), receipts: [] };
++  note('L02.retry with changed settings', await attempt(() => send(again, { kind: 'create' })));
++
++  // ---- L-07: a stranger's proposal returns to the campaign account
++  const d = await fund([400n, 600n]);
++  await plain(5, [[20n, set([[BigInt(pp.govActionDeposit), bytes(`f0${d.c.id}`), [6n], ['ipfs://stranger-stranger-stranger', bytes('cd'.repeat(32))]]])]], BigInt(pp.govActionDeposit));
++  note('L07.stranger proposal', 'ACCEPTED, returns to the campaign account');
++  await send(d, { kind: 'submit' });
++
++  // ---- L-01: seven small pledges take seven slots
++  const griefed = await fund([2n, 2n, 2n, 2n, 2n, 2n, 2n]);
++  note('L01.slots', { keys: griefed.current.state.credits.length, lockedByAttacker: '14 tADA', stillNeeded: String((BigInt(griefed.c.s.target) - 14000000n) / 1000000n) });
++  for (const n of [2n, 100n, 900n, 984n]) note(`L01.new contributor offers ${n}`, await attempt(() => send(griefed, { kind: 'pledge', credit: { address: wallets[7].change, amount: n * 1000000n } }, 7)));
++  // ---- L-03: other spellings of valid transactions
++  const a = await fund([20n, 20n, 20n, 20n, 20n, 20n]);
++  const top = i => ({ kind: 'pledge', credit: { address: wallets[i].change, amount: 2000000n } });
++  const respell = fn => (b, tx) => { const o = b.get(1n)[0]; const d0 = o.get(2n)[1]; o.set(2n, [1n, { ...d0, value: fn(d0.value, tx) }]); };
++  const head = (m, n) => (n < 24 ? ((m << 5) | n).toString(16).padStart(2, '0') : ((m << 5) | 24).toString(16) + n.toString(16).padStart(2, '0'));
++  const chunk = v => bytes(hex(v).replace(/581c([0-9a-f]{56})/g, (_, x) => `5f42${x.slice(0, 4)}${head(2, 26)}${x.slice(4)}ff`));
++  const general = v => bytes(hex(v).replace(/^d8799fd87980/, 'd866820' + '09fd866820080'));
++  const bignum = v => bytes(hex(v).replace(/1a([0-9a-f]{8})/g, 'c244$1'));
++  let k = 0;
++  for (const [name, f] of Object.entries(stateForms(a.c.id))) { const i = k++ % 6; note(`L03.state: ${name}`, await odd(a, top(i), i, f.b ?? (() => {}), f.raw)); }
++  note('L03.website history after the odd pledges', history(a));
++  await waitForSlot(a.c.s.cutoffSlot);
++  k = 0;
++  for (const [name, f] of Object.entries(payoutForms)) { const i = k++; note(`L03.payout: ${name}`, await odd(a, { kind: 'refund', keys: [keyOf(wallets[i].change)] }, i, f)); }
++  note('L03.website history after the odd refunds', history(a));
++  note('L03.receipt check through Kupo', await attempt(() => independent.inspect(a.c, a.receipts[3])));
++  note('L03.later ordinary refund', await attempt(() => send(a, { kind: 'refund', keys: [keyOf(wallets[5].change)] }, 5)));
++  // Replay input for the reader in chain.ts.
++  out.replay = { snapshot: a.c.s, current: a.current.ref, raws: a.raws };
++  await waitForSlot(griefed.c.s.cutoffSlot);
++  note('L01.attacker refund', await attempt(() => send({ ...griefed, receipts: [] }, { kind: 'refund', keys: wallets.slice(1, 3).map(w => keyOf(w.change)) }, 1)));
++
++  // ---- L-07 settlement
++  const release = (d.c.s.epoch + d.c.s.lifetime + 2) * epochSlots; console.log('waiting for slot', release);
++  let early = []; while (query('tip').slot < release) { const b = query('stake-address-info', '--address', d.c.reward)[0].rewardAccountBalance; if (b && early.at(-1)?.balance !== b) early.push({ slot: query('tip').slot, balance: b }); await wait(1000); }
++  const balance = await until(() => { const b = query('stake-address-info', '--address', d.c.reward)[0].rewardAccountBalance; return b && clock(query('tip').slot) >= d.c.s.earliestReturnMs ? BigInt(b) : 0n; }, 320);
++  note('L07.balances seen before the guard opened', early); note('L07.balance at collection', String(balance));
++  note('L07.collect', await attempt(() => send(d, { kind: 'collect-return' }, 1, balance)));
++  note('L07.locked as excess', String(d.current.state.excess));
++  for (const i of [0, 1]) note(`L07.claim ${i + 1}`, await attempt(() => send(d, { kind: 'claim', keys: [keyOf(wallets[i].change)] }, i)));
++  note('L07.final stage', d.current.state.stage);
++  writeFileSync(process.env.AUDIT_OUT, json(out));
+ } catch (error) {
+   if (!cancelled.signal.aborted) throw error;
+   console.error('Local ledger test interrupted.');

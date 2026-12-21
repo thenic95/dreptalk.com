@@ -1,0 +1,1984 @@
+diff --git a/cosponsor/README.md b/cosponsor/README.md
+index c6a767b..7b5b179 100644
+--- a/cosponsor/README.md
++++ b/cosponsor/README.md
+@@ -78,7 +78,7 @@ node scripts/cosponsor/evidence.mjs
+ 
+ Run `npm run typecheck`, `npm run lint` and `npm test` as repository checks. On Node 26 use `NODE_OPTIONS=--no-experimental-webstorage npm test` for the repository's DOM environment. `npm run cosponsor -- --help` shows the unsigned CLI. No local test needs a seed, public test funds, D1 production data or Pinata credentials.
+ 
+-- The contract command checks formatting, runs seventeen Aiken properties at 500 cases each, compiles the blueprint, compares it to [the browser artifact](../src/lib/cosponsor/script.json) and tests the payout rule in an isolated mutated copy. Keep the fixture assertions independent of proposed fixes.
++- The contract command checks formatting, runs twenty-one Aiken properties at 500 cases each, compiles the blueprint, compares it to [the browser artifact](../src/lib/cosponsor/script.json) and tests the payout rule in an isolated mutated copy. Keep the fixture assertions independent of proposed fixes.
+ - The budget command reads [fixed input parameters](evidence/preprod.json) and compares its result byte for byte with [the reviewed measurements](evidence/bounds.json). The recovery command produces `cosponsor/artifacts/recover.mjs` with notices, `manifest.json` and `SHA256SUMS`. It tests that file outside the workspace with fixture transports. Run `npm run build:cosponsor:recovery -- --zip` with Info-ZIP to package the standalone files as `cosponsor/artifacts/cosponsor-recovery.zip`.
+ - The Chromium command uses a fresh local D1 database, fixture Koios and CIP-30 wallet doubles with transaction checks. It exercises opening, two pledges, pending reload, receipt export and submission. It then loads two older fixture histories to test collection, two claims and two refunds through the same browser and Worker. The devnet command runs the same native ledger checks with the pinned script, 100 ms slots, 750 slots per epoch and a one-epoch lifetime. Use `--evidence` only when intentionally replacing [local.json](evidence/local.json).
+ - The [CI job](../.github/workflows/cosponsor.yml) has read-only repository access. It archives the executable, licenses, test evidence, locks, blueprint and digest list. `artifacts/rehearsal.json` records the tested commit, any working tree modifications and per-file hashes. A modified checkout does not identify a released commit. The [archived verification record](evidence/verification.json) includes the exact source digests and observed counts from one run. Use `node scripts/cosponsor/evidence.mjs --record-verification` to replace it only after the complete sequence. The job cannot publish a transaction or authorize release.
+diff --git a/cosponsor/lib/body.test.ak b/cosponsor/lib/body.test.ak
+new file mode 100644
+index 0000000..77216e7
+--- /dev/null
++++ b/cosponsor/lib/body.test.ak
+@@ -0,0 +1,147 @@
++// The fixed pieces below were written by builder.ts, not by body.ak, so these
++// properties keep the two encoders in agreement.
++use aiken/cbor.{serialise}
++use aiken/crypto.{blake2b_256}
++use aiken/fuzz
++use aiken/primitive/bytearray.{concat, from_int_big_endian, length}
++use body
++use cardano/address.{Address, Inline, VerificationKey}
++use cardano/assets
++use cardano/transaction.{Input, NoDatum, Output, OutputReference, Transaction}
++use pool.{Config, Credit, State, Submitted}
++
++const integrity =
++  #"31b4c7fbdc05f46ab80b0c768528fa5a37a011c014369ce88a9b9a3b18e83233"
++
++const collateral_id =
++  #"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"
++
++fn next(sealed: ByteArray) -> State {
++  State {
++    stage: Submitted,
++    credits: [
++      Credit {
++        key: #"01010101010101010101010101010101010101010101010101010101",
++        stake: #"88888888888888888888888888888888888888888888888888888888",
++        amount: 400000000,
++      },
++      Credit {
++        key: #"02020202020202020202020202020202020202020202020202020202",
++        stake: #"88888888888888888888888888888888888888888888888888888888",
++        amount: 600000000,
++      },
++    ],
++    excess: 0,
++    integrity: sealed,
++  }
++}
++
++fn raw(fee: Int, sealed: ByteArray, collateral: ByteArray) -> ByteArray {
++  let datum = serialise(next(sealed))
++  #"aa00d90102828258201212121212121212121212121212121212121212121212121212121212121212008258209999999999999999999999999999999999999999999999999999999999999999010182a300581d70d8beca8a09b5a88b94f192bb8dfa93d64e1a5ff32b0e284e1ef4a0b601821a005b8d80a1581cd8beca8a09b5a88b94f192bb8dfa93d64e1a5ff32b0e284e1ef4a0b6a14001028201d818"
++    |> concat(#"58")
++    |> concat(from_int_big_endian(length(datum), 1))
++    |> concat(datum)
++    |> concat(
++        #"8258390001010101010101010101010101010101010101010101010101010101888888888888888888888888888888888888888888888888888888881b000000025403685602",
++      )
++    |> concat(serialise(fee))
++    |> concat(#"031a087372940b5820")
++    |> concat(sealed)
++    |> concat(#"0dd9010281825820")
++    |> concat(collateral)
++    |> concat(
++        #"000f00108258390001010101010101010101010101010101010101010101010101010101888888888888888888888888888888888888888888888888888888881a008bdd01111a000cb97f14d9010281841a3b9aca00581df0d8beca8a09b5a88b94f192bb8dfa93d64e1a5ff32b0e284e1ef4a0b68106827842697066733a2f2f6261666b726569646762657a3367706b683379627a73347077696563627075327a6e346f6661796d6565797332616b7034327a676e34777a63633458208dd64b0190ca6550cc681f4a1043187c64663c6f658d8939c22326132eeec285",
++      )
++}
++
++fn output(n: Int) -> Output {
++  Output {
++    address: Address {
++      payment_credential: VerificationKey(
++        #"01010101010101010101010101010101010101010101010101010101",
++      ),
++      stake_credential: Some(
++        Inline(
++          VerificationKey(
++            #"88888888888888888888888888888888888888888888888888888888",
++          ),
++        ),
++      ),
++    },
++    value: assets.from_lovelace(n),
++    datum: NoDatum,
++    reference_script: None,
++  }
++}
++
++fn check(fee: Int, sealed: ByteArray, collateral: ByteArray) -> Bool {
++  let cfg =
++    Config {
++      seed: OutputReference {
++        transaction_id: #"1212121212121212121212121212121212121212121212121212121212121212",
++        output_index: 0,
++      },
++      commitment: #"b7e43708e215ee9789c07baf28b36c382e09c450ef1d59d6da643db0dacd7fcf",
++      cutoff: 1797467200000,
++      earliest_return: 1800921600000,
++      target: 1000000000,
++      reserve: 6000000,
++      minimum: 2000000,
++      url: "ipfs://bafkreidgbez3gpkh3ybzs4pwiecbpu2zn4ofaymeeys2akp42zgn4wzcc4",
++      anchor_hash: #"8dd64b0190ca6550cc681f4a1043187c64663c6f658d8939c22326132eeec285",
++    }
++  let tx =
++    Transaction {
++      ..transaction.placeholder,
++      id: blake2b_256(raw(fee, sealed, collateral)),
++      inputs: [
++        Input {
++          output_reference: OutputReference {
++            transaction_id: #"1212121212121212121212121212121212121212121212121212121212121212",
++            output_index: 0,
++          },
++          output: output(1),
++        },
++        Input {
++          output_reference: OutputReference {
++            transaction_id: #"9999999999999999999999999999999999999999999999999999999999999999",
++            output_index: 1,
++          },
++          output: output(1),
++        },
++      ],
++      outputs: [output(1), output(9999444054)],
++      fee: fee,
++    }
++  body.matches(
++    tx,
++    #"d8beca8a09b5a88b94f192bb8dfa93d64e1a5ff32b0e284e1ef4a0b6",
++    cfg,
++    next(sealed),
++    141783700,
++    OutputReference { transaction_id: collateral, output_index: 0 },
++    833919,
++    9166081,
++  )
++}
++
++test builder_bytes_match(fee via fuzz.int_between(1, 1099511627776)) {
++  check(fee, integrity, collateral_id)
++}
++
++// The caller chooses the collateral reference and the integrity value. Extra
++// bytes in either would otherwise become part of the rebuilt body.
++test overlong_collateral_id_rejected(
++  extra via fuzz.bytearray_between(1, 40),
++) fail {
++  check(555946, integrity, concat(collateral_id, extra))
++}
++
++test overlong_integrity_rejected(extra via fuzz.bytearray_between(1, 8)) fail {
++  check(555946, concat(integrity, extra), collateral_id)
++}
++
++test short_integrity_rejected(short via fuzz.bytearray_between(0, 31)) fail {
++  check(555946, short, collateral_id)
++}
+diff --git a/scripts/cosponsor/evidence.mjs b/scripts/cosponsor/evidence.mjs
+index 13911a1..b00f568 100644
+--- a/scripts/cosponsor/evidence.mjs
++++ b/scripts/cosponsor/evidence.mjs
+@@ -102,7 +102,7 @@ if (existsSync(kit)) {
+ }
+ const properties = load('cosponsor/artifacts/properties.json');
+ assert.equal(properties.summary.failed, 0);
+-assert(properties.summary.passed >= 17);
++assert(properties.summary.passed >= 21);
+ assert(
+   properties.modules.every(m => m.tests.every(t => t.status === 'pass' && t.iterations === 500)),
+ );
+diff --git a/scripts/cosponsor/properties.mjs b/scripts/cosponsor/properties.mjs
+index 17ab10f..99801c8 100644
+--- a/scripts/cosponsor/properties.mjs
++++ b/scripts/cosponsor/properties.mjs
+@@ -18,7 +18,7 @@ assert.equal(report.summary.failed, 0);
+ assert.equal(report.summary.passed, properties.length);
+ assert.equal(report.summary.kind.property, properties.length);
+ assert(
+-  properties.length >= 17 && properties.every(t => t.status === 'pass' && t.iterations === 500),
++  properties.length >= 21 && properties.every(t => t.status === 'pass' && t.iterations === 500),
+ );
+ mkdirSync('cosponsor/artifacts', { recursive: true });
+ writeFileSync('cosponsor/artifacts/properties.json', `${JSON.stringify(report, null, 2)}\n`);
+diff --git a/src/lib/cosponsor/contract/attacks.test.ts b/src/lib/cosponsor/contract/attacks.test.ts
+new file mode 100644
+index 0000000..f6ccc4a
+--- /dev/null
++++ b/src/lib/cosponsor/contract/attacks.test.ts
+@@ -0,0 +1,1169 @@
++// Each case starts from a valid transaction, changes one thing, and expects the
++// compiled script to refuse it. A failure names every case that got through.
++
++import { Data, UPLC } from '@evolution-sdk/evolution';
++import { expect, it } from 'vitest';
++import { blake2b224 } from '../../crypto/blake.js';
++import { campaign, datum, utf8 } from '../campaign.js';
++import { freeze } from '../chain.js';
++import artifact from '../script.json';
++import {
++  type Action,
++  addr,
++  asData,
++  type Body,
++  build,
++  bytes,
++  type C,
++  type Campaign,
++  CBOR,
++  type Context,
++  c,
++  change,
++  coinOut,
++  constr,
++  creditData,
++  ctx,
++  cutoffSlot,
++  encode,
++  evaluate,
++  fund,
++  hex,
++  initial,
++  keyOf,
++  locked,
++  outs,
++  type Parts,
++  p,
++  part,
++  pledge,
++  REFSTATE,
++  readySlot,
++  reference,
++  returned,
++  type State,
++  s,
++  set,
++  setData,
++  stateOutput,
++  submittedState,
++  target,
++  two,
++  type Utxo,
++  utxos,
++  verdict,
++  wallet,
++} from './helpers.js';
++
++type Attack = [string, (x: Parts & { next: State }) => void, ((u: Utxo[]) => Utxo[])?];
++const rows: { action: string; attack: string; verdict: string }[] = [];
++const state = (st: State, camp: Campaign = c) => stateOutput(camp, st);
++const token = (id = c.id, name = '', n = 1n) => new Map([[bytes(id), new Map([[bytes(name), n]])]]);
++const OTHER = 'ab'.repeat(28);
++const FULLADDR = (i: number) => bytes(addr(i));
++const proposal = (b: Body) => b.get(20n) as { value: C[][] };
++function run(
++  action: string,
++  context: Context,
++  act: Action,
++  attacks: Attack[],
++  w = wallet,
++  camp = c,
++) {
++  const tx = build(camp, context, w, act);
++  const base = utxos(context, camp, w);
++  const n = evaluate(tx.unsigned, base).length;
++  expect(n, `${action} control`).toBe(tx.budget.length);
++  for (const [attack, fn, extra] of attacks) {
++    const raw = change(tx.unsigned, x => fn({ ...x, next: structuredClone(tx.next) }));
++    const u = extra ? extra(base) : base;
++    const v = raw === tx.unsigned ? 'UNCHANGED' : verdict(raw, u);
++    rows.push({ action, attack, verdict: v });
++  }
++}
++const x0 = (st: State): State => ({ ...st });
++const ttl = (n: number | null) => (x: Parts) => {
++  n === null ? x.body.delete(3n) : x.body.set(3n, BigInt(n));
++};
++const from = (n: number | null) => (x: Parts) => {
++  n === null ? x.body.delete(8n) : x.body.set(8n, BigInt(n));
++};
++const addOut = (o: C) => (x: Parts) => {
++  outs(x.body).push(o);
++};
++const insertOut = (i: number, o: C) => (x: Parts) => {
++  outs(x.body).splice(i, 0, o);
++};
++const common = (): Attack[] => [
++  ['mint a second state token', x => x.body.set(9n, token())],
++  ['burn the state token', x => x.body.set(9n, token(c.id, '', -1n))],
++  ['extra output at script address', addOut([bytes(`70${c.id}`), 5000000n])],
++  [
++    'state datum as hash',
++    x => {
++      (outs(x.body)[0] as Body).set(2n, [0n, bytes('11'.repeat(32))]);
++    },
++  ],
++  [
++    'state without datum',
++    x => {
++      (outs(x.body)[0] as Body).delete(2n);
++    },
++  ],
++  [
++    'state with reference script',
++    x => {
++      (outs(x.body)[0] as Body).set(3n, {
++        _tag: 'Tag',
++        tag: 24,
++        value: encode([3n, bytes(c.code)]),
++      });
++    },
++  ],
++  [
++    'state at address with stake key',
++    x => {
++      (outs(x.body)[0] as Body).set(0n, bytes(`10${c.id}${OTHER}`));
++    },
++  ],
++  [
++    'token sent to a wallet',
++    x => {
++      (outs(x.body)[0] as Body).set(0n, FULLADDR(1));
++    },
++  ],
++  [
++    'state holds 1 lovelace less',
++    x => {
++      ((outs(x.body)[0] as Body).get(1n) as bigint[])[0] -= 1n;
++    },
++  ],
++  [
++    'state holds 1 lovelace more',
++    x => {
++      ((outs(x.body)[0] as Body).get(1n) as bigint[])[0] += 1n;
++    },
++  ],
++  [
++    'state carries another token',
++    x => {
++      ((outs(x.body)[0] as Body).get(1n) as C[])[1] = new Map([...token(), ...token(OTHER)]);
++    },
++  ],
++  [
++    'reserve removed',
++    x => {
++      ((outs(x.body)[0] as Body).get(1n) as bigint[])[0] -= BigInt(s.reserve);
++    },
++  ],
++  ['adds a stake certificate', x => x.body.set(4n, set([[0n, [0n, bytes(OTHER)]]]))],
++];
++const withState = (fn: (st: State) => State) => (x: Parts & { next: State }) => {
++  outs(x.body)[0] = state(fn(x.next));
++};
++
++it('contract attacks', () => {
++  // ---------- open
++  run('open', ctx(), { kind: 'create' }, [
++    [
++      'skip the seed',
++      x => {
++        (x.body.get(0n) as any).value[0] = reference(wallet.collateral.ref);
++      },
++    ],
++    [
++      'mint two tokens',
++      x => {
++        x.body.set(9n, token(c.id, '', 2n));
++        ((outs(x.body)[0] as Body).get(1n) as C[])[1] = token(c.id, '', 2n);
++      },
++    ],
++    [
++      'mint a second name',
++      x =>
++        x.body.set(
++          9n,
++          new Map([
++            [
++              bytes(c.id),
++              new Map([
++                [new Uint8Array(), 1n],
++                [bytes('aa'), 1n],
++              ]),
++            ],
++          ]),
++        ),
++    ],
++    [
++      'mint only another name',
++      x => {
++        x.body.set(9n, token(c.id, 'aa'));
++        ((outs(x.body)[0] as Body).get(1n) as C[])[1] = token(c.id, 'aa');
++      },
++    ],
++    ['burn', x => x.body.set(9n, token(c.id, '', -1n))],
++    [
++      'start with a credit, unfunded',
++      withState(st => ({ ...st, credits: [{ address: addr(9), amount: 100000000n }] })),
++    ],
++    ['start submitted', withState(st => ({ ...st, stage: 'Submitted' }))],
++    ['start returned', withState(st => ({ ...st, stage: 'Returned' }))],
++    ['start with excess', withState(st => ({ ...st, excess: 1000000n }))],
++    ['start with integrity set', withState(st => ({ ...st, integrity: 'aa'.repeat(32) }))],
++    ['no certificate', x => x.body.delete(4n)],
++    ['register another script', x => x.body.set(4n, set([[0n, [1n, bytes(OTHER)]]]))],
++    ['register the hash as a key', x => x.body.set(4n, set([[0n, [0n, bytes(c.id)]]]))],
++    [
++      'register plus a second certificate',
++      x =>
++        x.body.set(
++          4n,
++          set([
++            [0n, [1n, bytes(c.id)]],
++            [0n, [0n, bytes(OTHER)]],
++          ]),
++        ),
++    ],
++    ['unregister instead', x => x.body.set(4n, set([[1n, [1n, bytes(c.id)]]]))],
++    ['open at cutoff + 1', ttl(cutoffSlot + 1)],
++    ['open without upper bound', ttl(null)],
++    [
++      'open with a proposal',
++      x =>
++        x.body.set(
++          20n,
++          set([[target, bytes(`f0${c.id}`), [6n], [s.anchorUrl, bytes(s.anchorHash)]]]),
++        ),
++    ],
++    ['open with a withdrawal', x => x.body.set(5n, new Map([[bytes(`e0${OTHER}`), 5n]]))],
++    ...common().filter(a => !/mint|burn|certificate/.test(a[0])),
++  ]);
++  // bad settings need a script instantiated outside the TypeScript checks
++  const raw = (o: {
++    target?: bigint;
++    minimum?: bigint;
++    reserve?: bigint;
++    cutoffMs?: number;
++    earliest?: number;
++    commitment?: string;
++    hash?: string;
++    url?: string;
++  }) => {
++    const param = constr(
++      0,
++      constr(0, ...reference(s.seed)),
++      bytes(o.commitment ?? c.commitment),
++      BigInt(o.cutoffMs ?? s.cutoffMs),
++      BigInt(o.earliest ?? s.earliestReturnMs),
++      o.target ?? target,
++      o.reserve ?? 6000000n,
++      o.minimum ?? 2000000n,
++      utf8(o.url ?? s.anchorUrl),
++      bytes(o.hash ?? s.anchorHash),
++    );
++    const code = hex(
++      CBOR.fromCBORHex(
++        UPLC.applyParamsToScript(hex(encode(bytes(artifact.compiledCode))), [param]),
++      ) as Uint8Array,
++    );
++    return {
++      ...c,
++      code,
++      id: hex(blake2b224(bytes(`03${code}`))),
++      s: { ...s, reserve: String(o.reserve ?? 6000000n) },
++    } as Campaign;
++  };
++  const settings: [string, Parameters<typeof raw>[0], boolean][] = [
++    ['control: normal settings', {}, true],
++    ['target below minimum', { target: 1000000n }, false],
++    ['zero minimum', { minimum: 0n }, false],
++    ['zero reserve', { reserve: 0n }, false],
++    ['return at cutoff', { earliest: s.cutoffMs }, false],
++    ['return before cutoff', { earliest: s.cutoffMs - 1 }, false],
++    ['short commitment', { commitment: 'aa' }, false],
++    ['short anchor hash', { hash: 'aa' }, false],
++    ['url of 23 bytes', { url: 'x'.repeat(23) }, false],
++    ['url of 24 bytes', { url: 'x'.repeat(24) }, true],
++    ['url of 128 bytes', { url: 'x'.repeat(128) }, true],
++    ['url of 129 bytes', { url: 'x'.repeat(129) }, false],
++  ];
++  for (const [name, o, ok] of settings) {
++    const camp = raw(o);
++    const tx = build(c, ctx(), wallet, { kind: 'create' });
++    const r = change(tx.unsigned, x => {
++      outs(x.body)[0] = stateOutput(camp, initial());
++      x.body.set(4n, set([[0n, [1n, bytes(camp.id)]]]));
++      x.body.set(9n, token(camp.id));
++      x.witness.set(7n, set([bytes(camp.code)]));
++    });
++    const v = verdict(r, utxos(ctx()));
++    rows.push({
++      action: 'open settings',
++      attack: name,
++      verdict: ok === v.startsWith('ACCEPTED 1') ? (ok ? 'CONTROL ok' : v) : `UNEXPECTED ${v}`,
++    });
++  }
++  // ---------- pledge
++  // An even share of the target, so the fixtures also satisfy a minimum first pledge.
++  const amt = target / 8n;
++  const own = part.credits[0].amount;
++  const open = target - own - part.credits[1].amount;
++  const credit = (i: number, n: bigint) => ({ address: addr(i), amount: n });
++  const badPledge =
++    (cr: { address: string; amount: bigint }, base: State, next: State): Attack[1] =>
++    x => {
++      outs(x.body)[0] = state(next);
++      setData(
++        x.redeemers,
++        0n,
++        asData(
++          constr(
++            0,
++            constr(0, bytes(cr.address.slice(2, 58)), bytes(cr.address.slice(58)), cr.amount),
++          ),
++        ),
++      );
++      void base;
++    };
++  const rawCredit = (x: Parts, key: string, stake: string) => {
++    const cd = (k: string, st: string, n: bigint) => constr(0, bytes(k), bytes(st), n);
++    const d = constr(
++      0,
++      constr(0),
++      [...part.credits.map(y => creditData(y)), cd(key, stake, amt)],
++      0n,
++      new Uint8Array(),
++    );
++    (outs(x.body)[0] as Body).set(2n, [1n, { _tag: 'Tag', tag: 24, value: Data.toCBORBytes(d) }]);
++    setData(x.redeemers, 0n, asData(constr(0, cd(key, stake, amt))));
++    x.body.set(14n, set([bytes(key)]));
++  };
++  {
++    // same construction with a full-length stake key must be accepted
++    const tx = build(c, ctx(part), wallet, pledge(1, amt));
++    expect(
++      verdict(
++        change(tx.unsigned, x => rawCredit(x, '77'.repeat(28), 'aa'.repeat(28))),
++        utxos(ctx(part)),
++      ),
++    ).toBe('ACCEPTED 1');
++    // stages that are only reachable after the cutoff, offered before it
++    for (const stage of ['Refunding', 'Returned'] as const)
++      rows.push({
++        action: 'pledge',
++        attack: `into ${stage}`,
++        verdict: verdict(
++          change(tx.unsigned, x => {
++            outs(x.body)[0] = state({ ...x0(tx.next), stage });
++          }),
++          utxos(ctx({ ...part, stage })),
++        ),
++      });
++  }
++  run('pledge', ctx(part), pledge(1, amt), [
++    ['credited key did not sign', x => x.body.delete(14n)],
++    ['another key signed', x => x.body.set(14n, set([bytes(keyOf(addr(2)))]))],
++    [
++      'credit a key that did not sign',
++      badPledge(credit(3, amt), part, { ...part, credits: [...part.credits, credit(3, amt)] }),
++    ],
++    [
++      'state shows more than redeemer',
++      withState(st => ({
++        ...st,
++        credits: st.credits.map((y, i) => (i ? y : { ...y, amount: y.amount + 1n })),
++      })),
++    ],
++    [
++      'credited but not paid',
++      x => {
++        ((outs(x.body)[0] as Body).get(1n) as bigint[])[0] -= amt;
++      },
++    ],
++    [
++      'move principal from another contributor',
++      withState(st => ({
++        ...st,
++        credits: [
++          { ...st.credits[0], amount: st.credits[0].amount + 5000000n },
++          { ...st.credits[1], amount: st.credits[1].amount - 5000000n },
++        ],
++      })),
++    ],
++    ['reorder credits', withState(st => ({ ...st, credits: [...st.credits].reverse() }))],
++    ['drop another contributor', withState(st => ({ ...st, credits: st.credits.slice(0, 1) }))],
++    [
++      'change own payout stake',
++      withState(st => ({
++        ...st,
++        credits: [{ ...st.credits[0], address: `${addr(1).slice(0, 58)}${OTHER}` }, st.credits[1]],
++      })),
++    ],
++    ['set excess', withState(st => ({ ...st, excess: 1n }))],
++    ['set integrity', withState(st => ({ ...st, integrity: 'aa' }))],
++    ['jump to submitted', withState(st => ({ ...st, stage: 'Submitted' }))],
++    ['jump to returned', withState(st => ({ ...st, stage: 'Returned' }))],
++    [
++      'below minimum',
++      badPledge(credit(1, 1999999n), part, {
++        ...part,
++        credits: [credit(1, own + 1999999n), part.credits[1]],
++      }),
++    ],
++    [
++      'negative pledge',
++      badPledge(credit(1, -50000000n), part, {
++        ...part,
++        credits: [credit(1, own - 50000000n), part.credits[1]],
++      }),
++    ],
++    ['zero pledge', badPledge(credit(1, 0n), part, part)],
++    [
++      'above target',
++      badPledge(credit(1, target), part, {
++        ...part,
++        credits: [credit(1, own + target), part.credits[1]],
++      }),
++    ],
++    [
++      'leave 1 lovelace',
++      badPledge(credit(1, open - 1n), part, {
++        ...part,
++        credits: [credit(1, own + open - 1n), part.credits[1]],
++      }),
++    ],
++    [
++      'top up with other stake key',
++      badPledge({ address: `${addr(1).slice(0, 58)}${OTHER}`, amount: amt }, part, {
++        ...part,
++        credits: [credit(1, own + amt), part.credits[1]],
++      }),
++    ],
++    [
++      'short stake key',
++      badPledge({ address: `${addr(1).slice(0, 58)}aa`, amount: amt }, part, {
++        ...part,
++        credits: [credit(1, own + amt), part.credits[1]],
++      }),
++    ],
++    [
++      'new key with short stake key',
++      x => rawCredit(x, keyOf(addr(1)).replace(/^../, '77'), 'aabb'),
++    ],
++    ['late by one slot', ttl(cutoffSlot + 1)],
++    ['no upper bound', ttl(null)],
++    [
++      'with a proposal',
++      x =>
++        x.body.set(
++          20n,
++          set([[target, bytes(`f0${c.id}`), [6n], [s.anchorUrl, bytes(s.anchorHash)]]]),
++        ),
++    ],
++    ['with a withdrawal', x => x.body.set(5n, new Map([[bytes(`e0${OTHER}`), 5n]]))],
++    [
++      'wrong action: pay',
++      x => setData(x.redeemers, 0n, asData(constr(3, [bytes(keyOf(addr(1)))]))),
++    ],
++    ['wrong action: collect', x => setData(x.redeemers, 0n, asData(constr(2)))],
++    ['unknown action', x => setData(x.redeemers, 0n, asData(constr(4)))],
++    ...common(),
++  ]);
++  const seven = fund([1, 2, 3, 4, 5, 6, 7].map(i => [i, amt]));
++  const rest = target - 7n * amt;
++  const eight = { ...wallet, funds: { ...wallet.funds, address: addr(8) } };
++  run(
++    'eighth pledge',
++    ctx(seven),
++    pledge(8, rest),
++    [
++      [
++        'eighth key leaves a remainder',
++        x => {
++          outs(x.body)[0] = state({
++            ...seven,
++            credits: [...seven.credits, credit(8, rest - 5000000n)],
++          });
++          setData(x.redeemers, 0n, asData(constr(0, creditData(credit(8, rest - 5000000n)))));
++        },
++      ],
++    ],
++    eight,
++  );
++  const nine = { ...seven, credits: [...seven.credits, credit(8, rest - 5000000n)] };
++  const nineTx = change(build(c, ctx(seven), eight, pledge(8, rest)).unsigned, x => {
++    outs(x.body)[0] = state({ ...nine, credits: [...nine.credits, credit(9, 5000000n)] });
++    x.body.set(14n, set([bytes(keyOf(addr(9)))]));
++    setData(x.redeemers, 0n, asData(constr(0, creditData(credit(9, 5000000n)))));
++  });
++  rows.push({
++    action: 'eighth pledge',
++    attack: 'ninth key',
++    verdict: verdict(nineTx, utxos(ctx(nine), c, eight)),
++  });
++  // ---------- submit
++  run('submit', ctx(two), { kind: 'submit' }, [
++    [
++      'other URL',
++      x => {
++        proposal(x.body).value[0][3] = [`ipfs://${'x'.repeat(52)}`, bytes(s.anchorHash)];
++      },
++    ],
++    [
++      'other anchor hash',
++      x => {
++        proposal(x.body).value[0][3] = [s.anchorUrl, bytes('ab'.repeat(32))];
++      },
++    ],
++    [
++      'no anchor',
++      x => {
++        proposal(x.body).value[0][3] = null as unknown as C;
++      },
++    ],
++    [
++      'other return script',
++      x => {
++        proposal(x.body).value[0][1] = bytes(`f0${OTHER}`);
++      },
++    ],
++    [
++      'return to a key',
++      x => {
++        proposal(x.body).value[0][1] = bytes(`e0${c.id}`);
++      },
++    ],
++    [
++      'mainnet return',
++      x => {
++        proposal(x.body).value[0][1] = bytes(`f1${c.id}`);
++      },
++    ],
++    [
++      'other deposit',
++      x => {
++        proposal(x.body).value[0][0] = target - 1n;
++      },
++    ],
++    [
++      'no-confidence action',
++      x => {
++        proposal(x.body).value[0][2] = [3n, null as unknown as C];
++      },
++    ],
++    [
++      'treasury action',
++      x => {
++        proposal(x.body).value[0][2] = [
++          2n,
++          new Map([[bytes(`e0${OTHER}`), 5n]]),
++          null as unknown as C,
++        ];
++      },
++    ],
++    [
++      'two proposals',
++      x => {
++        const v = proposal(x.body).value;
++        v.push([
++          target,
++          bytes(`f0${c.id}`),
++          [6n],
++          ['ipfs://other-other-other-other', bytes(s.anchorHash)],
++        ]);
++      },
++    ],
++    ['no proposal', x => x.body.delete(20n)],
++    [
++      'credits changed',
++      withState(st => ({
++        ...st,
++        credits: [{ ...st.credits[0], address: addr(9) }, st.credits[1]],
++      })),
++    ],
++    ['credits dropped', withState(st => ({ ...st, credits: [] }))],
++    ['excess set', withState(st => ({ ...st, excess: 5n }))],
++    ['stage kept as funding', withState(st => ({ ...st, stage: 'Funding' }))],
++    ['integrity in state differs', withState(st => ({ ...st, integrity: 'ab'.repeat(32) }))],
++    ['integrity field differs', x => x.body.set(11n, bytes('ab'.repeat(32)))],
++    [
++      'late: body and redeemer',
++      x => {
++        x.body.set(3n, BigInt(cutoffSlot + 1));
++        for (const v of x.redeemers.values()) void v;
++      },
++    ],
++    ['late: no upper bound', ttl(null)],
++    ['auxiliary data hash', x => x.body.set(7n, bytes('99'.repeat(32)))],
++    ['lower bound added', x => x.body.set(8n, BigInt(cutoffSlot - 300))],
++    ['treasury donation', x => x.body.set(22n, 5n)],
++    ['required signer added', x => x.body.set(14n, set([bytes(OTHER)]))],
++    ['reference input added', x => x.body.set(18n, set([reference(wallet.collateral.ref)]))],
++    [
++      'third input',
++      x => {
++        (x.body.get(0n) as any).value.push(reference(wallet.collateral.ref));
++      },
++    ],
++    ['third output', addOut([FULLADDR(1), 5000000n])],
++    [
++      'change redirected',
++      x => {
++        outs(x.body)[1] = [FULLADDR(9), (outs(x.body)[1] as C[])[1]];
++      },
++    ],
++    ['collateral swapped', x => x.body.set(13n, set([reference(wallet.funds.ref)]))],
++    ['mainnet body', x => x.body.set(15n, 1n)],
++    ...common(),
++  ]);
++  // consistent late submission: rebuild the redeemer with the later ttl as well
++  {
++    const tx = build(c, ctx(two), wallet, { kind: 'submit' });
++    const late = change(tx.unsigned, x => {
++      x.body.set(3n, BigInt(cutoffSlot + 1));
++      setData(
++        x.redeemers,
++        0n,
++        asData(
++          constr(
++            1,
++            BigInt(cutoffSlot + 1),
++            constr(0, ...reference(wallet.collateral.ref)),
++            tx.collateral,
++            tx.collateralInput - tx.collateral,
++          ),
++        ),
++      );
++    });
++    rows.push({
++      action: 'submit',
++      attack: 'late with matching redeemer',
++      verdict: verdict(late, utxos(ctx(two))),
++    });
++    const under = change(tx.unsigned, x => {
++      outs(x.body)[0] = state({ ...part, stage: 'Submitted', integrity: tx.next.integrity });
++    });
++    rows.push({
++      action: 'submit',
++      attack: 'below target',
++      verdict: verdict(under, utxos(ctx(part))),
++    });
++  }
++  // state data sizes on both sides of the one-byte length limit
++  for (const want of [255, 256]) {
++    let done = false;
++    for (let k = 0; k < 4000 && !done; k++) {
++      const n = want === 256 ? 5 : 2 + (k % 3);
++      const sizes = [2000000n, 5000000000n];
++      const credits = Array.from({ length: n }, (_, i) => ({
++        address: want === 256 || (k >> (i + 2)) & 1 ? `60${keyOf(addr(i + 1))}` : addr(i + 1),
++        amount: sizes[(k >> (i + 6)) & 1],
++      }));
++      const sum = credits.reduce((q, y) => q + y.amount, 0n);
++      const st: State = { ...initial(), credits };
++      if (datum({ ...st, stage: 'Submitted', integrity: 'ab'.repeat(32) }).length !== want)
++        continue;
++      const params = { ...p, gov_action_deposit: String(sum) };
++      const camp = freeze(params, s.seed, 'audit', s.anchorUrl, `size${want}`, cutoffSlot);
++      const context = { ...ctx(st), params };
++      const tx = build(camp, context, wallet, { kind: 'submit' });
++      const v = verdict(tx.unsigned, utxos(context, camp));
++      done = true;
++      rows.push({
++        action: 'submit sizes',
++        attack: `state data of ${want} bytes`,
++        verdict: v === 'ACCEPTED 1' ? 'CONTROL ok' : `UNEXPECTED ${v}`,
++      });
++    }
++    if (!done)
++      rows.push({
++        action: 'submit sizes',
++        attack: `state data of ${want} bytes`,
++        verdict: 'NOT REACHABLE',
++      });
++  }
++  // ---------- collect
++  const col = ctx(submittedState, { slot: readySlot, rewards: target + 500n });
++  run('collect', col, { kind: 'collect-return' }, [
++    ['one slot early', from(readySlot - 1)],
++    ['no lower bound', from(null)],
++    ['other account', x => x.body.set(5n, new Map([[bytes(`f0${OTHER}`), target + 500n]]))],
++    [
++      'unrelated key account',
++      x => {
++        x.body.set(5n, new Map([[bytes(`e0${OTHER}`), target + 500n]]));
++        for (const k of [...x.redeemers.keys()])
++          if ((k as bigint[])[0] === 3n) x.redeemers.delete(k);
++      },
++    ],
++    [
++      'balance below target',
++      x => {
++        x.body.set(5n, new Map([[bytes(`f0${c.id}`), target - 1n]]));
++        outs(x.body)[0] = state({ ...x.next, excess: 0n });
++      },
++    ],
++    ['keep the surplus', withState(st => ({ ...st, excess: 0n }))],
++    ['keep one lovelace of surplus', withState(st => ({ ...st, excess: 499n }))],
++    ['negative excess', withState(st => ({ ...st, excess: -5n }))],
++    [
++      'second withdrawal',
++      x => {
++        const w = x.body.get(5n) as Map<C, C>;
++        w.set(bytes(`e0${OTHER}`), 7n);
++      },
++    ],
++    [
++      'no withdrawal',
++      x => {
++        x.body.delete(5n);
++        for (const k of [...x.redeemers.keys()])
++          if ((k as bigint[])[0] === 3n) x.redeemers.delete(k);
++      },
++    ],
++    [
++      'credits changed',
++      withState(st => ({
++        ...st,
++        credits: [{ ...st.credits[0], address: addr(9) }, st.credits[1]],
++      })),
++    ],
++    [
++      'amounts moved',
++      withState(st => ({
++        ...st,
++        credits: [
++          { ...st.credits[0], amount: st.credits[0].amount + 5n },
++          { ...st.credits[1], amount: st.credits[1].amount - 5n },
++        ],
++      })),
++    ],
++    ['straight to closed', withState(st => ({ ...st, stage: 'Closed', credits: [] }))],
++    ['stay submitted', withState(st => ({ ...st, stage: 'Submitted' }))],
++    ['integrity dropped', withState(st => ({ ...st, integrity: '' }))],
++    [
++      'with a proposal',
++      x =>
++        x.body.set(
++          20n,
++          set([[target, bytes(`f0${c.id}`), [6n], [s.anchorUrl, bytes(s.anchorHash)]]]),
++        ),
++    ],
++    [
++      'withdraw without spending the state',
++      x => {
++        (x.body.get(0n) as any).value = [reference(wallet.funds.ref)];
++        outs(x.body).splice(0, 1);
++        for (const k of [...x.redeemers.keys()])
++          if ((k as bigint[])[0] === 0n) x.redeemers.delete(k);
++      },
++    ],
++    ...common(),
++  ]);
++  for (const [name, st] of [
++    ['funding', two],
++    ['returned', returned],
++  ] as const) {
++    const tx = build(c, col, wallet, { kind: 'collect-return' });
++    rows.push({
++      action: 'collect',
++      attack: `from ${name}`,
++      verdict: verdict(
++        change(tx.unsigned, x => {
++          outs(x.body)[0] = state({ ...tx.next, integrity: st.integrity });
++        }),
++        utxos({ ...col, current: { ref: REFSTATE, state: st } }),
++      ),
++    });
++  }
++  // ---------- claim and refund
++  const key = (i: number) => keyOf(addr(i));
++  const pays = (name: string, context: Context, kind: 'claim' | 'refund') => {
++    const credits = context.current!.state.credits;
++    run(`${name} one`, context, { kind, keys: [key(1)] }, [
++      [
++        'redirect',
++        x => {
++          outs(x.body)[1] = [FULLADDR(9), credits[0].amount];
++        },
++      ],
++      [
++        'redirect stake part',
++        x => {
++          outs(x.body)[1] = [bytes(`${addr(1).slice(0, 58)}${OTHER}`), credits[0].amount];
++        },
++      ],
++      [
++        'drop stake part',
++        x => {
++          outs(x.body)[1] = [bytes(`60${key(1)}`), credits[0].amount];
++        },
++      ],
++      [
++        'pay to script with same hash',
++        x => {
++          outs(x.body)[1] = [bytes(`70${key(1)}`), credits[0].amount];
++        },
++      ],
++      [
++        'one lovelace short',
++        x => {
++          outs(x.body)[1] = [FULLADDR(1), credits[0].amount - 1n];
++        },
++      ],
++      [
++        'payout removed, change counts',
++        x => {
++          outs(x.body).splice(1, 1);
++        },
++      ],
++      [
++        'payout after change',
++        x => {
++          const o = outs(x.body);
++          [o[1], o[2]] = [o[2], o[1]];
++          outs(x.body)[1] = [FULLADDR(9), (outs(x.body)[1] as C[])[1]];
++        },
++      ],
++      ['extra output between', insertOut(1, [FULLADDR(9), 5000000n])],
++      ['extra output last', addOut([FULLADDR(9), 5000000n])],
++      [
++        'state not first',
++        x => {
++          const o = outs(x.body);
++          [o[0], o[1]] = [o[1], o[0]];
++        },
++      ],
++      [
++        'state last, change first',
++        x => {
++          const [a, b, d] = outs(x.body);
++          outs(x.body).splice(0, 3, d, b, a);
++        },
++      ],
++      [
++        'reference script attached to payout',
++        x => {
++          outs(x.body)[1] = new Map<bigint, C>([
++            [0n, FULLADDR(1)],
++            [1n, credits[0].amount],
++            [3n, { _tag: 'Tag', tag: 24, value: encode([3n, bytes(c.code)]) }],
++          ]);
++        },
++      ],
++      [
++        'pay nobody',
++        x => {
++          setData(x.redeemers, 0n, asData(constr(3, [])));
++          outs(x.body).splice(1, 1);
++          outs(x.body)[0] = state({
++            ...context.current!.state,
++            stage: kind === 'claim' ? 'Returned' : 'Refunding',
++          });
++        },
++      ],
++      [
++        'token attached to payout',
++        x => {
++          outs(x.body)[1] = [FULLADDR(1), [credits[0].amount, token(OTHER)]];
++        },
++      ],
++      [
++        'datum attached to payout',
++        x => {
++          outs(x.body)[1] = new Map<bigint, C>([
++            [0n, FULLADDR(1)],
++            [1n, credits[0].amount],
++            [2n, [1n, { _tag: 'Tag', tag: 24, value: bytes('01') }]],
++          ]);
++        },
++      ],
++      [
++        'datum hash attached to payout',
++        x => {
++          outs(x.body)[1] = new Map<bigint, C>([
++            [0n, FULLADDR(1)],
++            [1n, credits[0].amount],
++            [2n, [0n, bytes('11'.repeat(32))]],
++          ]);
++        },
++      ],
++      [
++        'keep own credit',
++        withState(() => ({
++          ...context.current!.state,
++          stage: kind === 'claim' ? 'Returned' : 'Refunding',
++        })),
++      ],
++      [
++        'drop the other contributor too',
++        withState(st => ({ ...st, stage: 'Closed', credits: [] })),
++      ],
++      [
++        'shrink the other credit',
++        withState(st => ({
++          ...st,
++          credits: [{ ...st.credits[0], amount: st.credits[0].amount - 5n }],
++        })),
++      ],
++      ['close early', withState(st => ({ ...st, stage: 'Closed' }))],
++      ['reopen funding', withState(st => ({ ...st, stage: 'Funding' }))],
++      ['mark submitted to free the balance', withState(st => ({ ...st, stage: 'Submitted' }))],
++      [
++        'swap returned and refunding',
++        withState(st => ({ ...st, stage: st.stage === 'Returned' ? 'Refunding' : 'Returned' })),
++      ],
++      ['lower excess', withState(st => ({ ...st, excess: st.excess - 1n }))],
++      ['change integrity', withState(st => ({ ...st, integrity: 'cd'.repeat(32) }))],
++      ['no keys', x => setData(x.redeemers, 0n, asData(constr(3, [])))],
++      ['unknown key', x => setData(x.redeemers, 0n, asData(constr(3, [bytes(key(9))])))],
++      [
++        'same key twice',
++        x => setData(x.redeemers, 0n, asData(constr(3, [bytes(key(1)), bytes(key(1))]))),
++      ],
++      [
++        'same key twice, two payouts listed',
++        x => {
++          setData(x.redeemers, 0n, asData(constr(3, [bytes(key(1)), bytes(key(1))])));
++          outs(x.body).splice(2, 0, [FULLADDR(1), credits[0].amount]);
++        },
++      ],
++      [
++        'known and unknown key',
++        x => {
++          setData(x.redeemers, 0n, asData(constr(3, [bytes(key(1)), bytes(key(9))])));
++          outs(x.body).splice(2, 0, [FULLADDR(9), credits[0].amount]);
++        },
++      ],
++      ['with a withdrawal', x => x.body.set(5n, new Map([[bytes(`e0${OTHER}`), 5n]]))],
++      [
++        'with a proposal',
++        x =>
++          x.body.set(
++            20n,
++            set([[target, bytes(`f0${c.id}`), [6n], [s.anchorUrl, bytes(s.anchorHash)]]]),
++          ),
++      ],
++      ...common(),
++    ]);
++    run(`${name} batch`, context, { kind, keys: [key(1), key(2)] }, [
++      [
++        'swap payout order',
++        x => {
++          const o = outs(x.body);
++          [o[1], o[2]] = [o[2], o[1]];
++        },
++      ],
++      [
++        'one payout covers both',
++        x => {
++          outs(x.body).splice(2, 1);
++        },
++      ],
++      [
++        'all to first',
++        x => {
++          outs(x.body)[2] = [FULLADDR(1), credits[1].amount];
++        },
++      ],
++      [
++        'second short, first over',
++        x => {
++          outs(x.body)[1] = [FULLADDR(1), credits[0].amount + 5n];
++          outs(x.body)[2] = [FULLADDR(2), credits[1].amount - 5n];
++        },
++      ],
++    ]);
++  };
++  pays('claim', ctx({ ...returned, excess: 500n }), 'claim');
++  pays('refund', ctx(part, { slot: cutoffSlot }), 'refund');
++  run('refund one', ctx(part, { slot: cutoffSlot }), { kind: 'refund', keys: [key(1)] }, [
++    ['one slot early', from(cutoffSlot - 1)],
++    ['no lower bound', from(null)],
++  ]);
++  run('refund one', ctx(two, { slot: cutoffSlot }), { kind: 'refund', keys: [key(1)] }, [
++    ['fully funded, one slot early', from(cutoffSlot - 1)],
++  ]);
++  {
++    const tx = build(c, ctx(returned), wallet, { kind: 'claim', keys: [key(1)] });
++    for (const [n, st] of [
++      ['submitted', submittedState],
++      ['closed', { ...returned, stage: 'Closed', credits: [] }],
++    ] as [string, State][])
++      rows.push({
++        action: 'claim one',
++        attack: `pay from ${n}`,
++        verdict: verdict(tx.unsigned, utxos(ctx(st))),
++      });
++    const late = change(tx.unsigned, x => from(cutoffSlot + 5)(x));
++    rows.push({
++      action: 'claim one',
++      attack: 'pay from submitted after cutoff',
++      verdict: verdict(late, utxos(ctx(submittedState))),
++    });
++  }
++  // ---------- cross-campaign, untokened and other purposes
++  {
++    const c2 = campaign({ ...s, seed: `${'34'.repeat(32)}#0` });
++    const ref2 = `${'aa'.repeat(32)}#0`;
++    const tx = build(c, ctx(returned), wallet, { kind: 'claim', keys: [key(1)] });
++    const both = change(tx.unsigned, x => {
++      (x.body.get(0n) as any).value.push(reference(ref2));
++      x.redeemers.set([0n, 2n], [...(x.redeemers.values().next().value as C[])]);
++      outs(x.body).splice(
++        1,
++        0,
++        stateOutput(c2, { ...returned, credits: returned.credits.slice(1) }),
++      );
++      x.witness.set(7n, set([bytes(c.code), bytes(c2.code)]));
++    });
++    rows.push({
++      action: 'any',
++      attack: 'two campaigns, one payout',
++      verdict: verdict(both, [...utxos(ctx(returned)), [ref2, stateOutput(c2, returned)]]),
++    });
++    const bare = utxos(ctx(returned)).map(
++      ([r, o]) =>
++        (r === REFSTATE
++          ? [
++              r,
++              new Map<bigint, C>([
++                [0n, bytes(`70${c.id}`)],
++                [1n, locked(s, returned)],
++                [2n, (o as Body).get(2n)!],
++              ]),
++            ]
++          : [r, o]) as Utxo,
++    );
++    rows.push({
++      action: 'any',
++      attack: 'spend script output without token',
++      verdict: verdict(tx.unsigned, bare),
++    });
++    const stray = `${'bb'.repeat(32)}#0`;
++    const withStray = change(tx.unsigned, x => {
++      (x.body.get(0n) as any).value.push(reference(stray));
++      x.redeemers.set([0n, 2n], [...(x.redeemers.values().next().value as C[])]);
++    });
++    rows.push({
++      action: 'any',
++      attack: 'sweep a stray script output',
++      verdict: verdict(withStray, [
++        ...utxos(ctx(returned)),
++        [
++          stray,
++          new Map<bigint, C>([
++            [0n, bytes(`70${c.id}`)],
++            [1n, 9000000n],
++            [2n, (stateOutput(c, returned) as Body).get(2n)!],
++          ]),
++        ],
++      ]),
++    });
++    const solo = (tag: bigint, fn: (b: Body) => void) =>
++      change(tx.unsigned, x => {
++        (x.body.get(0n) as any).value = [reference(wallet.funds.ref)];
++        outs(x.body).splice(0, 2);
++        x.redeemers.clear();
++        x.redeemers.set([tag, 0n], [asData(constr(0)), [2000000n, 900000000n]]);
++        fn(x.body);
++      });
++    const u = [coinOut(wallet.funds), coinOut(wallet.collateral)];
++    const script = [1n, bytes(c.id)];
++    rows.push({
++      action: 'other purpose',
++      attack: 'unregister the return account',
++      verdict: verdict(
++        solo(2n, b => b.set(4n, set([[1n, script]]))),
++        u,
++      ),
++    });
++    rows.push({
++      action: 'other purpose',
++      attack: 'unregister with explicit deposit',
++      verdict: verdict(
++        solo(2n, b => b.set(4n, set([[8n, script, 2000000n]]))),
++        u,
++      ),
++    });
++    rows.push({
++      action: 'other purpose',
++      attack: 'register with explicit deposit',
++      verdict: verdict(
++        solo(2n, b => b.set(4n, set([[7n, script, 2000000n]]))),
++        u,
++      ),
++    });
++    rows.push({
++      action: 'other purpose',
++      attack: 'delegate stake',
++      verdict: verdict(
++        solo(2n, b => b.set(4n, set([[2n, script, bytes(OTHER)]]))),
++        u,
++      ),
++    });
++    rows.push({
++      action: 'other purpose',
++      attack: 'delegate vote',
++      verdict: verdict(
++        solo(2n, b => b.set(4n, set([[9n, script, [2n]]]))),
++        u,
++      ),
++    });
++    rows.push({
++      action: 'other purpose',
++      attack: 'register as DRep',
++      verdict: verdict(
++        solo(2n, b => b.set(4n, set([[16n, script, 500000000n, null as unknown as C]]))),
++        u,
++      ),
++    });
++    rows.push({
++      action: 'other purpose',
++      attack: 'vote as script DRep',
++      verdict: verdict(
++        solo(4n, b =>
++          b.set(
++            19n,
++            new Map([
++              [
++                [3n, bytes(c.id)],
++                new Map([[reference(wallet.funds.ref), [1n, null as unknown as C]]]),
++              ],
++            ]),
++          ),
++        ),
++        u,
++      ),
++    });
++    rows.push({
++      action: 'other purpose',
++      attack: 'mint later without seed',
++      verdict: verdict(
++        solo(1n, b => {
++          b.set(9n, token());
++          outs(b).unshift(stateOutput(c, initial()));
++          b.set(4n, set([[0n, script]]));
++          b.set(0n, set([reference(wallet.collateral.ref)]));
++        }),
++        u,
++      ),
++    });
++    rows.push({
++      action: 'other purpose',
++      attack: 'withdraw alone',
++      verdict: verdict(
++        solo(3n, b => b.set(5n, new Map([[bytes(`f0${c.id}`), target]]))),
++        u,
++      ),
++    });
++  }
++  // The offline decoder refuses a missing anchor before the script can run.
++  const decoder = 'submit | no anchor';
++  const passed = rows
++    .filter(r => !/^(SCRIPT |CONTROL ok)/.test(r.verdict))
++    .map(r => `${r.action} | ${r.attack}`)
++    .filter(x => x !== decoder);
++  expect(passed).toEqual([]);
++  expect(rows).toHaveLength(280);
++}, 120_000);
+diff --git a/src/lib/cosponsor/contract/helpers.ts b/src/lib/cosponsor/contract/helpers.ts
+new file mode 100644
+index 0000000..0506888
+--- /dev/null
++++ b/src/lib/cosponsor/contract/helpers.ts
+@@ -0,0 +1,142 @@
++// Shared helpers for the contract attack tests. Offline script evaluation only.
++import { readFileSync } from 'node:fs';
++import { CBOR, Redeemer } from '@evolution-sdk/evolution';
++import {
++  eval_phase_two_raw,
++  initSync,
++} from '../../../../node_modules/@evolution-sdk/aiken-uplc/dist/web/aiken_uplc.js';
++import { hexToBytes as bytes, bytesToHex as hex } from '../../crypto/hex.js';
++import {
++  addr,
++  c,
++  cutoffSlot,
++  params as p,
++  pledge,
++  readySlot,
++  s,
++  slot,
++  target,
++  wallet,
++} from '../__tests__/example.js';
++import { asData, build, type Coin, type Context, set, stateOutput } from '../builder.js';
++import {
++  type Action,
++  type Campaign,
++  constr,
++  creditData,
++  datum,
++  encode,
++  initial,
++  keyOf,
++  locked,
++  preprodMs,
++  reference,
++  type State,
++  tag,
++  transition,
++} from '../campaign.js';
++
++initSync({
++  module: readFileSync('node_modules/@evolution-sdk/aiken-uplc/dist/web/aiken_uplc_bg.wasm'),
++});
++
++export type { Action, Campaign, Coin, Context, State };
++export {
++  addr,
++  asData,
++  build,
++  bytes,
++  CBOR,
++  c,
++  constr,
++  creditData,
++  cutoffSlot,
++  datum,
++  encode,
++  hex,
++  initial,
++  keyOf,
++  locked,
++  p,
++  pledge,
++  preprodMs,
++  readySlot,
++  reference,
++  s,
++  set,
++  slot,
++  stateOutput,
++  tag,
++  target,
++  transition,
++  wallet,
++};
++export type C = CBOR.CBOR;
++export type Body = Map<bigint, C>;
++export const REFSTATE = `${'99'.repeat(32)}#1`;
++export const ctx = (state?: State, o: Partial<Context> = {}): Context => ({
++  params: p,
++  registered: !!state,
++  slot,
++  rewards: 0n,
++  current: state ? { ref: REFSTATE, state } : undefined,
++  ...o,
++});
++export type Utxo = [string, C];
++export const coinOut = (x: Coin): Utxo => [x.ref, [bytes(x.address), x.amount]];
++export function utxos(context: Context, camp: Campaign = c, w = wallet): Utxo[] {
++  return [
++    coinOut(w.funds),
++    coinOut(w.collateral),
++    ...(context.current
++      ? [[context.current.ref, stateOutput(camp, context.current.state)] as Utxo]
++      : []),
++  ];
++}
++export function evaluate(raw: string, u: Utxo[]) {
++  return eval_phase_two_raw(
++    bytes(raw),
++    u.map(x => encode(reference(x[0]))),
++    u.map(x => encode(x[1])),
++    encode(new Map([[2n, p.cost_models.PlutusV3.map(BigInt)]])),
++    BigInt(p.max_tx_ex_steps),
++    BigInt(p.max_tx_ex_mem),
++    1655769600000n,
++    86400n,
++    1000,
++  ).map(x => Redeemer.fromCBORBytes(x).exUnits);
++}
++export function verdict(raw: string, u: Utxo[]): string {
++  try {
++    return `ACCEPTED ${evaluate(raw, u).length}`;
++  } catch (e) {
++    const m = String(e instanceof Error ? e.message : e).replace(/\s+/g, ' ');
++    return /validator crashed|failed script execution|evaluation failure|explicitly (called|errored)|EvaluationFailure|error term/i.test(
++      m,
++    )
++      ? `SCRIPT ${m.slice(0, 90)}`
++      : `OTHER ${m.slice(0, 260)}`;
++  }
++}
++export type Parts = { body: Body; redeemers: Map<C, C>; witness: Map<bigint, C> };
++export function change(raw: string, fn: (x: Parts) => void) {
++  const tx = CBOR.fromCBORHex(raw) as [Body, Map<bigint, C>, boolean, null];
++  fn({ body: tx[0], redeemers: tx[1].get(5n) as Map<C, C>, witness: tx[1] });
++  return hex(encode(tx));
++}
++export const outs = (b: Body) => b.get(1n) as C[];
++export const setData = (r: Map<C, C>, t: bigint, d: C) => {
++  for (const [k, v] of r) if ((k as bigint[])[0] === t) (v as C[])[0] = d;
++};
++export const fund = (pairs: [number, bigint][]) =>
++  pairs.reduce((st, [i, n]) => transition(s, st, pledge(i, n), preprodMs(slot), 0n), initial());
++export const two = fund([
++  [1, 400000000n],
++  [2, target - 400000000n],
++]);
++export const part = fund([
++  [1, 400000000n],
++  [2, 200000000n],
++]);
++export const returned: State = { ...two, stage: 'Returned', integrity: '21'.repeat(32) };
++export const submittedState: State = { ...two, stage: 'Submitted', integrity: '21'.repeat(32) };
+diff --git a/src/lib/cosponsor/contract/rounds.test.ts b/src/lib/cosponsor/contract/rounds.test.ts
+new file mode 100644
+index 0000000..a12fde7
+--- /dev/null
++++ b/src/lib/cosponsor/contract/rounds.test.ts
+@@ -0,0 +1,463 @@
++// Set COSPONSOR_LONG=1 for the full audit run. The default is a short sample.
++import { expect, it } from 'vitest';
++import { type Credit, readDatum, total } from '../campaign.js';
++import { event, freeze } from '../chain.js';
++import {
++  type Action,
++  addr,
++  asData,
++  type Body,
++  build,
++  bytes,
++  type C,
++  type Campaign,
++  CBOR,
++  type Context,
++  c,
++  change,
++  constr,
++  ctx,
++  cutoffSlot,
++  encode,
++  evaluate,
++  hex,
++  initial,
++  keyOf,
++  locked,
++  outs,
++  p,
++  pledge,
++  preprodMs,
++  readySlot,
++  type State,
++  s,
++  set,
++  setData,
++  slot,
++  stateOutput,
++  target,
++  transition,
++  utxos,
++  verdict,
++  wallet,
++} from './helpers.js';
++
++const long = process.env.COSPONSOR_LONG === '1';
++// small deterministic generator, so any failure can be replayed
++let seedN = Number(process.env.COSPONSOR_SEED ?? 20261220);
++const rnd = () => {
++  seedN = (seedN * 1664525 + 1013904223) >>> 0;
++  return seedN / 2 ** 32;
++};
++const int = (a: number, b: number) => a + Math.floor(rnd() * (b - a + 1));
++const pick = <T>(xs: readonly T[]) => xs[int(0, xs.length - 1)];
++const hx = (n: number) =>
++  Array.from({ length: n }, () => int(0, 255).toString(16).padStart(2, '0')).join('');
++const edge = [0, 1, 22, 23, 24, 25, 254, 255, 256, 257, 65534, 65535];
++const report: Record<string, unknown> = {};
++const anyAddr = () => (rnd() < 0.4 ? `60${hx(28)}` : `00${hx(56)}`);
++
++it('D: the builder and body.ak agree', () => {
++  const seen = {
++    urlLengths: new Set<number>(),
++    datumLengths: new Set<number>(),
++    credits: new Set<number>(),
++    refIndexes: new Set<number>(),
++    order: new Set<string>(),
++  };
++  const amounts = [23n, 24n, 255n, 256n, 65535n, 65536n, 4294967295n, 4294967296n];
++  for (let i = 0; i < (long ? 220 : 24); i++) {
++    const url = `ipfs://${'a'.repeat(long && i < 105 ? 17 + i : i < 3 ? [17, 120, 121][i] : int(17, 121))}`;
++    const n = 1 + (i % 8);
++    const tgt = pick([
++      1000000000n,
++      4294967295n,
++      4294967296n,
++      100000000000n,
++      2000000n * BigInt(n) + amounts[i % 8] * 1000n,
++    ]);
++    const params = { ...p, gov_action_deposit: String(tgt) };
++    const seed = `${hx(32)}#${pick(edge)}`;
++    const camp = freeze(params, seed, 'audit', url, `m${i}`, cutoffSlot);
++    const credits: Credit[] = [];
++    let left = tgt;
++    for (let k = 0; k < n; k++) {
++      const a =
++        k === n - 1
++          ? left
++          : 2000000n + BigInt(int(0, Number((left - 2000000n * BigInt(n - k)) / BigInt(n))));
++      credits.push({ address: anyAddr(), amount: a });
++      left -= a;
++    }
++    const st: State = { ...initial(), credits };
++    const w = {
++      funds: {
++        ref: `${hx(32)}#${pick(edge)}`,
++        address: anyAddr(),
++        amount: pick([3000000n, 4294967295n, 4294967296n + 900000n, 10000000000n, 45000000000000n]),
++      },
++      collateral: {
++        ref: `${hx(32)}#${pick(edge)}`,
++        address: anyAddr(),
++        amount: pick([5000000n, 4294967296n + 1000000n, 10000000n]),
++      },
++      change: anyAddr(),
++    };
++    const cur = `${hx(32)}#${pick(edge)}`;
++    const context: Context = {
++      params,
++      registered: true,
++      slot: int(slot, cutoffSlot - 1),
++      rewards: 0n,
++      current: { ref: cur, state: st },
++    };
++    const tx = build(camp, context, w, { kind: 'submit' });
++    expect(
++      evaluate(tx.unsigned, utxos(context, camp, w)),
++      `case ${i} ${url.length} ${n}`,
++    ).toHaveLength(1);
++    expect(event(camp, tx.txId, tx.unsigned).state).toEqual(tx.next);
++    seen.urlLengths.add(url.length);
++    seen.credits.add(n);
++    seen.refIndexes.add(Number(cur.slice(65)));
++    const d = ((outs(tx.body)[0] as Body).get(2n) as C[])[1] as { value: Uint8Array };
++    seen.datumLengths.add(d.value.length);
++    seen.order.add(w.funds.ref < cur ? 'funds first' : 'state first');
++  }
++  report.encoder = {
++    cases: 220,
++    urlLengths: `${Math.min(...seen.urlLengths)}-${Math.max(...seen.urlLengths)} (${seen.urlLengths.size})`,
++    datumLengths: `${Math.min(...seen.datumLengths)}-${Math.max(...seen.datumLengths)} (${seen.datumLengths.size})`,
++    credits: [...seen.credits].sort(),
++    order: [...seen.order],
++    refIndexes: [...seen.refIndexes].sort((a, b) => a - b),
++  };
++}, 900_000);
++
++it('D: every changed byte of the submission body is refused', () => {
++  const full: State = {
++    ...initial(),
++    credits: [
++      { address: addr(1), amount: 400000000n },
++      { address: addr(2), amount: 600000000n },
++    ],
++  };
++  const tx = build(c, ctx(full), wallet, { kind: 'submit' });
++  const raw = bytes(tx.unsigned);
++  const len = encode(tx.body).length;
++  const count = { SCRIPT: 0, OTHER: 0, ACCEPTED: 0 } as Record<string, number>;
++  const bad: string[] = [];
++  const other: Record<string, number> = {};
++  for (let i = 1; i < 1 + len; i++)
++    for (const mask of long ? [1, 0x80] : [1]) {
++      const m = raw.slice();
++      m[i] ^= mask;
++      const v = verdict(hex(m), utxos(ctx(full)));
++      const k = v.split(' ')[0];
++      count[k]++;
++      if (k === 'ACCEPTED') bad.push(`${i}^${mask} ${v}`);
++      if (k === 'OTHER') {
++        const t = v.slice(6, 60);
++        other[t] = (other[t] ?? 0) + 1;
++      }
++    }
++  report.byteFlips = { bytes: len, ...count, bad, other };
++  // Only the change amount and the fee are read from the transaction. The ledger's balance rule fixes both.
++  const free = new Set<number>();
++  const ch = (outs(tx.body)[1] as [Uint8Array, bigint])[1];
++  for (const [needle, skip] of [
++    [hex(encode(ch)), 1],
++    [`02${hex(encode(tx.fee))}`, 2],
++  ] as const) {
++    const i = tx.unsigned.indexOf(needle) / 2;
++    for (let k = i + skip; k < i + needle.length / 2; k++) free.add(k);
++  }
++  expect(new Set(bad.map(x => Number(x.split('^')[0])))).toEqual(free);
++  expect(bad).toHaveLength(free.size * (long ? 2 : 1));
++}, 300_000);
++
++const LOCK = (st: State) => locked(s, st);
++// Independent oracle: written from README.md, not from the validator or transition().
++function unsafe(old: State, body: Body, campaign: Campaign): string | null {
++  const o = outs(body);
++  const mine = o.filter(
++    x =>
++      x instanceof Map &&
++      x.get(0n) instanceof Uint8Array &&
++      hex(x.get(0n) as Uint8Array).slice(2, 58) === campaign.id,
++  ) as Body[];
++  if (mine.length !== 1) return 'state count';
++  const [coin, assets] = mine[0].get(1n) as [bigint, Map<Uint8Array, Map<Uint8Array, bigint>>];
++  if (hex(mine[0].get(0n) as Uint8Array) !== `70${campaign.id}` || assets.size !== 1)
++    return 'state address or assets';
++  let st: State;
++  try {
++    st = readDatum(((mine[0].get(2n) as C[])[1] as { value: Uint8Array }).value, s);
++  } catch (e) {
++    return `unreadable state: ${(e as Error).message}`;
++  }
++  if (coin !== LOCK(st)) return 'state value';
++  const oldSum = total(old),
++    newSum = total(st);
++  const lower = body.get(8n) as bigint | undefined,
++    upper = body.get(3n) as bigint | undefined;
++  if (st.excess < old.excess) return 'excess lowered';
++  const gone = old.credits.filter(x => !st.credits.some(y => y.address === x.address));
++  const kept = old.credits.filter(x => st.credits.some(y => y.address === x.address));
++  if (newSum > oldSum) {
++    if (gone.length || old.stage !== 'Funding' || st.stage !== 'Funding')
++      return 'pledge in wrong stage or credit lost';
++    const up = st.credits.filter(
++      x => x.amount !== (old.credits.find(y => y.address === x.address)?.amount ?? 0n),
++    );
++    if (up.length !== 1) return 'several credits changed';
++    const signers = ((body.get(14n) as { value: Uint8Array[] } | undefined)?.value ?? []).map(hex);
++    if (!signers.includes(keyOf(up[0].address))) return 'unsigned credit';
++    if (upper === undefined || upper > BigInt(cutoffSlot)) return 'late pledge';
++    return null;
++  }
++  if (kept.some(x => st.credits.find(y => y.address === x.address)!.amount !== x.amount))
++    return 'kept credit changed';
++  if (gone.length) {
++    const pool = o
++      .filter(x => x !== mine[0])
++      .slice(0, -1)
++      .map(x => (Array.isArray(x) ? x : [(x as Body).get(0n), (x as Body).get(1n)])) as [
++      Uint8Array,
++      bigint,
++    ][];
++    for (const g of gone) {
++      const i = pool.findIndex(x => hex(x[0]) === g.address && x[1] >= g.amount);
++      if (i < 0) return 'missing payout';
++      pool.splice(i, 1);
++    }
++    if (old.stage === 'Submitted') return 'paid while locked';
++    if (old.stage !== 'Returned' && (lower === undefined || lower < BigInt(cutoffSlot)))
++      return 'early refund';
++    return null;
++  }
++  const w = body.get(5n) as Map<Uint8Array, bigint> | undefined;
++  if (old.stage === 'Submitted' && st.stage === 'Returned') {
++    if (w?.size !== 1 || hex([...w.keys()][0]) !== `f0${campaign.id}`) return 'collect account';
++    const bal = [...w.values()][0];
++    if (bal < target || st.excess < bal - target) return 'collect amount';
++    if (lower === undefined || lower < BigInt(readySlot)) return 'early collect';
++    return null;
++  }
++  if (old.stage === 'Funding' && st.stage === 'Submitted')
++    return body.has(20n) && oldSum === target ? null : 'bad submit';
++  return old.stage === st.stage &&
++    hex(CBOR.toCBORBytes(CBOR.fromCBORBytes((mine[0].get(2n) as any)[1].value))) &&
++    st.excess > old.excess
++    ? null
++    : 'state spent without progress';
++}
++
++it('B: random campaigns follow the model and cheats never pass', () => {
++  const count: Record<string, number> = {};
++  const cheats = { tried: 0, unchanged: 0, script: 0, other: 0, accepted: 0, acceptedSafe: 0 };
++  const harmless: Record<string, number> = {};
++  const problems: string[] = [];
++  const bump = (k: string) => {
++    count[k] = (count[k] ?? 0) + 1;
++  };
++  const tweakState = (st: State): State => {
++    const x: State = { ...st, credits: st.credits.map(y => ({ ...y })) };
++    const cr = x.credits;
++    switch (int(0, 8)) {
++      case 0:
++        if (cr.length) pick(cr).amount += pick([-1n, 1n, -2000000n, 2000000n]);
++        break;
++      case 1:
++        if (cr.length > 1) cr.reverse();
++        break;
++      case 2:
++        cr.splice(int(0, Math.max(0, cr.length - 1)), 1);
++        break;
++      case 3:
++        cr.push({ address: addr(int(1, 12)), amount: 2000000n });
++        break;
++      case 4:
++        x.excess += pick([-1n, 1n, 5000000n]);
++        break;
++      case 5:
++        x.stage = pick(['Funding', 'Submitted', 'Returned', 'Refunding', 'Closed'] as const);
++        break;
++      case 6:
++        x.integrity = pick(['', hx(32)]);
++        break;
++      case 7:
++        if (cr.length) pick(cr).address = addr(int(1, 12));
++        break;
++      case 8:
++        if (cr.length > 1) {
++          cr[0].amount += 1000000n;
++          cr[1].amount -= 1000000n;
++        }
++        break;
++    }
++    return x;
++  };
++  const cheat = (raw: string, old: State, next: State) => {
++    const todo = int(1, 3);
++    return change(raw, x => {
++      for (let i = 0; i < todo; i++) {
++        const o = outs(x.body);
++        switch (int(0, 10)) {
++          case 0:
++            o[0] = stateOutput(c, tweakState(next));
++            break;
++          case 1:
++            o[0] = stateOutput(c, old);
++            break;
++          case 2: {
++            const j = int(1, o.length - 1);
++            if (Array.isArray(o[j]))
++              o[j] = [(o[j] as C[])[0], (o[j] as bigint[])[1] + pick([-1n, 1n, -1000000n])];
++            break;
++          }
++          case 3: {
++            const j = int(1, o.length - 1);
++            if (Array.isArray(o[j])) o[j] = [bytes(addr(int(1, 12))), (o[j] as C[])[1]];
++            break;
++          }
++          case 4: {
++            const a = int(0, o.length - 1),
++              b = int(0, o.length - 1);
++            [o[a], o[b]] = [o[b], o[a]];
++            break;
++          }
++          case 5:
++            o.splice(int(1, o.length), 0, [bytes(addr(int(1, 12))), 3000000n]);
++            break;
++          case 6:
++            if (o.length > 2) o.splice(int(1, o.length - 1), 1);
++            break;
++          case 7:
++            x.body.set(
++              8n,
++              BigInt(pick([slot, cutoffSlot - 1, cutoffSlot, readySlot - 1, readySlot])),
++            );
++            x.body.set(3n, (x.body.get(8n) as bigint) + 200n);
++            break;
++          case 8:
++            x.body.set(3n, BigInt(pick([cutoffSlot, cutoffSlot + 1, cutoffSlot + 500])));
++            x.body.delete(8n);
++            break;
++          case 9:
++            setData(
++              x.redeemers,
++              0n,
++              asData(
++                constr(
++                  3,
++                  Array.from({ length: int(0, 3) }, () => bytes(keyOf(addr(int(1, 8))))),
++                ),
++              ),
++            );
++            break;
++          case 10:
++            x.body.set(14n, set([bytes(keyOf(addr(int(1, 12))))]));
++            break;
++        }
++      }
++    });
++  };
++  for (let run = 0; run < (long ? 15 : 3); run++) {
++    let st = initial(),
++      paidIn = 0n,
++      paidOut = 0n,
++      now = slot,
++      guard = 0;
++    const submitIt = rnd() < 0.6;
++    while (st.stage !== 'Closed' && guard++ < 30) {
++      const need = target - total(st);
++      let action: Action;
++      let rewards = 0n;
++      if (st.stage === 'Funding' && now < cutoffSlot && need > 0n && rnd() < 0.93) {
++        const i =
++          st.credits.length === 8
++            ? 1
++            : st.credits.length >= 6 || rnd() < 0.3
++              ? int(1, Math.max(1, st.credits.length))
++              : st.credits.length + 1;
++        const last = rnd() < 0.25 || (st.credits.length === 7 && i === 8);
++        const free = BigInt(8 - st.credits.length);
++        const share = i > st.credits.length ? (need + free - 1n) / free : 0n;
++        const low = share > 2000000n ? share : 2000000n;
++        const max = need - 2000000n;
++        const n = last || max < low ? need : low + BigInt(Math.floor(rnd() * Number(max - low)));
++        action = pledge(i, n);
++      } else if (st.stage === 'Funding' && now < cutoffSlot && need === 0n && submitIt)
++        action = { kind: 'submit' };
++      else if (st.stage === 'Funding' && now < cutoffSlot) {
++        now = cutoffSlot;
++        if (!st.credits.length) break;
++        continue;
++      } else if (st.stage === 'Submitted') {
++        now = readySlot;
++        rewards = target + BigInt(pick([0, 1, 5000000]));
++        action = { kind: 'collect-return' };
++      } else
++        action = {
++          kind: st.stage === 'Returned' ? 'claim' : 'refund',
++          keys: st.credits.filter((_, k) => k === 0 || rnd() < 0.4).map(x => keyOf(x.address)),
++        };
++      const context = ctx(st, { slot: now, rewards });
++      const w =
++        action.kind === 'pledge'
++          ? { ...wallet, funds: { ...wallet.funds, address: action.credit.address } }
++          : wallet;
++      const tx = build(c, context, w, action);
++      const u = utxos(context, c, w);
++      expect(evaluate(tx.unsigned, u)).toHaveLength(tx.budget.length);
++      bump(action.kind);
++      const model = transition(s, st, action, preprodMs(now), rewards);
++      expect(tx.next.credits).toEqual(model.credits);
++      expect(tx.next.stage).toBe(model.stage);
++      const why = unsafe(st, tx.body as Body, c);
++      if (why) problems.push(`VALID step flagged: ${action.kind} ${why}`);
++      for (let k = 0; k < 14; k++) {
++        const bad = cheat(tx.unsigned, st, tx.next);
++        cheats.tried++;
++        if (bad === tx.unsigned) {
++          cheats.unchanged++;
++          continue;
++        }
++        const v = verdict(bad, u);
++        if (v.startsWith('SCRIPT')) {
++          cheats.script++;
++          continue;
++        }
++        if (v.startsWith('OTHER')) {
++          cheats.other++;
++          continue;
++        }
++        cheats.accepted++;
++        const body = (CBOR.fromCBORHex(bad) as C[])[0] as Body;
++        const r = unsafe(st, body, c);
++        if (r) problems.push(`${action.kind}: ${r} :: ${bad.slice(0, 200)}`);
++        else {
++          cheats.acceptedSafe++;
++          harmless[action.kind] = (harmless[action.kind] ?? 0) + 1;
++        }
++      }
++      paidIn += tx.contribution;
++      paidOut += tx.payouts.reduce((a, x) => a + x.amount, 0n);
++      st = tx.next;
++      expect(paidIn).toBe(paidOut + total(st));
++    }
++    if (st.stage === 'Closed') {
++      bump('closed');
++      expect(paidIn).toBe(paidOut);
++    }
++  }
++  report.random = {
++    steps: count,
++    cheats,
++    harmless,
++    problems: problems.slice(0, 20),
++    problemCount: problems.length,
++  };
++  expect(problems).toEqual([]);
++}, 900_000);
