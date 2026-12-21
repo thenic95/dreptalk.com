@@ -154,7 +154,7 @@ describe('T01–T05 confirmed chain projection', () => {
       const unsigned = hex(encode([body, new Map(), true, null]));
       l.txs[l.txs.length - 1] = { ...claim, body, unsigned, txId: digest(encode(body)) };
       if (!forms.includes(form)) {
-        await expect(readChain(c, l.api)).rejects.toThrow(/payout/);
+        await expect(readChain(c, l.api)).rejects.toThrow('Missing dedicated payout.');
         continue;
       }
       expect((await readChain(c, l.api)).history.at(-1)?.paid).toEqual([

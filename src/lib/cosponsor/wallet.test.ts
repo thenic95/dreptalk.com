@@ -55,7 +55,7 @@ describe('T07 CIP-30 wallet doubles', () => {
       const stored = getPending(window.localStorage, c.id);
       expect(stored).toEqual({ txId: tx.txId, ttl: tx.ttl });
       expect(onPending).toHaveBeenCalledWith(stored);
-      await expect(send()).rejects.toThrow(/pending/);
+      await expect(send()).rejects.toThrow('A previous transaction is still pending.');
       const confirmed = reconcilePending(
         window.localStorage,
         c.id,
