@@ -19,7 +19,8 @@ export async function pendingOpenings(db: D1Database, c: Campaign, now: number) 
 // campaigns already waiting instead of jumping ahead of all of them.
 // With a bound, the count and the insert are one statement, so openings that
 // arrive together cannot all pass it. Returns false only when the bound
-// refused a campaign that is not registered yet.
+// refused a campaign that is not registered yet. All campaigns of a document
+// share one copy of it, and a refused opening stores none.
 export async function register(
   db: D1Database,
   c: Campaign,
@@ -28,21 +29,16 @@ export async function register(
   bound = Number.MAX_SAFE_INTEGER,
 ) {
   check(digest(utf8(metadata)) === c.s.anchorHash, 'Metadata integrity failure.');
-  const added = await db
-    .prepare(`INSERT OR IGNORE INTO cosponsor_campaigns (id,draft_slug,anchor_hash,snapshot,metadata,created_at,checked_at)
-    SELECT ?,?,?,?,?,?,? WHERE (${PENDING}) < ?`)
-    .bind(
-      c.id,
-      c.s.draft,
-      c.s.anchorHash,
-      json(c.s),
-      metadata,
-      now,
-      now,
-      ...pendingArgs(c, now),
-      bound,
-    )
-    .run();
+  const [added] = await db.batch([
+    db
+      .prepare(`INSERT OR IGNORE INTO cosponsor_campaigns (id,draft_slug,anchor_hash,snapshot,created_at,checked_at)
+      SELECT ?,?,?,?,?,? WHERE (${PENDING}) < ?`)
+      .bind(c.id, c.s.draft, c.s.anchorHash, json(c.s), now, now, ...pendingArgs(c, now), bound),
+    db
+      .prepare(`INSERT OR IGNORE INTO cosponsor_metadata (anchor_hash,metadata)
+      SELECT ?,? WHERE EXISTS (SELECT 1 FROM cosponsor_campaigns WHERE id=?)`)
+      .bind(c.s.anchorHash, metadata, c.id),
+  ]);
   if (added.meta.changes) return true;
   return (
     (await db.prepare('SELECT 1 FROM cosponsor_campaigns WHERE id=?').bind(c.id).first()) !== null
@@ -51,13 +47,19 @@ export async function register(
 
 export async function loadCampaign(db: D1Database, id: string) {
   const row = await db
-    .prepare('SELECT snapshot, metadata, projection, stale FROM cosponsor_campaigns WHERE id = ?')
+    .prepare(`SELECT snapshot, metadata, projection, stale FROM cosponsor_campaigns c
+      LEFT JOIN cosponsor_metadata m ON m.anchor_hash = c.anchor_hash WHERE id = ?`)
     .bind(id)
-    .first<{ snapshot: string; metadata: string; projection: string | null; stale: number }>();
+    .first<{
+      snapshot: string;
+      metadata: string | null;
+      projection: string | null;
+      stale: number;
+    }>();
   if (!row) return null;
   const c = campaign(JSON.parse(row.snapshot));
   check(
-    c.id === id && digest(utf8(row.metadata)) === c.s.anchorHash,
+    c.id === id && row.metadata !== null && digest(utf8(row.metadata)) === c.s.anchorHash,
     'Published snapshot mismatch.',
   );
   return {
@@ -68,28 +70,17 @@ export async function loadCampaign(db: D1Database, id: string) {
   };
 }
 
-// Replace the complete projection on rollback, including events that disappeared.
+// Replace the complete projection on rollback, including its history.
 // The cursor check prevents a slow older read from overwriting a newer one.
 export async function refresh(db: D1Database, c: Campaign, api: Koios, now = Date.now()) {
   try {
     const view = await readChain(c, api);
-    await db.batch([
-      db
-        .prepare(
-          'UPDATE cosponsor_campaigns SET projection=?,checked_at=?,stale=0 WHERE id=? AND checked_at<=?',
-        )
-        .bind(json(view), now, c.id, now),
-      db
-        .prepare(
-          'DELETE FROM cosponsor_events WHERE campaign_id=? AND EXISTS (SELECT 1 FROM cosponsor_campaigns WHERE id=? AND checked_at=?)',
-        )
-        .bind(c.id, c.id, now),
-      db
-        .prepare(`INSERT INTO cosponsor_events(campaign_id,tx_hash,position,event)
-        SELECT c.id, json_extract(e.value,'$.hash'),e.key,e.value FROM cosponsor_campaigns c,json_each(c.projection,'$.history') e
-        WHERE c.id=? AND c.checked_at=?`)
-        .bind(c.id, now),
-    ]);
+    await db
+      .prepare(
+        'UPDATE cosponsor_campaigns SET projection=?,checked_at=?,stale=0 WHERE id=? AND checked_at<=?',
+      )
+      .bind(json(view), now, c.id, now)
+      .run();
     return view;
   } catch (e) {
     await db

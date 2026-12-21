@@ -33,27 +33,24 @@ describe('campaign registry and D1 chain projection', () => {
       ),
     ).rejects.toThrow('offline');
     expect((await loadCampaign(db, c.id))?.stale).toBe(true);
-    await db.prepare("UPDATE cosponsor_campaigns SET metadata='changed'").run();
+    await db.prepare("UPDATE cosponsor_metadata SET metadata='changed'").run();
+    await expect(loadCampaign(db, c.id)).rejects.toThrow(/snapshot/);
+    await db.prepare('DELETE FROM cosponsor_metadata').run();
     await expect(loadCampaign(db, c.id)).rejects.toThrow(/snapshot/);
   });
-  it('replaces event rows on rollback and ignores an older projection', async () => {
+  it('replaces the history on rollback and ignores an older projection', async () => {
     await register(db, c, metadata, now);
     const l = ledger();
     const create = l.next({ kind: 'create' });
     l.next(pledge(1, 200000000n));
     await refresh(db, c, l.api, now + 5);
     const hashes = async () =>
-      (
-        await db
-          .prepare('SELECT tx_hash FROM cosponsor_events ORDER BY position')
-          .all<{ tx_hash: string }>()
-      ).results.map(x => x.tx_hash);
+      (await loadCampaign(db, c.id))?.projection?.history.map(x => x.hash);
     expect(await hashes()).toHaveLength(2);
     l.txs.pop();
     await refresh(db, c, l.api, now + 4);
     expect(await hashes()).toHaveLength(2);
     await refresh(db, c, l.api, now + 6);
     expect(await hashes()).toEqual([create.txId]);
-    expect((await loadCampaign(db, c.id))?.projection?.history).toHaveLength(1);
   });
 });

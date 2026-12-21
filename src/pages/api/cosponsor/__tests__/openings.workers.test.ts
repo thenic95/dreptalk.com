@@ -137,6 +137,12 @@ const rows = async (draft: string) =>
     .prepare('SELECT COUNT(*) AS n FROM cosponsor_campaigns WHERE draft_slug=?')
     .bind(draft)
     .first<{ n: number }>())!.n;
+const documents = async () =>
+  (
+    await db
+      .prepare('SELECT anchor_hash AS hash, metadata FROM cosponsor_metadata')
+      .all<{ hash: string; metadata: string }>()
+  ).results;
 
 describe('unconfirmed openings per draft', () => {
   it('registers three unsigned openings for a draft and refuses the fourth', {
@@ -147,6 +153,8 @@ describe('unconfirmed openings per draft', () => {
     for (let i = 0; i < 2; i++) expect((await evaluate(opening().data))[0]).toBe(200);
     expect(await evaluate(opening().data)).toEqual([429, { error: BOUND }]);
     expect(await rows(s.draft)).toBe(3);
+    // The three openings share one copy of the document.
+    expect(await documents()).toEqual([{ hash: s.anchorHash, metadata }]);
     // The same opening evaluated again, as the wallet step does, is not a new one.
     expect((await evaluate(first.data))[0]).toBe(200);
     // The bound is per draft.
@@ -187,6 +195,7 @@ describe('unconfirmed openings per draft', () => {
       ],
     ]);
     expect(await rows(s.draft)).toBe(0);
+    expect(await documents()).toEqual([]);
     lifetime = 15;
     expect((await evaluate(opening().data))[0]).toBe(200);
   });

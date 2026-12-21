@@ -222,8 +222,10 @@ CREATE TRIGGER test_draft AFTER INSERT ON users BEGIN
 END;
 INSERT INTO gov_action_metadata(hash,cid,body,created_at) VALUES
   (${[published.hash, url.slice(7), published.body].map(quote).join(',')},unixepoch());
-INSERT INTO cosponsor_campaigns(id,draft_slug,anchor_hash,snapshot,metadata,created_at) VALUES
-  ${[claimRound, refundRound].map(({ pool }) => `(${[pool.id, 'test', published.hash, json(pool.s), published.body].map(quote).join(',')},unixepoch()*1000)`).join(',')};
+INSERT INTO cosponsor_metadata(anchor_hash,metadata) VALUES
+  (${[published.hash, published.body].map(quote).join(',')});
+INSERT INTO cosponsor_campaigns(id,draft_slug,anchor_hash,snapshot,created_at) VALUES
+  ${[claimRound, refundRound].map(({ pool }) => `(${[pool.id, 'test', published.hash, json(pool.s)].map(quote).join(',')},unixepoch()*1000)`).join(',')};
 `,
 );
 const wrangler = resolve('node_modules/.bin/wrangler');

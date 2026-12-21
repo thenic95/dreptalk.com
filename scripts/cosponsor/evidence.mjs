@@ -191,6 +191,7 @@ const paths = [
   'src/lib/sync/phases/governance.ts',
   'workers/gov-sync/src/index.ts',
   'migrations/0143_cosponsor.sql',
+  'migrations/0144_cosponsor_documents.sql',
   '.github/workflows/cosponsor.yml',
 ];
 const files = git('ls-files', '--cached', '--others', '--exclude-standard', '--', ...paths).split(
