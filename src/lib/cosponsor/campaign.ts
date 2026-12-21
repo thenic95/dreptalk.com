@@ -246,6 +246,22 @@ export function firstPledge(s: Snapshot, state: State) {
   return share > BigInt(s.minimum) ? share : BigInt(s.minimum);
 }
 
+// The amounts a pledge may take now: the exact remainder, and a range when
+// one exists. Mirrors pool.pledge: at least the minimum, at least an even
+// share for a new key, and a remainder of zero or of at least the minimum
+// while a slot stays open. Null when no pledge of this kind is possible.
+export function pledgeRange(s: Snapshot, state: State, newKey: boolean) {
+  const exact = BigInt(s.target) - total(state);
+  const count = state.credits.length + (newKey ? 1 : 0);
+  if (exact <= 0n || count === 0 || count > CAP) return null;
+  const from = newKey ? firstPledge(s, state) : BigInt(s.minimum);
+  const to = count < CAP ? exact - BigInt(s.minimum) : -1n;
+  return { exact, from, to: to >= from ? to : null };
+}
+export type PledgeRange = ReturnType<typeof pledgeRange>;
+export const allows = (r: PledgeRange, n: bigint) =>
+  !!r && (n === r.exact || (r.to !== null && n >= r.from && n <= r.to));
+
 export function transition(
   s: Snapshot,
   state: State,
@@ -272,9 +288,16 @@ export function transition(
         ? state.credits.map(x => (x === current ? { ...x, amount: x.amount + c.amount } : x))
         : [...state.credits, c];
       check(
-        credits.length <= CAP &&
-          (need === c.amount || (credits.length < CAP && need - c.amount >= BigInt(s.minimum))),
-        'The final slot must complete funding. Leave at least the minimum pledge or contribute the exact remainder.',
+        credits.length <= CAP,
+        'All eight payout keys are used. Only a credited address can top up.',
+      );
+      check(
+        need === c.amount || credits.length < CAP,
+        `The last payout key must contribute the exact remainder of ${ada(need)} tADA.`,
+      );
+      check(
+        need === c.amount || need - c.amount >= BigInt(s.minimum),
+        `A pledge must leave at least ${ada(BigInt(s.minimum))} tADA for later pledges, or be the exact remainder of ${ada(need)} tADA.`,
       );
       check(
         current || c.amount >= firstPledge(s, state),

@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   CAP,
+  allows,
   amount,
   check,
-  firstPledge,
+  pledgeRange,
   total,
   preprodMs,
   type Action,
@@ -24,6 +25,7 @@ import {
 } from '@/lib/cosponsor/client.js';
 import {
   address,
+  range,
   Download,
   Proposal,
   Terms,
@@ -136,10 +138,17 @@ export default function Campaign({ id, paused }: { id: string; paused: boolean }
     preprodMs(view.slot) >= s.earliestReturnMs &&
     BigInt(view.rewards) >= BigInt(s.target);
   const showActions = view && state && stage !== 'Closed' && !stale && !pending;
+  const fresh = state ? pledgeRange(s, state, true) : null;
+  const top = state ? pledgeRange(s, state, false) : null;
   const reviewOperation = (kind: Exclude<Action['kind'], 'create'>, destination?: string) =>
     run(async () => {
       check(current && view, 'Refresh Preprod state first.');
       const principal = kind === 'pledge' ? amount(input) : undefined;
+      if (principal !== undefined)
+        check(
+          allows(fresh, principal) || allows(top, principal),
+          'This amount is not accepted now. Use an amount shown above.',
+        );
       setNotice('');
       setReview(await prepare(c, metadata, context(c, view), name, kind, principal, destination));
     });
@@ -271,10 +280,9 @@ export default function Campaign({ id, paused }: { id: string; paused: boolean }
               <>
                 <p>
                   {state.credits.length} of {CAP} payout keys used.{' '}
-                  {state.credits.length < CAP &&
-                    `A first pledge is at least ${tADA(firstPledge(s, state))}. `}
-                  Top-ups use the same address and start at {tADA(s.minimum)}. The last key must
-                  fund the exact remainder.
+                  {fresh && `A new address can pledge ${range(fresh)}. `}
+                  {top && `A credited address can top up ${range(top)}. `}
+                  Top-ups use the same full address.
                 </p>
                 <div className="cs-row">
                   <label>

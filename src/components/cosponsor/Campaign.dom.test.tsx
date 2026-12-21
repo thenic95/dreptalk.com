@@ -17,7 +17,7 @@ import {
 } from '@/lib/cosponsor/__tests__/example.js';
 import { readChain, walletSchema, restore } from '@/lib/cosponsor/chain.js';
 import { build, type Preview } from '@/lib/cosponsor/builder.js';
-import { preprodMs } from '@/lib/cosponsor/campaign.js';
+import { amount, preprodMs } from '@/lib/cosponsor/campaign.js';
 import { getPending, pendingKey } from '@/lib/cosponsor/wallet.js';
 import Campaign from './Campaign.js';
 import Open from './Open.js';
@@ -232,5 +232,48 @@ describe('Preprod campaign UI', () => {
       <Open draft="test" fields={{ ...fields, title: 'Edited' }} epoch={s.epoch} />,
     );
     expect(screen.queryByText('Sign with wallet')).toBeNull();
+  });
+});
+
+describe('Pledge guidance', () => {
+  // Opens the page after pledges of the given amounts by keys 1, 2, ...
+  async function open(...pledged: string[]) {
+    const { entry, extensions } = bridge();
+    vi.stubGlobal('cardano', extensions);
+    const l = ledger();
+    l.next({ kind: 'create' });
+    for (const [i, n] of pledged.entries()) l.next(pledge(i + 1, amount(n)));
+    const view = await readChain(c, l.api);
+    vi.stubGlobal('fetch', async () =>
+      Response.json({ snapshot: s, metadata, view, stale: false }),
+    );
+    render(<Campaign id={c.id} paused={false} />);
+    await screen.findByLabelText('Pledge in test ADA');
+    return { enable: entry.enable, guidance: screen.getByText(/payout keys used/).textContent };
+  }
+  it('names only the exact remainder when 2 to 4 tADA are missing', async () => {
+    const { enable, guidance } = await open('997');
+    expect(guidance).toBe(
+      '1 of 8 payout keys used. A new address can pledge exactly 3 tADA. A credited address can top up exactly 3 tADA. Top-ups use the same full address.',
+    );
+    fireEvent.change(screen.getByLabelText('Pledge in test ADA'), { target: { value: '2' } });
+    click('Review pledge');
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'This amount is not accepted now. Use an amount shown above.',
+    );
+    expect(enable).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText('Pledge in test ADA'), { target: { value: '3' } });
+    click('Review pledge');
+    await screen.findByText('Principal locked');
+    expect(enable).toHaveBeenCalledTimes(1);
+  });
+  it('states both limits of a pledge and of a top-up', async () => {
+    expect((await open('900')).guidance).toBe(
+      '1 of 8 payout keys used. A new address can pledge 14.285715 tADA to 98 tADA, or exactly 100 tADA. A credited address can top up 2 tADA to 98 tADA, or exactly 100 tADA. Top-ups use the same full address.',
+    );
+    cleanup();
+    expect((await open()).guidance).toBe(
+      '0 of 8 payout keys used. A new address can pledge 125 tADA to 998 tADA, or exactly 1000 tADA. Top-ups use the same full address.',
+    );
   });
 });

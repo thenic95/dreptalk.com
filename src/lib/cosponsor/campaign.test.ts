@@ -27,6 +27,7 @@ import {
   datum,
   encode,
   firstPledge,
+  pledgeRange,
   epochStart,
   preprodMs,
   readDatum,
@@ -220,7 +221,9 @@ describe('T02 lovelace and credit accounting', () => {
     const share = target / 8n;
     for (let i = 1; i <= 7; i++)
       state = transition(s, state, pledge(i, share), preprodMs(slot), 0n);
-    expect(() => build(c, ctx(state), wallet, pledge(8, 10000000n))).toThrow(/final slot/);
+    expect(() => build(c, ctx(state), wallet, pledge(8, 10000000n))).toThrow(
+      /^The last payout key must contribute the exact remainder of 125 tADA\.$/,
+    );
     const last = build(c, ctx(state), wallet, pledge(8, share));
     expect(last.next.credits).toHaveLength(8);
     expect(() =>
@@ -251,6 +254,77 @@ describe('T02 lovelace and credit accounting', () => {
       (b.get(1n) as CBOR.CBOR[])[0] = stateOutput(c, small);
     }).replace('1a04b7fccb', '1a04b7fcca');
     expect(() => evaluate(raw, ctx(second))).toThrow();
+  });
+  it('names the rule that refuses a pledge', () => {
+    const state = transition(s, initial(), pledge(1, amount('900')), preprodMs(slot), 0n);
+    // 100 tADA missing and seven slots open: 99 would leave less than the minimum.
+    expect(() => build(c, ctx(state), wallet, pledge(2, amount('99')))).toThrow(
+      /^A pledge must leave at least 2 tADA for later pledges, or be the exact remainder of 100 tADA\.$/,
+    );
+    expect(build(c, ctx(state), wallet, pledge(2, amount('98'))).next.credits).toHaveLength(2);
+    expect(build(c, ctx(state), wallet, pledge(2, amount('100'))).next.credits).toHaveLength(2);
+  });
+  it('pledgeRange gives exactly the amounts that a pledge may take', () => {
+    // Every bound it states is accepted, and one lovelace beyond each is refused.
+    const accepts = (state: State, address: string, n: bigint) => {
+      try {
+        transition(
+          s,
+          state,
+          { kind: 'pledge', credit: { address, amount: n } },
+          preprodMs(slot),
+          0n,
+        );
+        return true;
+      } catch {
+        return false;
+      }
+    };
+    let checked = 0;
+    for (const used of [0, 1, 3, 6, 7, 8])
+      for (const need of [
+        2000000n,
+        2000001n,
+        3000000n,
+        3999999n,
+        4000000n,
+        4000001n,
+        99000000n,
+        250000001n,
+      ]) {
+        if (used === 0 ? need !== target : need > target - 125000000n) continue;
+        const credits = Array.from({ length: used }, (_, i) => ({
+          address: addr(i + 1),
+          amount: 2000000n,
+        }));
+        if (used) credits[0].amount = target - need - 2000000n * BigInt(used - 1);
+        const state: State = { stage: 'Funding', credits, excess: 0n, integrity: '' };
+        for (const [newKey, address] of [
+          [true, addr(30)],
+          [false, addr(1)],
+        ] as const) {
+          const r = pledgeRange(s, state, newKey);
+          if (!r) {
+            expect(accepts(state, address, need)).toBe(false);
+            continue;
+          }
+          expect(accepts(state, address, r.exact)).toBe(true);
+          expect(accepts(state, address, r.exact + 1n)).toBe(false);
+          if (r.to === null) {
+            for (const n of [r.exact - 1n, r.from, 2000000n])
+              if (n !== r.exact) expect(accepts(state, address, n)).toBe(false);
+          } else {
+            for (const n of [r.from, r.to]) expect(accepts(state, address, n)).toBe(true);
+            for (const n of [r.from - 1n, r.to + 1n])
+              expect(accepts(state, address, n)).toBe(false);
+          }
+          checked++;
+        }
+      }
+    expect(checked).toBe(72);
+    // L-11: with 3 tADA missing and seven slots open only 3 tADA is accepted.
+    const late = transition(s, initial(), pledge(1, amount('997')), preprodMs(slot), 0n);
+    expect(pledgeRange(s, late, true)).toEqual({ exact: 3000000n, from: 2000000n, to: null });
   });
 });
 describe('T03/T04 cutoff and contention', () => {

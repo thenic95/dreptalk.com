@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { encodeBech32 } from '@/lib/crypto/bech32.js';
 import { hexToBytes } from '@/lib/crypto/hex.js';
-import { ada, preprodMs, type Campaign } from '@/lib/cosponsor/campaign.js';
+import { ada, preprodMs, type Campaign, type PledgeRange } from '@/lib/cosponsor/campaign.js';
 import { bundle, json, type Receipt } from '@/lib/cosponsor/chain.js';
 import { metadataSchema, type Review } from '@/lib/cosponsor/client.js';
 import { lockOnce, type WalletName } from '@/lib/cosponsor/wallet.js';
@@ -11,6 +11,10 @@ export const tADA = (n: bigint | string) => `${ada(BigInt(n))} tADA`;
 export const time = (ms: number) =>
   `${new Date(ms).toISOString().slice(0, 19).replace('T', ' ')} UTC`;
 export const address = (raw: string) => encodeBech32('addr_test', hexToBytes(raw));
+export const range = (r: NonNullable<PledgeRange>) =>
+  r.to === null
+    ? `exactly ${tADA(r.exact)}`
+    : `${tADA(r.from)} to ${tADA(r.to)}, or exactly ${tADA(r.exact)}`;
 export function useAction() {
   const lock = useRef(lockOnce());
   const [busy, setBusy] = useState(false);
