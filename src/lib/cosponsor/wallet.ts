@@ -219,9 +219,10 @@ export async function signAndRelay(
   onPending: (p: Pending) => void,
 ) {
   const { api, wallet } = session;
-  // Every opening gets a new campaign ID, so it is also locked by the wallet
-  // output it spends. Only one opening from that output can ever confirm.
-  const seed = tx.setup ? wallet.funds.ref : '';
+  // Every opening gets a new campaign ID, and a wallet may offer another
+  // output for a retry while the first opening is still valid. Lock every
+  // opening from this browser until the chain passes the last one's TTL.
+  const seed = tx.setup ? 'opening' : '';
   const checkPreview = () => {
     assertFresh(slot);
     check(preprodMs(tx.ttl) > Date.now(), 'Transaction expired. Refresh the campaign.');
@@ -230,9 +231,11 @@ export async function signAndRelay(
       !getPending(store, id),
       'A previous transaction is still pending. Check its status before retrying.',
     );
+    // Compare with the reviewed chain slot. A device clock that passes
+    // assertFresh() can still be up to 180 s fast.
     const opening = seed && getPending(store, seed);
     check(
-      !opening || preprodMs(opening.ttl) <= Date.now(),
+      !opening || opening.ttl <= slot,
       'An earlier opening is still pending. Wait a few minutes before retrying.',
     );
     check(
