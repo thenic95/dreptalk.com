@@ -1,6 +1,6 @@
 {
   "scope": "Local rehearsal only. Public Preprod acceptance and mainnet approval outstanding.",
-  "commit": "68183054a16ef61de9d278ad5cb66bfafc65bbb4",
+  "commit": "6603f1cefb0a9475d52bab7c2de9b63c7a1f244f",
   "modifiedSources": false,
   "node": "v26.15.1",
   "templateHash": "4e799a24ef5df94634f2b891638febd109e9f00421b169770a603671",
@@ -38,32 +38,32 @@
       "chromium": "156.0.8078.4",
       "templateHash": "4e799a24ef5df94634f2b891638febd109e9f00421b169770a603671",
       "campaign": "8e80022a55138c4a72102c7fd3e603e093e942f495f8eadfe42a4eb3",
-      "opening": "0bea6473e197ac628c193825e96fd7b2aa5f8dc4fbdad1b5cf022d353f36071e",
+      "opening": "05a3eda9f7eb4166d528bb055311389155a4f10ca55e8831d2db98f05c89db5c",
       "transactions": [
         {
           "walletDouble": "eternl",
           "width": 1180,
-          "hash": "49aa0770e8ea81138ae28368bb7822e6c88003d7101642066778e4f71d50d39e",
+          "hash": "aefbc443eff33f34418f4e9f274c322e3631a78129b950ce6ac6c3da30561c35",
           "operation": "pledge",
           "amount": "130000001"
         },
         {
           "walletDouble": "lace",
           "width": 390,
-          "hash": "9c9b99ee6a55812fabdf126883a6810c8cbf2839406c0915f43339b7d7374820",
+          "hash": "1208aba462f693cb7891cf652c09dd2603f7035d8f33d1e4d5f6dc93c08c97a1",
           "operation": "pledge",
           "amount": "869999999"
         },
         {
           "walletDouble": "eternl",
           "width": 910,
-          "hash": "040541c19cb36520f21c2ab35dff3126a7f24b1c0b2c62b6cf4407930f7c4e00",
+          "hash": "07e4772bda28a0cf3aecad30906421bef4b85898a226ee2bfac82b984691b21f",
           "operation": "submit"
         },
         {
           "walletDouble": "lace",
           "width": 390,
-          "hash": "ce99bcc9e0f0e13bacc43fbe4f74d9670c1d06023dc2a37b8b24f858f03beccb",
+          "hash": "4f3109247a878786836a64d5e44b3fe4b2221e2c28482a20fa549820d4f3f9ab",
           "operation": "collect-return",
           "fixtureCampaign": "6783f7e5f7f2d07fd8d59d16ff3fc472391ca952eda90a7e9339c587",
           "stage": "Returned"
@@ -71,7 +71,7 @@
         {
           "walletDouble": "eternl",
           "width": 1180,
-          "hash": "7623e4b169630058531e3ebbe0f36ee6d906df78cf9e84b707f26ec9ffab8198",
+          "hash": "2f34568c735c2f4dcfa4b63f8cd5dd95ddb8c7ba35234a2887ded6b90417594e",
           "operation": "claim",
           "fixtureCampaign": "6783f7e5f7f2d07fd8d59d16ff3fc472391ca952eda90a7e9339c587",
           "stage": "Returned"
@@ -79,7 +79,7 @@
         {
           "walletDouble": "lace",
           "width": 390,
-          "hash": "40f8809bd435f8551680dd9732451d83bb4cb324a7233bd2e3f9824c6a0e87f1",
+          "hash": "ad004a09e172026bd64df6e42db99137cf631322a9bba098fa8569e09738327c",
           "operation": "claim",
           "fixtureCampaign": "6783f7e5f7f2d07fd8d59d16ff3fc472391ca952eda90a7e9339c587",
           "stage": "Closed"
@@ -87,7 +87,7 @@
         {
           "walletDouble": "lace",
           "width": 390,
-          "hash": "4a3785f449994459471c0f1b893936f4acd1912473ac1e0e60a4ccb3a60608d3",
+          "hash": "84aa9a814a0b138073733e44b115ae73336ccde5042062e18f9b2fbd8fad8258",
           "operation": "refund",
           "fixtureCampaign": "6ef7e139ca925706d58051d668d5c1891082b16473a5146c59a588c7",
           "stage": "Refunding"
@@ -95,7 +95,7 @@
         {
           "walletDouble": "eternl",
           "width": 1180,
-          "hash": "93dc677cdfda7d043e354c2d51f7c7e364326adb9d0136eb55199d4b238804b9",
+          "hash": "e5d23f39f7d9ee327cdcffa50963b80608609a8937742e44620f6c29d162d4a5",
           "operation": "refund",
           "fixtureCampaign": "6ef7e139ca925706d58051d668d5c1891082b16473a5146c59a588c7",
           "stage": "Closed"
@@ -174,7 +174,7 @@
     "src/lib/cosponsor/builder.ts": "c749d6aef1ce158112de2899938e4fb2c5746718f25f6c4fe27a8b2bb2809c13",
     "src/lib/cosponsor/campaign.test.ts": "6f1404d46e4185d17af8f93c5d74c0b574f116d0d0e4c25e5685e0c528e66caf",
     "src/lib/cosponsor/campaign.ts": "68b2b22235d2c8e94f8ecdec17edaae7a2605bab6dcda7e7a797f15895ca7c69",
-    "src/lib/cosponsor/chain.test.ts": "f3685f038a5fe9dea2e5e711e1fe517e6581df06dcee66d760f4bd595dc31d29",
+    "src/lib/cosponsor/chain.test.ts": "c52142a6a269ff8ee713c7dd36f1814e438f25f092b0a12c749e60ea633f545e",
     "src/lib/cosponsor/chain.ts": "30d6c8eeb6cc446b2d9a5fb7d7b4995fc9504a700ec6eccdf232b10ece4e29f4",
     "src/lib/cosponsor/client.ts": "7947b8a54e56d15398dc1e18f9102fd059cfe076a3e47201793241f9987b1a70",
     "src/lib/cosponsor/contract/attacks.test.ts": "4776de1668de1b806a81a4c67ed7c37e4032ed2d7bc4cf06643c276c2db7175b",
@@ -187,7 +187,7 @@
     "src/lib/cosponsor/script.json": "8159943b40b178e4fd246d3c2c0bd6982fd1490586c9a18a5fa123ff7042ca6b",
     "src/lib/cosponsor/store.ts": "22a48f4486ed67325bf0471d58d7f7d5bcea641720c569fbe0d879f913c478d6",
     "src/lib/cosponsor/store.workers.test.ts": "82ea2d957275800317086aad74c25156dfca80160098780bd5ba7800674a55d5",
-    "src/lib/cosponsor/wallet.test.ts": "6f38e08ace37a3d95a29533bd572f6f40443206ba3eb5f1ccac66ba68992d5b5",
+    "src/lib/cosponsor/wallet.test.ts": "becdd4fd1dc1422b2138b260cc863571f679223a5b9b33ad8e14529fa8cb19f6",
     "src/lib/cosponsor/wallet.ts": "565c50c926859ab73a0b140a2235d9624c364fa60a60c1cbc4760f84798e43ac",
     "src/lib/db/requestDb.ts": "ccdad8cc0a9ae8ced0b18f8037e8be55ebcbedf80ef43fe04b4ca6ff94d21bde",
     "src/lib/sync/phases/governance.ts": "51c4a835157aaf8354409d2de883040aef20312f67908dd12f7816f67fa14108",
@@ -202,13 +202,13 @@
   },
   "evidence": {
     "cosponsor/artifacts/SHA256SUMS": "bf632fab96035bf0786189327317c81b0cba9a2394a32519f69d7d87c5a286c4",
-    "cosponsor/artifacts/browser.json": "1a6df5fc9cad337396a80d8e5f3e3ed5515d63abef1ba8d9622bf0081d195074",
+    "cosponsor/artifacts/browser.json": "95cee208b2c38d7dc29f8b0a3337c832eaed6212ceeedca825b764b1599bb3f9",
     "cosponsor/artifacts/cosponsor-recovery.zip": "77ef7f5eb81a80110435d9403287de71310fb798203d9654ce7bbab7c0fc2d0d",
     "cosponsor/artifacts/manifest.json": "7c8627963650a2a10a7bbbecee669ecfbd9a6dcf64a88e85df39cca2ca2b8493",
     "cosponsor/artifacts/mutation.json": "07fc899ea4f1ccc3e15c1d9a27d6e59ab65c55a401f82185e7d0d7ec02695b59",
     "cosponsor/artifacts/properties.json": "8cd1f8cf9400d74c9edbd5febef6dbb2cc5e6aea3cdc500ad1fa4f3a8c365559",
     "cosponsor/artifacts/recover.mjs": "d0b629d27772ea8256aac0a9e49aefa403cf5f46a4e0816bf36142bc3ee64f0c",
-    "cosponsor/artifacts/tests.xml": "111dad9418f487f920c855851944a0f21772b3fe82649bf49c9c383d03cd2451",
+    "cosponsor/artifacts/tests.xml": "6e119674a4a13576bb51c21697011ceda9fe87e6c8ce503b96d26e4851a9a891",
     "cosponsor/evidence/bounds.json": "1fb64009ea36f889d3580f8517c05064838c8dd1f191639ac6063d6b985445b8",
     "cosponsor/evidence/dependencies.json": "358808e81ac8bfa1ad06600ec3eeb14332c44bf35e4427aea9b1a48ddef16b0d",
     "cosponsor/evidence/local.json": "781f6c58610aa7c1e7515061388319dc3e1b7f760ff2a6859be45f85f38408e2",
