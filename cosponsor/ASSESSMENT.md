@@ -110,7 +110,7 @@ Use `node recover.mjs` from the verified artifact directory. Supply the actual l
 ```sh
 node recover.mjs create --metadata action.json --url "$IPFS_URL" --draft "$DRAFT_SLUG" \
   --cutoff "$LAST_EXCLUSIVE_SLOT" --wallet opener.json --out open.tx
-node recover.mjs pledge --bundle open.tx.campaign.json --amount 25.000001 \
+node recover.mjs pledge --bundle open.tx.campaign.json --amount 130.000001 \
   --socket "$PREPROD_SOCKET" --wallet contributor.json --out pledge.tx
 node recover.mjs export --bundle open.tx.campaign.json --receipt pledge.tx.pending.json \
   --socket "$PREPROD_SOCKET" --out receipt.json

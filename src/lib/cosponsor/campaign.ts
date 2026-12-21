@@ -232,6 +232,14 @@ export type Action =
   | { kind: 'create' | 'submit' | 'collect-return' }
   | { kind: 'pledge'; credit: Credit }
   | { kind: 'claim' | 'refund'; keys: string[] };
+// The smallest first pledge for a new key. Mirrors pool.pledge in pool.ak.
+export function firstPledge(s: Snapshot, state: State) {
+  const free = BigInt(CAP - state.credits.length);
+  if (free <= 0n) return 0n;
+  const share = (BigInt(s.target) - total(state) + free - 1n) / free;
+  return share > BigInt(s.minimum) ? share : BigInt(s.minimum);
+}
+
 export function transition(
   s: Snapshot,
   state: State,
@@ -261,6 +269,10 @@ export function transition(
         credits.length <= CAP &&
           (need === c.amount || (credits.length < CAP && need - c.amount >= BigInt(s.minimum))),
         'The final slot must complete funding. Leave at least the minimum pledge or contribute the exact remainder.',
+      );
+      check(
+        current || c.amount >= firstPledge(s, state),
+        `A first pledge must be at least ${ada(firstPledge(s, state))} tADA, an even share of the open slots.`,
       );
       return { ...state, credits };
     }

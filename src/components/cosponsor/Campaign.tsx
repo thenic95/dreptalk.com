@@ -1,5 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { CAP, amount, check, total, preprodMs, type Action } from '@/lib/cosponsor/campaign.js';
+import {
+  CAP,
+  amount,
+  check,
+  firstPledge,
+  total,
+  preprodMs,
+  type Action,
+} from '@/lib/cosponsor/campaign.js';
 import { context, phase } from '@/lib/cosponsor/chain.js';
 import {
   getPending,
@@ -262,8 +270,11 @@ export default function Campaign({ id, paused }: { id: string; paused: boolean }
             ) : (
               <>
                 <p>
-                  {state.credits.length} of {CAP} payout keys used. Minimum {tADA(s.minimum)}. The
-                  last key must fund the exact remainder. Top-ups use the same address.
+                  {state.credits.length} of {CAP} payout keys used.{' '}
+                  {state.credits.length < CAP &&
+                    `A first pledge is at least ${tADA(firstPledge(s, state))}. `}
+                  Top-ups use the same address and start at {tADA(s.minimum)}. The last key must
+                  fund the exact remainder.
                 </p>
                 <div className="cs-row">
                   <label>

@@ -46,16 +46,16 @@ describe('T01–T05 confirmed chain projection', () => {
   it('finds the unique live output from reversed events, reconciles top-ups and removes rolled-back events', async () => {
     const l = ledger();
     l.next({ kind: 'create' });
-    l.next(pledge(1, 100000000n));
+    l.next(pledge(1, 125000000n));
     l.next(pledge(1, 25000000n));
-    l.next(pledge(2, target - 125000000n));
+    l.next(pledge(2, target - 150000000n));
     const funded = await readChain(c, l.api);
-    expect(verifyView(c, funded).credits[0].amount).toBe(125000000n);
+    expect(verifyView(c, funded).credits[0].amount).toBe(150000000n);
     expect(funded.history.map(x => x.credited[0]?.amount)).toEqual([
       undefined,
-      '100000000',
+      '125000000',
       '25000000',
-      '875000000',
+      '850000000',
     ]);
     expect(phase(s, verifyView(c, funded), slot)).toBe('Funded');
     const tx = l.next({ kind: 'submit' });
@@ -79,7 +79,7 @@ describe('T01–T05 confirmed chain projection', () => {
     expect(phase(s, verifyView(c, available), readySlot)).toBe('Claimable');
     l.next({ kind: 'claim', keys: [keyOf(addr(2))] });
     const paid = await readChain(c, l.api);
-    expect(paid.history.at(-1)?.paid).toEqual([{ address: addr(2), amount: '875000000' }]);
+    expect(paid.history.at(-1)?.paid).toEqual([{ address: addr(2), amount: '850000000' }]);
     expect(verifyView(c, paid).credits).toHaveLength(1);
     l.next({ kind: 'claim', keys: [keyOf(addr(1))] });
     const last = await readChain(c, l.api);
@@ -139,7 +139,7 @@ describe('T01–T05 confirmed chain projection', () => {
     const l = ledger();
     await expect(readChain(c, l.api)).rejects.toThrow();
     const create = l.next({ kind: 'create' });
-    const other = l.next(pledge(1, 100000000n));
+    const other = l.next(pledge(1, 125000000n));
     const events = [create, other].map(t => event(c, t.txId, t.unsigned));
     for (const broken of [[events[1]], [...events, events[1]], [events[0]]])
       expect(() => reconcile(c, broken, events[1].ref)).toThrow();
@@ -154,7 +154,7 @@ describe('T01–T05 confirmed chain projection', () => {
         receipt: {
           address: addr(1),
           campaignId: '11'.repeat(28),
-          amount: '100000000',
+          amount: '125000000',
           txId: other.txId,
         },
       }),
@@ -177,7 +177,7 @@ describe('T01–T05 confirmed chain projection', () => {
   it('refuses substituted snapshots and incomplete receipt accounting in the browser', async () => {
     const l = ledger();
     l.next({ kind: 'create' });
-    l.next(pledge(1, 100000000n));
+    l.next(pledge(1, 125000000n));
     const view = await readChain(c, l.api);
     const reply = (diff: object) =>
       vi.stubGlobal('fetch', async () =>

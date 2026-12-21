@@ -20,8 +20,8 @@ afterEach(() => vi.restoreAllMocks());
 function round(submit: boolean) {
   const l = ledger();
   l.next({ kind: 'create' });
-  l.next(pledge(1, 27000000n));
-  l.next(pledge(2, target - 27000000n));
+  l.next(pledge(1, 270000000n));
+  l.next(pledge(2, target - 270000000n));
   const submitted = submit ? l.next({ kind: 'submit' }) : null;
   l.h.slot = submit ? readySlot : cutoffSlot;
   vi.spyOn(Date, 'now').mockReturnValue(preprodMs(l.h.slot));

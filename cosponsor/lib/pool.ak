@@ -99,6 +99,10 @@ pub fn pledge(
   let count = list.length(credits)
   expect count <= 8
   expect remaining == 0 || count < 8 && remaining >= config.minimum
+  // A new key takes one of eight slots for good. It must cover an even share
+  // of what is missing, so small pledges cannot use up the slots.
+  expect
+    count == list.length(before.credits) || c.amount * ( 8 - count ) >= remaining
   State { ..before, credits: credits }
 }
 

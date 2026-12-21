@@ -42,8 +42,8 @@ const rpcParams = {
 function exercise(outcome) {
   const chain = ledger();
   chain.next({ kind: 'create' });
-  const credit = chain.next(pledge(1, 100000000n));
-  chain.next(pledge(2, target - 100000000n));
+  const credit = chain.next(pledge(1, 125000000n));
+  chain.next(pledge(2, target - 125000000n));
   chain.h.slot = cutoffSlot;
   if (outcome === 'claim') {
     chain.h.slot = cutoffSlot - 1;
@@ -53,7 +53,7 @@ function exercise(outcome) {
     chain.next({ kind: 'collect-return' });
     chain.h.rewards = 0n;
   }
-  const receipt = { campaignId: c.id, address: addr(1), txId: credit.txId, amount: '100000000' };
+  const receipt = { campaignId: c.id, address: addr(1), txId: credit.txId, amount: '125000000' };
   const exported = bundle(c, receipt);
   const expected = build(c, chain.context(), feeWallet, {
     kind: outcome,

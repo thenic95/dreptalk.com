@@ -157,7 +157,7 @@ describe('CoSponsor API', () => {
     mockSource(l);
     await register(env.DB, c, metadata, Date.now());
     l.next({ kind: 'create' });
-    const confirmed = l.next(pledge(1, 100000000n));
+    const confirmed = l.next(pledge(1, 125000000n));
     vi.mocked(response.runtimeEnv).mockReturnValue(options(true));
     const res = await call(`${c.id}?tx=${confirmed.txId}`);
     expect(res.status).toBe(200);

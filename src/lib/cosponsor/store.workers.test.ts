@@ -40,7 +40,7 @@ describe('campaign registry and D1 chain projection', () => {
     await register(db, c, metadata, now);
     const l = ledger();
     const create = l.next({ kind: 'create' });
-    l.next(pledge(1, 20000000n));
+    l.next(pledge(1, 200000000n));
     await refresh(db, c, l.api, now + 5);
     const hashes = async () =>
       (

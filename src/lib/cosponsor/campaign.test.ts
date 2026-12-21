@@ -25,6 +25,7 @@ import {
   ada,
   datum,
   encode,
+  firstPledge,
   epochStart,
   preprodMs,
   readDatum,
@@ -71,8 +72,8 @@ function evaluate(raw: string, context: Context) {
     1000,
   ).map(x => Redeemer.fromCBORBytes(x).exUnits);
 }
-const first = transition(s, initial(), pledge(1, 100000000n), preprodMs(slot), 0n);
-const full = transition(s, first, pledge(2, BigInt(s.target) - 100000000n), preprodMs(slot), 0n);
+const first = transition(s, initial(), pledge(1, 125000000n), preprodMs(slot), 0n);
+const full = transition(s, first, pledge(2, BigInt(s.target) - 125000000n), preprodMs(slot), 0n);
 describe('CoSponsor V3 script against actual Conway transaction CBOR', () => {
   it('accepts equivalent Plutus CBOR containers but rejects an invalid stage or setup cost', () => {
     const definite = encode(CBOR.fromCBORBytes(datum(full)));
@@ -86,7 +87,7 @@ describe('CoSponsor V3 script against actual Conway transaction CBOR', () => {
   it('creates, pledges, submits, withdraws, claims and refunds', () => {
     const cases: [Context, Action][] = [
       [ctx(), { kind: 'create' }],
-      [ctx(initial()), pledge(1, 100000000n)],
+      [ctx(initial()), pledge(1, 125000000n)],
       [ctx(full), { kind: 'submit' }],
       [
         {
@@ -191,7 +192,7 @@ describe('T02 lovelace and credit accounting', () => {
     expect(opened.setup).toBe(8000000n);
     expect(opened.next.credits).toHaveLength(0);
     const tx = build(c, ctx(first), wallet, pledge(1, 2000001n));
-    expect(tx.next.credits).toEqual([{ address: addr(1), amount: 102000001n }]);
+    expect(tx.next.credits).toEqual([{ address: addr(1), amount: 127000001n }]);
     expect(tx.changeAmount + tx.fee + tx.contribution).toBe(wallet.funds.amount);
     expect(tx.collateral).toBe((tx.fee * 150n + 99n) / 100n);
     for (const n of [0n, -1n, 1999999n, target + 1n, target - 1n])
@@ -199,10 +200,11 @@ describe('T02 lovelace and credit accounting', () => {
   });
   it('reserves the final slot for an exact contribution and rejects changed payout stake', () => {
     let state = initial();
+    const share = target / 8n;
     for (let i = 1; i <= 7; i++)
-      state = transition(s, state, pledge(i, 10000000n), preprodMs(slot), 0n);
+      state = transition(s, state, pledge(i, share), preprodMs(slot), 0n);
     expect(() => build(c, ctx(state), wallet, pledge(8, 10000000n))).toThrow(/final slot/);
-    const last = build(c, ctx(state), wallet, pledge(8, target - 70000000n));
+    const last = build(c, ctx(state), wallet, pledge(8, share));
     expect(last.next.credits).toHaveLength(8);
     expect(() =>
       build(c, ctx(state), wallet, {
@@ -210,6 +212,28 @@ describe('T02 lovelace and credit accounting', () => {
         credit: { address: `60${keyOf(addr(1))}`, amount: 2000000n },
       }),
     ).toThrow(/original/);
+  });
+  it('asks a new key for an even share of the open slots', () => {
+    const share = target / 8n;
+    expect(firstPledge(s, initial())).toBe(share);
+    expect(() => build(c, ctx(initial()), wallet, pledge(1, share - 1n))).toThrow(/even share/);
+    // 875 tADA left over seven slots, then 475 over six, rounded up.
+    expect(firstPledge(s, first)).toBe(125000000n);
+    const second = transition(s, first, pledge(2, 400000000n), preprodMs(slot), 0n);
+    expect(firstPledge(s, second)).toBe(79166667n);
+    for (const [i, n] of [
+      [3, 79166667n],
+      [1, 2000000n],
+    ] as const) {
+      const tx = build(c, ctx(second), wallet, pledge(i, n));
+      expect(evaluate(tx.unsigned, ctx(second))).toHaveLength(1);
+    }
+    // The script refuses a smaller share even when a builder skips the check.
+    const small = { ...second, credits: [...second.credits, { address: addr(3), amount: 79166666n }] };
+    const raw = edit(build(c, ctx(second), wallet, pledge(3, 79166667n)).unsigned, b => {
+      (b.get(1n) as CBOR.CBOR[])[0] = stateOutput(c, small);
+    }).replace('1a04b7fccb', '1a04b7fcca');
+    expect(() => evaluate(raw, ctx(second))).toThrow();
   });
 });
 describe('T03/T04 cutoff and contention', () => {
@@ -306,8 +330,8 @@ describe('T05/T06 claims, returns and conservation', () => {
       expect(() => build(c, state, wallet, { kind: 'claim', keys })).toThrow();
     const tx = build(c, state, wallet, { kind: 'claim', keys: [key] });
     for (const output of [
-      [bytes(addr(8)), 100000000n],
-      [bytes(addr(1)), 99999999n],
+      [bytes(addr(8)), 125000000n],
+      [bytes(addr(1)), 124999999n],
     ]) {
       const altered = edit(tx.unsigned, b => {
         (b.get(1n) as CBOR.CBOR[])[1] = output;
@@ -319,7 +343,7 @@ describe('T05/T06 claims, returns and conservation', () => {
     expect(() => evaluate(wrong.unsigned, state)).toThrow();
   });
   it('makes a higher minimum output an external cost and preserves principal', () => {
-    const partial = transition(s, initial(), pledge(1, 2000000n), preprodMs(slot), 0n);
+    const partial = { ...initial(), credits: [{ address: addr(1), amount: 2000000n }] };
     const high = {
       ...ctx(partial),
       slot: cutoffSlot,

@@ -60,11 +60,11 @@ describe('Preprod campaign UI', () => {
     const mount = () => render(<Campaign id={c.id} paused={false} />);
     const first = mount();
     fireEvent.change(await screen.findByLabelText('Pledge in test ADA'), {
-      target: { value: '13.000001' },
+      target: { value: '130.000001' },
     });
     click('Review pledge');
     await screen.findByText('Principal locked');
-    expect(screen.getByText('13.000001 tADA')).toBeTruthy();
+    expect(screen.getByText('130.000001 tADA')).toBeTruthy();
     expect(
       (screen.getByRole('button', { name: 'Sign with wallet' }) as HTMLButtonElement).disabled,
     ).toBe(true);
@@ -83,7 +83,7 @@ describe('Preprod campaign UI', () => {
     const exported = JSON.parse(decodeURIComponent(link.getAttribute('href')!.split(',')[1]));
     expect(restore(exported).receipt).toMatchObject({
       txId: submitted?.txId,
-      amount: '13000001',
+      amount: '130000001',
       campaignId: c.id,
     });
     expect(api.submitTx).toHaveBeenCalledTimes(1);
@@ -100,7 +100,7 @@ describe('Preprod campaign UI', () => {
     );
     render(<Campaign id={c.id} paused={false} />);
     fireEvent.change(await screen.findByLabelText('Pledge in test ADA'), {
-      target: { value: '13' },
+      target: { value: '130' },
     });
     click('Review pledge');
     await screen.findByText('Sign with wallet');

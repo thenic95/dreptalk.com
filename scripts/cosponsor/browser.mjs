@@ -92,8 +92,8 @@ function olderRound(submitted) {
     previous = tx;
   };
   step({ kind: 'create' });
-  step({ kind: 'pledge', credit: { address: addr(1), amount: amount('13.000001') } });
-  step({ kind: 'pledge', credit: { address: addr(2), amount: amount('986.999999') } });
+  step({ kind: 'pledge', credit: { address: addr(1), amount: amount('130.000001') } });
+  step({ kind: 'pledge', credit: { address: addr(2), amount: amount('869.999999') } });
   if (submitted) step({ kind: 'submit' });
   return { pool, transactions };
 }
@@ -278,8 +278,8 @@ try {
   // opening ledger the contributors' public inputs and feed it the signed
   // pledges. It will later check the return credential on submission.
   const actors = [
-    ['eternl', 1180, '13.000001'],
-    ['lace', 390, '986.999999'],
+    ['eternl', 1180, '130.000001'],
+    ['lace', 390, '869.999999'],
   ];
   function account(name, width) {
     return {

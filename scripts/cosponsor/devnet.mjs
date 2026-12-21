@@ -648,7 +648,7 @@ try {
       );
     return pool;
   }
-  const round = await fund([30n, 45n, 90n, 11n, 24n, 200n, 350n, 250n]);
+  const round = await fund([350n, 250n, 200n, 90n, 45n, 30n, 24n, 11n]);
   const proposed = await send(round, { kind: 'submit' });
   const gov = query('gov-state');
   write('gov.json', gov);
@@ -668,7 +668,7 @@ try {
     /unrelated or invalid/,
   );
   await assert.rejects(independent.inspect(timeout.c, round.receipts[0]), /unrelated or invalid/);
-  const short = await fund([5n, 50n]);
+  const short = await fund([130n, 125n]);
   await waitForSlot(timeout.c.s.cutoffSlot);
   for (const i of [0, 1])
     await send(timeout, { kind: 'refund', keys: [keyOf(wallets[i].change)] }, i);
@@ -716,7 +716,7 @@ try {
     const events = historyView(reconcile(pool.c, pool.events, pool.current.ref));
     const sum = field =>
       events.flatMap(e => e[field]).reduce((acc, r) => acc + Number(r.amount), 0);
-    assert.equal(sum('credited'), pool === short ? 55000000 : pp.govActionDeposit);
+    assert.equal(sum('credited'), pool === short ? 255000000 : pp.govActionDeposit);
     assert.equal(sum('paid'), sum('credited'));
     pool.evidence.settlement = {
       credited: sum('credited'),

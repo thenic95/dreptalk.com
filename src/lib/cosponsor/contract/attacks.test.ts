@@ -4,7 +4,7 @@
 import { Data, UPLC } from '@evolution-sdk/evolution';
 import { expect, it } from 'vitest';
 import { blake2b224 } from '../../crypto/blake.js';
-import { campaign, datum, utf8 } from '../campaign.js';
+import { campaign, datum, firstPledge, utf8 } from '../campaign.js';
 import { freeze } from '../chain.js';
 import artifact from '../script.json';
 import {
@@ -445,6 +445,15 @@ it('contract attacks', () => {
         ...part,
         credits: [credit(1, own + amt), part.credits[1]],
       }),
+    ],
+    [
+      'new key one lovelace below the even share',
+      x => {
+        const n = firstPledge(s, part) - 1n;
+        outs(x.body)[0] = state({ ...part, credits: [...part.credits, credit(3, n)] });
+        setData(x.redeemers, 0n, asData(constr(0, creditData(credit(3, n)))));
+        x.body.set(14n, set([bytes(keyOf(addr(3)))]));
+      },
     ],
     [
       'new key with short stake key',
@@ -1165,5 +1174,5 @@ it('contract attacks', () => {
     .map(r => `${r.action} | ${r.attack}`)
     .filter(x => x !== decoder);
   expect(passed).toEqual([]);
-  expect(rows).toHaveLength(280);
+  expect(rows).toHaveLength(281);
 }, 120_000);

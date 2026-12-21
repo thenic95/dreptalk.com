@@ -49,7 +49,7 @@ export function checkLedger(e, templateHash, maxTxBytes) {
     const select = kind => txs.filter(t => t.kind === kind);
     const principal = txs.reduce((n, t) => n + t.principal, 0);
     const payments = txs.flatMap(t => t.paid);
-    assert.equal(principal, index === 2 ? 55000000 : e.deposit);
+    assert.equal(principal, index === 2 ? 255000000 : e.deposit);
     assert.deepEqual(
       txs
         .filter(t => t.principal)

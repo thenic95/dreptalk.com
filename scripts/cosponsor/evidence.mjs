@@ -102,7 +102,7 @@ if (existsSync(kit)) {
 }
 const properties = load('cosponsor/artifacts/properties.json');
 assert.equal(properties.summary.failed, 0);
-assert(properties.summary.passed >= 21);
+assert(properties.summary.passed >= 25);
 assert(
   properties.modules.every(m => m.tests.every(t => t.status === 'pass' && t.iterations === 500)),
 );
