@@ -6,6 +6,7 @@ import {
   campaign,
   check,
   digest,
+  plausible,
   utf8,
   preprodMs,
   epochStart,
@@ -17,14 +18,7 @@ import {
 import { hexToBytes as bytes } from '../crypto/hex.js';
 import { paramsSchema, build, type Preview, type Context } from './builder.js';
 import { ERRORS } from './errors.js';
-import {
-  assertFresh,
-  event as readEvent,
-  freeze,
-  json,
-  newNonce,
-  type View,
-} from './chain.js';
+import { assertFresh, event as readEvent, freeze, json, newNonce, type View } from './chain.js';
 import {
   connect,
   signAndRelay,
@@ -176,16 +170,6 @@ export async function readPublication(id: string, pending: Pending | null) {
   };
 }
 export type Publication = Awaited<ReturnType<typeof readPublication>>;
-// Plutus cannot read protocol parameters, so the collection date is frozen
-// from the lifetime the chain data source reports at opening. Refuse a value
-// outside 1 to 15 epochs before anyone locks principal behind it. Repayment
-// and the standalone recovery tool never call this.
-function plausible(s: Campaign['s']) {
-  check(
-    s.lifetime >= 1 && s.lifetime <= 15,
-    'Unexpected Preprod governance parameters. Do not open or fund this campaign.',
-  );
-}
 export type Review = {
   c: Campaign;
   metadata: string;

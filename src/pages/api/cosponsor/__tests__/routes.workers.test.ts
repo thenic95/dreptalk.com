@@ -229,6 +229,10 @@ describe('CoSponsor API', () => {
     expect((await call('evaluate', request(3).data)).status).toBe(409);
     l.h.slot += 91;
     vi.spyOn(Date, 'now').mockReturnValue(preprodMs(l.h.slot));
-    expect((await call('evaluate', data)).status).toBe(409);
+    const late = await call('evaluate', data);
+    expect([late.status, await late.json()]).toEqual([
+      409,
+      { error: 'This preview is too old. Review the transaction again.' },
+    ]);
   });
 });

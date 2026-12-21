@@ -152,6 +152,16 @@ export function instantiate(s: Snapshot) {
   };
 }
 export type Campaign = ReturnType<typeof campaign>;
+// Plutus cannot read protocol parameters, so the collection date is frozen
+// from the lifetime the chain data source reports at opening. Refuse a value
+// outside 1 to 15 epochs before anyone locks principal behind it. Repayment
+// and the standalone recovery tool never call this.
+export function plausible(s: Snapshot) {
+  check(
+    s.lifetime >= 1 && s.lifetime <= 15,
+    'Unexpected Preprod governance parameters. Do not open or fund this campaign.',
+  );
+}
 export type Credit = { address: string; amount: bigint };
 export const keyOf = (addr: string) => addr.slice(2, 58);
 export const stages = ['Funding', 'Submitted', 'Returned', 'Refunding', 'Closed'] as const;

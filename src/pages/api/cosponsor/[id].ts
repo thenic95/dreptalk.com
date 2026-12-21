@@ -1,7 +1,16 @@
 import type { APIRoute } from 'astro';
 import { z } from 'zod';
 import { currentNetwork, runtimeEnv, jsonResponse } from '@/lib/api/response';
-import { ADDRESS, HASH, KEY, campaign, check, keyOf, type Action } from '@/lib/cosponsor/campaign';
+import {
+  ADDRESS,
+  HASH,
+  KEY,
+  campaign,
+  check,
+  keyOf,
+  plausible,
+  type Action,
+} from '@/lib/cosponsor/campaign';
 import {
   context,
   head,
@@ -48,8 +57,7 @@ const handle: APIRoute = async ({ request, locals, params, url }) => {
   const env = runtimeEnv(locals),
     db = env.DB;
   const id = params.id ?? '';
-  if (!pilot(net.network, env) || !db || !env.RATE_LIMITER)
-    return refuse('unavailable', 404);
+  if (!pilot(net.network, env) || !db || !env.RATE_LIMITER) return refuse('unavailable', 404);
   const api = koios(net.koiosBaseUrl, env.KOIOS_API_KEY);
   // Advisory only. Direct builders may still evaluate and submit a valid
   // transaction, including any repayment, without an operator decision.
@@ -65,8 +73,7 @@ const handle: APIRoute = async ({ request, locals, params, url }) => {
   if (request.method === 'GET') {
     if (id === 'head') {
       const hash = url.searchParams.get('hash') ?? '';
-      if (!locals.user || !HASH.test(hash))
-        return refuse('signIn', 403);
+      if (!locals.user || !HASH.test(hash)) return refuse('signIn', 403);
       const meta = await db
         .prepare(
           "SELECT cid,body FROM gov_action_metadata WHERE hash=? AND kind='cip108' AND deleting_at IS NULL",
@@ -87,8 +94,7 @@ const handle: APIRoute = async ({ request, locals, params, url }) => {
     }
     if (!KEY.test(id)) return refuse('campaign', 404);
     const record = await loadCampaign(db, id).catch(() => undefined);
-    if (record === undefined)
-      return refuse('snapshot', 409);
+    if (record === undefined) return refuse('snapshot', 409);
     if (!record) return refuse('campaign', 404);
     const { c, metadata, projection } = record;
     const tx = url.searchParams.get('tx');
@@ -138,6 +144,8 @@ const handle: APIRoute = async ({ request, locals, params, url }) => {
     const x = requestSchema.parse(body);
     const c = campaign(x.snapshot);
     const { kind, wallet } = x;
+    // The page checks this too. A modified page must not get past it.
+    if (kind === 'create' || kind === 'pledge' || kind === 'submit') plausible(c.s);
     let metadata: string | undefined;
     if (kind === 'create') {
       const user = locals.user;
@@ -169,7 +177,8 @@ const handle: APIRoute = async ({ request, locals, params, url }) => {
       kind === 'create'
         ? { ...(await head(api)), registered: false, rewards: 0n }
         : context(c, await readChain(c, api));
-    check(ctx.slot >= x.slot && ctx.slot - x.slot <= 90, 'Stale preview.');
+    if (ctx.slot - x.slot > 90) return refuse('stale', 409);
+    check(ctx.slot >= x.slot, 'Stale preview.');
     await verifyCoins(api, [wallet.funds, wallet.collateral]);
     const address = x.address ?? wallet.funds.address;
     if (kind === 'pledge') check(address === wallet.funds.address, 'Unexpected payout address.');

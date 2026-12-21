@@ -17,6 +17,7 @@ export const ERRORS = {
   forbidden: 'Forbidden',
   size: 'Request too large',
   openings: `This draft already has ${PENDING_OPENINGS} unconfirmed openings. Wait until one is confirmed, or try again tomorrow.`,
+  stale: 'This preview is too old. Review the transaction again.',
   chain: 'Preprod chain data unavailable. Try again shortly.',
   refused:
     'Cannot verify this transaction against current Preprod state. Refresh and review again.',

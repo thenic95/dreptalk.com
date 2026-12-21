@@ -26,9 +26,11 @@ const other = JSON.stringify({
 const otherUrl = 'ipfs://bafkreiotherdraftdocument000000000000000000000000000000';
 let l: ReturnType<typeof ledger>;
 let nonce = 0;
+let lifetime: number;
 
 beforeEach(async () => {
   l = ledger();
+  lifetime = s.lifetime;
   vi.spyOn(Date, 'now').mockReturnValue(preprodMs(l.h.slot));
   vi.spyOn(response, 'currentNetwork').mockReturnValue(resolveNetwork('preprod'));
   vi.spyOn(response, 'runtimeEnv').mockReturnValue({
@@ -58,7 +60,12 @@ beforeEach(async () => {
           datum_hash: null,
         })),
       );
-    return Response.json(await l.api(path, args));
+    const rows = (await l.api(path, args)) as object[];
+    return Response.json(
+      path.startsWith('epoch_params')
+        ? rows.map(x => ({ ...x, gov_action_lifetime: lifetime }))
+        : rows,
+    );
   });
   for (const [hash, cid, body] of [
     [s.anchorHash, url.slice(7), metadata],
@@ -93,7 +100,7 @@ afterEach(() => {
 // One unsigned opening with a fresh nonce, as Open.tsx sends it.
 function opening(draft = s.draft, n = ++nonce) {
   const [doc, link] = draft === s.draft ? [metadata, url] : [other, otherUrl];
-  const params = l.context().params;
+  const params = { ...l.context().params, gov_action_lifetime: lifetime };
   const x = freeze(
     params,
     s.seed,
@@ -164,6 +171,23 @@ describe('unconfirmed openings per draft', () => {
     expect((await evaluate(opening().data))[0]).toBe(429);
     l.h.slot += 86401;
     vi.mocked(Date.now).mockReturnValue(preprodMs(l.h.slot));
+    expect((await evaluate(opening().data))[0]).toBe(200);
+  });
+
+  it('refuses an opening with an implausible governance lifetime', {
+    timeout: 60_000,
+  }, async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    // The page refuses this too. Here the chain data source agrees with it.
+    lifetime = 16;
+    expect((await evaluate(opening().data))[0]).toBe(409);
+    expect(warn.mock.calls).toEqual([
+      [
+        '[cosponsor] evaluate refused: Unexpected Preprod governance parameters. Do not open or fund this campaign.',
+      ],
+    ]);
+    expect(await rows(s.draft)).toBe(0);
+    lifetime = 15;
     expect((await evaluate(opening().data))[0]).toBe(200);
   });
 
