@@ -100,7 +100,7 @@ The first command checks Preview's genesis, tip and parameters and requests only
 
 ### DRepTalk rehearsal
 
-Use an isolated Preprod environment following [development setup](../docs/development.md). Apply [0143_cosponsor.sql](../migrations/0143_cosponsor.sql) together with the existing migrations to that database. Keep wallet connections, databases, IPFS and chain credentials separate from production. The application and governance sync worker both need the following explicitly set for discovery.
+Use an isolated Preprod environment following [development setup](../docs/development.md). Apply [0143_cosponsor.sql](../migrations/0143_cosponsor.sql) and [0144_cosponsor_documents.sql](../migrations/0144_cosponsor_documents.sql) together with the existing migrations to that database. Keep wallet connections, databases, IPFS and chain credentials separate from production. Use a Koios token that production does not use: one campaign read makes at least six requests on it, and more as the history grows. The application and governance sync worker both need the following explicitly set for discovery.
 
 ```dotenv
 CARDANO_NETWORK=preprod
@@ -110,6 +110,8 @@ COSPONSOR_PILOT=rehearsal
 The author flow uses the existing signed-in session, rate limiter, D1, CIP-108 metadata endpoints and IPFS pinning configuration. Configure the normal Preprod Koios service, with a token if required for its limits. Use `COSPONSOR_PAUSE_FUNDING=true` on the app to hide new openings and pledges in the frontend. The evaluation API reports this flag to the browser and continues to evaluate valid transactions. That flag has no on-chain effect. Anyone can still submit a fully funded campaign, collect or repay directly. Keep the campaign page accessible for recovery.
 
 Open `/ga/new/`, choose Info Action, link an owned open draft, select CoSponsor, choose a UTC cutoff and review the published bytes. Review the separate permanent costs. Confirm only from a dedicated Preprod wallet. The opening mints the unique token, registers its reward account and installs the inline state in one transaction. Each transaction carries the validator. There is no shared reference-script service to keep online.
+
+**Before you deploy a new contract template,** plan for the campaigns that use the old one. The website reads only campaigns of its own template, so their pages stop working, and their contributors need the standalone tool. Keep the old recovery kit published, link to it from the drafts of those campaigns, and tell contributors before the change. Better still, wait until every campaign of the old template is closed. The funds stay repayable in either case.
 
 The discussion links to confirmed campaigns after sync. `/cosponsor/<script-hash>/` displays the full proposal and recovery links. `GET /api/cosponsor/<script-hash>?tx=<tx-hash>` returns an observed event or null, a snapshot and the latest projection. Null is not confirmation of rejection. The wallet signs in the browser after the app rebuilds and evaluates the body. The hosted endpoint accepts structured intents only. Pending IDs survive reloads. A stale source, inconsistent lineage or rollback suppresses retries until reconciled. The worker periodically rebuilds projections from the token's transaction history. D1 is a discovery cache. Recovery can run without it.
 
