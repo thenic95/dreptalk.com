@@ -115,7 +115,7 @@ Each patch already holds the recommended default, so the batch can land before e
 | H-04: Koios cost per read | Cache the chain read per campaign for a few seconds, or give anonymous reads a lower limit. Keep the rehearsal Koios token separate from production |
 | H-05: `cosponsor_events` | Drop the table and its writes unless a reader is planned. That removes two of the three statements in each refresh |
 | H-06: pin grace | Refresh `last_served_at` in `head` and `create`, and keep a campaign's document at least until its cutoff plus the return window |
-| H-08: CI | Record the tool digests in `cosponsor/evidence/dependencies.json`, which CI already compares. Add version comments to the action SHAs and a `paths:` filter. Accept the Playwright download for a read-only job |
+| H-08: CI | Record the tool digests in `cosponsor/evidence/dependencies.json`, which CI already compares. Add version comments to the action SHAs in `cosponsor.yml` (`# v7.0.1`, `# v7.1.0`, `# v7.0.2`, checked against the tags on 21 December 2026) and a `paths:` filter. Accept the Playwright download for a read-only job |
 | `cosponsor/aiken.toml` says MIT, the repository is Apache-2.0 | Noted only. Confirm that this is intended |
 
 ### Apply

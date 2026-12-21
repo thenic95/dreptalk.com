@@ -8,7 +8,7 @@ Audited commit `d1a4609`, script template `b8dbecbb45f9ce57af136d63972edd89ba26c
 
 **Fixes:** on 21 December 2026 all six patches were committed on `feat/cosponsor-local-ledger`, one commit per card, in the order of [FIX-ORDER.md](FIX-ORDER.md). Each commit has the same patch ID as the tested stack. The evidence for the new template `4e799a24ef5df94634f2b891638febd109e9f00421b169770a603671` is in `6818305`. The code guard tool then found two tests that the fixes had made too loose. `6603f1c` tightens them, and `fcfed1c` holds the verification record for that commit. They were pushed on 21 December 2026, together with this folder.
 
-**Workstreams E to H:** 18 new cards at `06f7126`, CS-007 to CS-024: 2 Medium (CS-007, CS-012), 14 Low and 2 test gaps. None is Critical or High, and none changes the script hash. Every card has a patch, and the 18 patches pass together (see the last section). Before a Preprod trial: apply batch 2 of [FIX-ORDER.md](FIX-ORDER.md), especially the two Medium cards, publish the new recovery kit, and decide whether to store each document once (CS-012, item 3), which the card recommends before the pilot. The audit found nothing else that should delay a Preprod trial. Not tested: real wallets, real Preprod timing, refusals by the ledger itself, `npm audit`, the tool checksums against upstream releases and the GitHub Action SHAs. The last three need the network.
+**Workstreams E to H:** 18 new cards at `06f7126`, CS-007 to CS-024: 2 Medium (CS-007, CS-012), 14 Low and 2 test gaps. None is Critical or High, and none changes the script hash. Every card has a patch, and the 18 patches pass together (see the last section). Before a Preprod trial: apply batch 2 of [FIX-ORDER.md](FIX-ORDER.md), especially the two Medium cards, publish the new recovery kit, and decide whether to store each document once (CS-012, item 3), which the card recommends before the pilot. The audit found nothing else that should delay a Preprod trial. Not tested: real wallets, real Preprod timing and refusals by the ledger itself. The three checks that need the network were run afterwards and found nothing that should delay a trial (see the last section).
 
 ## Findings
 
@@ -122,7 +122,7 @@ Each workstream also settled leads of its own, at `06f7126`.
 | H-05 | `cosponsor_events` is rewritten on every refresh but never read | Owner decision |
 | H-06 | The pin's seven-day grace restarts only when the browser fetches the document, not on `head` or `create` | Owner decision. Low, no principal at stake. A provider that omits a late submission for more than 2 days also lets the pin go |
 | H-07 | The kit packager credits only top-level packages | Refuted. All 9 bundled packages are top-level today (`scripts/cosponsor/package.mjs:31-35`) |
-| H-08 | CI supply chain: Playwright download, tool checksums, transitive `esbuild`, no `paths` filter | Owner decision. Low: the job is read-only and has no secrets. Notes in section 4 |
+| H-08 | CI supply chain: Playwright download, tool checksums, transitive `esbuild`, no `paths` filter | Owner decision. Low: the job is read-only and has no secrets. All pins match upstream (last section). What to change is in the H-08 row of [FIX-ORDER.md](FIX-ORDER.md) |
 
 ## Independent check
 
@@ -152,7 +152,7 @@ It also confirmed CS-007 through the Worker route, the compiled script and the c
 | Focused tests | 74 passed |
 | Full repository tests | 7,402 passed, 5 skipped |
 | Local ledger, `--relaxed` | Passed. 2,055 test ADA repaid |
-| `npm audit` | **Not run.** It needs the public registry |
+| `npm audit` | Not run then. Run on 21 December 2026, see the last section |
 | `test:cosponsor:devnet -- --evidence` | **Not run.** It overwrites tracked evidence |
 
 ## All fixes together
@@ -188,3 +188,25 @@ CS-007 to CS-024 were applied in number order to a copy of `06f7126`, one commit
 | `test:cosponsor:devnet -- --evidence` | **Not run.** It overwrites tracked evidence. It belongs to batch 2 in [FIX-ORDER.md](FIX-ORDER.md) |
 
 The code guard tool's first run stopped at its control step. The test "does the same when opening a campaign" (CS-021) waited for the preview longer than the 1-second default of `findByText`, while the audit session was generating documents on the same machine. The same wait exists at `06f7126` (`src/components/cosponsor/Campaign.dom.test.tsx:182`). Two copies running the same tests at once then passed 181 of 181 each, and the tool was run again on an otherwise idle machine. A longer timeout on these waits would make the tool less sensitive to load.
+
+## Checks that need the network
+
+Run on 21 December 2026 at `e007abf`, with the owner's approval. `package-lock.json`, `scripts/cosponsor/install-tools.sh` and the workflows are the same as at `06f7126`.
+
+| Check | Result |
+| --- | --- |
+| `npm audit --omit=dev --audit-level=high` | Passed: no High or Critical advisory. 8 Moderate in production dependencies, listed below. None reaches CoSponsor code or the recovery kit |
+| `npm audit`, all dependencies | 17 Moderate, no High or Critical. The 9 not listed below come from `@effect/platform` under `@evolution-sdk/devnet` (GHSA-chp3-j5qr-2vfr, cookie attribute injection in `makeCookie()`), which only the local devnet tests load |
+| Recovery kit | None of its 9 bundled packages has an advisory: `@evolution-sdk/evolution` 0.7.1, `@noble/hashes`, `@scure/base`, `bech32`, `blakejs`, `effect` 3.22.2, `fast-check`, `pure-rand`, `zod` |
+| Tool checksums | All 8 pins in `install-tools.sh` match upstream. For cardano-node 11.2.4, Kupo v2.12 and Ogmios v7.0.0, each pin equals the SHA-256 digest GitHub records for that release file. Aiken v1.1.17's files predate those digests; both pins equal the `.sha256` files published with the release. cardano-node's pins also equal its published `cardano-node-11.2.4-sha256sums.txt`. Kupo and Ogmios publish no checksum file |
+| GitHub Action SHAs | All 4 match their version tags: `actions/checkout` `3d3c42e5…` is v7.0.1, `actions/setup-node` `949feb24…` is v7.1.0, `actions/cache` `55cc8345…` is v6.1.0, `actions/upload-artifact` `cf430e03…` is v7.0.2. Each commit is in the history of the action's default branch, so none comes from a fork. `cosponsor.yml` has no version comments (H-08) |
+
+The Moderate advisories in production dependencies:
+
+| Package | Advisory | Reached? |
+| --- | --- | --- |
+| `css-what`, `css-select` and `svgo`, through `astro` 7.4.14 and `@astrojs/cloudflare` | GHSA-4x64-245j-54h4, GHSA-2xp8-p559-r942, GHSA-9j36-46c5-8qff | No. Astro loads `svgo` only when `svgOptimizer` is set, and `astro.config.mjs` does not set it. The fix npm offers is a downgrade of `astro` to 5.15.9 |
+| `semver` 7.8.5 under `sharp` 0.35.5 | GHSA-rfgr-cjwv-66j6, slow parsing of a crafted range | No. `sharp` parses only its own `engines.node` range. `npm audit fix` updates it |
+| `satori` 0.15.2, through `workers-og` 0.0.27 | GHSA-wx4j-mvgx-mqwp, text not escaped in the SVG it generates; fixed in 0.33.5 | Yes, outside CoSponsor. The social preview cards (`src/lib/og/templates.ts`) show governance action titles and DRep names, which anyone can set on chain. The SVG is converted to PNG and only the PNG is served, so no markup reaches a browser. The worst case found is a crafted title that changes what its own preview picture shows. `workers-og` 0.0.27 pins `satori` ^0.15.2, so the fix needs a newer `workers-og` or an npm `overrides` entry, then a check that the cards still render |
+
+None of this changes a CoSponsor card or the fix order. The `satori` item is for the app's owner and is not a CoSponsor finding.

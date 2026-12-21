@@ -13,7 +13,7 @@ What was tested at `d1a4609` (workstreams A to D) and at `06f7126` (E to H), and
 | E. Signing and chain data | Done at `06f7126`. 42 proof tests: 37 checks, each with a control, the L-06 measurement and the 4 tests to add. 4 confirmed: CS-007 (Medium), CS-008, CS-009 and CS-010 (Low). 3 owner decisions: E-04, E-06, E-07. 7 refuted, including L-06. Ledger-level refusals and real wallets were not run |
 | F. What the user sees | Done. Every preview row matched the signed bytes, and the summary matched the ledger. 4 Low findings and 1 test gap (CS-020 to CS-024), 9 leads refuted, 4 owner decisions. Chromium at 390, 910 and 1180 |
 | G. Recovery without DRepTalk | Done. The published kit was built, verified and used from clean folders, following RECOVERY.md step by step. On a relaxed local ledger, two nonce campaigns closed: 1 collection, then 1,760 tADA repaid in 10 payments. 4 followed RECOVERY.md (2 with a receipt, 2 campaign-only with a separate fee payer), and 6 used the CS-005 payout forms. Kupo and Ogmios failures were tested through proxies. Needed the test-only local mode: network magic 42 with no freshness check, the local clock, a local export parser, a 60-slot validity window, `cardano-cli` signing, and phase display. Each replaced part also ran on the byte-identical published kit with Preprod fixtures. Not tested: an external wallet signing the transaction, and real Preprod timing |
-| H. Server, sync and supply chain | Done at `06f7126`. All 30 assigned files read, in full or as the diff against `main`. Nine proof test files with 38 tests and two scripts, each refusal with a control. Three findings (CS-011 to CS-013), five owner decisions, two leads refuted. `npm audit` and the tool checksum comparison were not run, because they need the network |
+| H. Server, sync and supply chain | Done at `06f7126`. All 30 assigned files read, in full or as the diff against `main`. Nine proof test files with 38 tests and two scripts, each refusal with a control. Three findings (CS-011 to CS-013), five owner decisions, two leads refuted. `npm audit`, the tool checksum comparison and the action SHAs were run afterwards, at `e007abf`, with the owner's approval. Results in the last section of the register |
 
 **Limits of this method.** Offline runs skip ledger rules such as balance and signatures, so the questions that depend on them were put to the local ledger: account registration, full slots, a stray proposal and unusual encodings. The other attack cases were run offline only. The random model would not notice if the surplus rule in `campaign.ak:112` were missing. The fixed attack cases do. Passing tests do not prove that no other attack exists, and an independent Cardano review is still required.
 
@@ -281,7 +281,7 @@ With all 18 patches applied, the code guard tool removed each of the 126 checks 
 | File | Status |
 | --- | --- |
 | `.dev.vars.example` | Reviewed, H. The pilot variables are commented out, so the default is off |
-| `.github/workflows/cosponsor.yml` | Reviewed, H. Read-only, no secrets, `pull_request`, actions pinned to the `ci.yml` SHAs. Notes in H-08 |
+| `.github/workflows/cosponsor.yml` | Reviewed, H. Read-only, no secrets, `pull_request`, actions pinned to the `ci.yml` SHAs, which match their version tags on 21 December 2026. Notes in H-08 |
 | `AGENTS.md` | Reviewed, H. Claims hold, checked against the gate tests |
 | `README.md` | Reviewed, H. Claims hold |
 | `cosponsor/.gitignore` | Reviewed, H. Covers build output, artifacts and keys. No issue |
@@ -318,7 +318,7 @@ With all 18 patches applied, the code guard tool removed each of the 126 checks 
 | `scripts/cosponsor/devnet.mjs` | Run, A. Reviewed in full, G. CS-019 |
 | `scripts/cosponsor/evidence.mjs` | Run, A. Not reviewed line by line |
 | `scripts/cosponsor/independent.mjs` | Run, A. Reviewed in full, every check exercised, G. CS-017, CS-018 |
-| `scripts/cosponsor/install-tools.sh` | Reviewed, H. HTTPS only, sha256 checked before extraction. Digests recorded nowhere else (H-08) |
+| `scripts/cosponsor/install-tools.sh` | Reviewed, H. HTTPS only, sha256 checked before extraction. Digests recorded nowhere else (H-08). All 8 match upstream on 21 December 2026 |
 | `scripts/cosponsor/local-budget.mjs` | Run, A. Not reviewed line by line |
 | `scripts/cosponsor/measure.mjs` | Run, A. Not reviewed line by line |
 | `scripts/cosponsor/mutation.mjs` | Run, A. Not reviewed line by line |
