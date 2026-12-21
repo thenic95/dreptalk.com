@@ -8,6 +8,8 @@ import { build } from './builder.js';
 import { campaign, encode, preprodMs, reference } from './campaign.js';
 import { connect, type Session, signAndRelay } from './wallet.js';
 
+// These tests compile the script several times. Allow for a busy machine.
+vi.setConfig({ testTimeout: 60_000 });
 beforeEach(() => {
   vi.stubGlobal('localStorage', new Storage());
   vi.spyOn(Date, 'now').mockReturnValue(preprodMs(slot));

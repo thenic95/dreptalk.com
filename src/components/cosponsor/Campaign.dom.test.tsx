@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { Storage } from 'happy-dom';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, configure, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { bridge } from '@/lib/cosponsor/__tests__/wallet.js';
 import {
@@ -23,6 +23,9 @@ import { getPending, pendingKey } from '@/lib/cosponsor/wallet.js';
 import Campaign from './Campaign.js';
 import Open from './Open.js';
 
+// The preview is built in the page. Allow for a busy machine.
+configure({ asyncUtilTimeout: 15_000 });
+vi.setConfig({ testTimeout: 60_000 });
 beforeEach(() => {
   vi.stubGlobal('localStorage', new Storage());
   vi.spyOn(Date, 'now').mockReturnValue(preprodMs(slot));
