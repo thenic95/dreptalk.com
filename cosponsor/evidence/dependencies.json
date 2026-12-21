@@ -3,7 +3,7 @@
     "name": "Aiken",
     "version": "v1.1.17+c3a7fba"
   },
-  "script": "b8dbecbb45f9ce57af136d63972edd89ba26ca4bb3712839fd9374ad",
+  "script": "4e799a24ef5df94634f2b891638febd109e9f00421b169770a603671",
   "plutusVersion": "v3",
   "aikenPackages": [
     {
@@ -25,9 +25,9 @@
     "cosponsor/aiken.toml": "d9f0b5d589ab74823ea04f4c8f3de90e6270f475c4f7ca4fe127f35385dc2da8",
     "cosponsor/evidence/preprod.json": "71eebd5f95fe8fc2b9e06f1197e259c50a417367c8b7732c45ffbed50dd272e1",
     "cosponsor/evidence/tip.json": "da604c21dc626d6fd263cd2a806e3ca0deb3f2e159799c0c5c810de9d58bde87",
-    "cosponsor/plutus.json": "ef6c5e162bc478a4c5afe3e4e394303af1cc7c1c8a5c82ffacf4c25538bd5e81",
+    "cosponsor/plutus.json": "ef2f81d4dc9537c96eacd65fb954508331b2aa135ace7411a3ee2ba609c1bbf2",
     "package-lock.json": "7cf732319c425603790b89382f8adecdbfd1d514c492a780df6859175713acf8",
-    "src/lib/cosponsor/script.json": "9cbd66910f66f0d629960f41bbbba74bde5505308f68ea727bdd32187d0aa399"
+    "src/lib/cosponsor/script.json": "8159943b40b178e4fd246d3c2c0bd6982fd1490586c9a18a5fa123ff7042ca6b"
   },
   "libraries": {
     "@evolution-sdk/evolution": {

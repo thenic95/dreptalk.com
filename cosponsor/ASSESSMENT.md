@@ -41,17 +41,17 @@ The [ledger design](https://cips.cardano.org/cip/CIP-1694) and the observed regi
 
 ## Local evidence and limits
 
-The [snapshot tip](evidence/tip.json) and [parameters](evidence/preprod.json) were read from Preprod Koios at epoch 332, slot 142079177. The recorded deposit is 1,000,000,000 lovelace. These files are static test inputs. Opening and submitting use live parameters. The V3 template hash is `b8dbecbb45f9ce57af136d63972edd89ba26ca4bb3712839fd9374ad`. Applied hashes vary by campaign.
+The [snapshot tip](evidence/tip.json) and [parameters](evidence/preprod.json) were read from Preprod Koios at epoch 332, slot 142079177. The recorded deposit is 1,000,000,000 lovelace. These files are static test inputs. Opening and submitting use live parameters. The V3 template hash is `4e799a24ef5df94634f2b891638febd109e9f00421b169770a603671`. Applied hashes vary by campaign.
 
 | Native isolated ledger campaign | Credited | Paid | Settlement |
 | --- | ---: | ---: | --- |
 | Submitted, expired and returned | 1,000 tADA | 1,000 tADA | Eight keys, two individual claims and batches of two and four |
 | Fully funded, deadline passed | 1,000 tADA | 1,000 tADA | Two individual refunds |
-| Underfunded, deadline passed | 55 tADA | 55 tADA | Two individual refunds |
+| Underfunded, deadline passed | 255 tADA | 255 tADA | Two individual refunds |
 
 [Local evidence](evidence/local.json) records the snapshots, IDs, confirmed procedure, script credential, fees, budgets, payout checks, stale competitors and settlement. It uses a native disposable ledger with an accelerated expiration. Its test-only CLI child uses magic 42 and a different clock. The distributable file only accepts Preprod. The individual recovery transactions use separate Node processes and node/indexer reads. The test checks the actual ledger's payout UTxOs. Six tADA of state reserve and two tADA of registration per opening remain locked separately. Wallet setup splits are outside the campaign totals. The injected finalized and expired balance cases in TypeScript are simulations. The native Info Action exercised expiry. None of these are public Preprod transaction IDs.
 
-[Preprod evaluation](evidence/preprod-evaluation.json) used the public Koios evaluator with six unsigned examples at slot 142085264. Creation, the eighth pledge, submission, both collection purposes, an eight-key claim and one refund returned execution costs within budget. The inputs and rewards were fabricated. No signing or broadcast took place. [Offline replay](README.md#optional-preprod-evaluation) detects changes to the exact bodies or costs.
+[Preprod evaluation](evidence/preprod-evaluation.json) used the public Koios evaluator with six unsigned examples at slot 142166981. Creation, the eighth pledge, submission, both collection purposes, an eight-key claim and one refund returned execution costs within budget. The inputs and rewards were fabricated. No signing or broadcast took place. [Offline replay](README.md#optional-preprod-evaluation) detects changes to the exact bodies or costs.
 
 [Recorded phase-two measurements](evidence/bounds.json) use a 128-byte anchor URL, base addresses, high output indices, separate fee and collateral keys, current cost models from the snapshot and explicit witness headroom. Fees include the declared execution budgets. These are measurements of the indicated cases, not guarantees under other parameters, extensions or future eras.
 
@@ -73,13 +73,13 @@ The minimum for the worst modeled state output was 3,663,500 lovelace. The 6,000
 
 ## Preview timing experiment
 
-On 20 December 2026 the public [Preview evaluator](evidence/preview-evaluation.json) returned budgets within the declared limits for opening, the eighth pledge, submission, both collection purposes, an eight-key claim and one refund. This was an unsigned experiment with synthetic inputs, separate from the Preprod pilot. Local phase-two execution reproduced all seven measurements. No campaign was registered and no ADA moved on Preview.
+On 21 December 2026 the public [Preview evaluator](evidence/preview-evaluation.json) returned budgets within the declared limits for opening, the eighth pledge, submission, both collection purposes, an eight-key claim and one refund. This was an unsigned experiment with synthetic inputs, separate from the Preprod pilot. Local phase-two execution reproduced all seven measurements. No campaign was registered and no ADA moved on Preview.
 
 The guard opens at the start of the submission epoch plus the action lifetime plus two epochs. The script also requires enough return-account balance. These estimates apply only to submissions in the sampled epochs. A claim requires a separate collection transaction and confirmation.
 
 | Sampled network | Epoch duration | Lifetime | First eligible epoch | Earliest collection in UTC | Time from submission |
 | --- | ---: | ---: | ---: | --- | --- |
-| [Preview, epoch 1517](evidence/preview.json) | 1 day | 30 epochs | 1549 | 21 Jan 2027, 00:00 | 31–32 days |
+| [Preview, epoch 1518](evidence/preview.json) | 1 day | 30 epochs | 1550 | 22 Jan 2027, 00:00 | 31–32 days |
 | [Preprod, epoch 332](evidence/preprod.json) | 5 days | 6 epochs | 340 | 26 Jan 2027, 00:00 | 35–40 days |
 
 [Cardano's Preview genesis](https://book.world.dev.cardano.org/environments/preview/shelley-genesis.json) fixes network magic 2 and a one-day epoch. [Info Actions cannot be ratified or enacted](https://cips.cardano.org/cip/CIP-1694). In [eight historical Preview examples](evidence/preview-history.json), an account credit of the same amount was spendable 32 epochs after proposal. Each observation matches a return address, amount and epoch in the public Koios data. These are unrelated governance actions and do not count toward acceptance. The [local development command](README.md#fast-local-development) exercises the lifecycle with ten-second epochs and waits for an actual local reward credit.
