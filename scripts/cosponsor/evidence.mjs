@@ -56,6 +56,12 @@ assert.equal(
   blake.blake2bHex(Buffer.from(`03${template.compiledCode}`, 'hex'), undefined, 28),
   template.hash,
 );
+// The native tool archives that install-tools.sh accepts, for both platforms.
+const installer = readFileSync('scripts/cosponsor/install-tools.sh', 'utf8');
+const tools = [...installer.matchAll(/install_binary (https:\S+) \\\n\s+([0-9a-f]{64}) /g)].map(
+  ([, url, sha256]) => ({ url, sha256 }),
+);
+assert.equal(tools.length, 8);
 const dependencies = {
   compiler: blueprint.preamble.compiler,
   script: template.hash,
@@ -77,6 +83,7 @@ const dependencies = {
     'cosponsor/evidence/preprod.json',
   ]),
   libraries: versions,
+  tools,
 };
 const expected = 'cosponsor/evidence/dependencies.json';
 if (process.argv.includes('--record-dependencies')) {

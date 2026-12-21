@@ -1,8 +1,61 @@
 name: CoSponsor Preprod assurance
+# Only for files the pilot uses. ci.yml runs the focused tests on every change.
 on:
   pull_request:
+    paths:
+      - '.github/workflows/cosponsor.yml'
+      - 'cosponsor/**'
+      - '!cosponsor/audit/**'
+      - 'scripts/cosponsor/**'
+      - 'scripts/preprod-config.mjs'
+      - 'src/**/cosponsor/**'
+      - 'src/lib/api/**'
+      - 'src/lib/crypto/**'
+      - 'src/lib/db/**'
+      - 'src/lib/governance/**'
+      - 'src/lib/http/**'
+      - 'src/lib/rate.ts'
+      - 'src/lib/sync/**'
+      - 'src/components/SubmitGovAction.tsx'
+      - 'src/pages/ga/**'
+      - 'src/pages/t/**'
+      - 'src/middleware.ts'
+      - 'src/worker.ts'
+      - 'migrations/**'
+      - 'workers/gov-sync/**'
+      - 'astro.config.mjs'
+      - 'wrangler.toml'
+      - 'tsconfig.json'
+      - 'package.json'
+      - 'package-lock.json'
   push:
     branches: [main]
+    paths:
+      - '.github/workflows/cosponsor.yml'
+      - 'cosponsor/**'
+      - '!cosponsor/audit/**'
+      - 'scripts/cosponsor/**'
+      - 'scripts/preprod-config.mjs'
+      - 'src/**/cosponsor/**'
+      - 'src/lib/api/**'
+      - 'src/lib/crypto/**'
+      - 'src/lib/db/**'
+      - 'src/lib/governance/**'
+      - 'src/lib/http/**'
+      - 'src/lib/rate.ts'
+      - 'src/lib/sync/**'
+      - 'src/components/SubmitGovAction.tsx'
+      - 'src/pages/ga/**'
+      - 'src/pages/t/**'
+      - 'src/middleware.ts'
+      - 'src/worker.ts'
+      - 'migrations/**'
+      - 'workers/gov-sync/**'
+      - 'astro.config.mjs'
+      - 'wrangler.toml'
+      - 'tsconfig.json'
+      - 'package.json'
+      - 'package-lock.json'
 permissions:
   contents: read
 jobs:
@@ -10,10 +63,10 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
           cache: npm
@@ -48,7 +101,7 @@ jobs:
           export CARDANO_NODE="$(command -v cardano-node)"
           npm run test:cosponsor:devnet -- --evidence
           node scripts/cosponsor/evidence.mjs --record-verification
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: cosponsor-rehearsal-${{ github.sha }}
           if-no-files-found: error
