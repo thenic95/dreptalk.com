@@ -219,6 +219,9 @@ export async function signAndRelay(
   onPending: (p: Pending) => void,
 ) {
   const { api, wallet } = session;
+  // Every opening gets a new campaign ID, so it is also locked by the wallet
+  // output it spends. Only one opening from that output can ever confirm.
+  const seed = tx.setup ? wallet.funds.ref : '';
   const checkPreview = () => {
     assertFresh(slot);
     check(preprodMs(tx.ttl) > Date.now(), 'Transaction expired. Refresh the campaign.');
@@ -226,6 +229,11 @@ export async function signAndRelay(
     check(
       !getPending(store, id),
       'A previous transaction is still pending. Check its status before retrying.',
+    );
+    const opening = seed && getPending(store, seed);
+    check(
+      !opening || preprodMs(opening.ttl) <= Date.now(),
+      'An earlier opening is still pending. Wait a few minutes before retrying.',
     );
     check(
       tx.body.get(15n) === 0n &&
@@ -248,6 +256,7 @@ export async function signAndRelay(
   const p = { txId: tx.txId, ttl: tx.ttl };
   // If the relay response is lost, preserve this exact ID across reloads.
   store.setItem(pendingKey(id), json(p));
+  if (seed) store.setItem(pendingKey(seed), json(p));
   onPending(p);
   try {
     check((await api.submitTx(signed)).toLowerCase() === tx.txId, 'Unexpected relay response.');

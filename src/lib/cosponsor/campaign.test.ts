@@ -7,6 +7,7 @@ import {
 } from '../../../node_modules/@evolution-sdk/aiken-uplc/dist/web/aiken_uplc.js';
 import {
   params as p,
+  metadata,
   slot,
   cutoffSlot,
   c,
@@ -17,7 +18,7 @@ import {
   readySlot,
   target,
 } from './__tests__/example.js';
-import { bundle, restore, event, phase } from './chain.js';
+import { bundle, restore, event, freeze, json, newNonce, phase } from './chain.js';
 import { hexToBytes as bytes, bytesToHex as hex } from '../crypto/hex.js';
 import {
   campaign,
@@ -153,6 +154,16 @@ describe('T01 immutable action and template', () => {
     const altered = edit(submitted.unsigned, mutate);
     expect(altered).not.toEqual(submitted.unsigned);
     expect(() => evaluate(altered, ctx(full))).toThrow();
+  });
+  it('gives each new campaign an ID that nobody can predict', () => {
+    const open = (nonce?: string) =>
+      freeze(p, s.seed, s.draft, s.anchorUrl, metadata, s.cutoffSlot, nonce);
+    const first = open(newNonce());
+    expect(first.id).not.toBe(open(newNonce()).id);
+    expect(campaign(JSON.parse(json(first.s))).id).toBe(first.id);
+    expect(restore(JSON.parse(json(bundle(first)))).c.id).toBe(first.id);
+    expect(open().id).toBe(c.id);
+    for (const nonce of ['', 'AB'.repeat(16), 'ab'.repeat(15)]) expect(() => open(nonce)).toThrow();
   });
   it('fails closed on version, network, magic, cutoff or script mismatch', () => {
     for (const override of [

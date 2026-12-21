@@ -320,8 +320,15 @@ try {
     url,
     published.body,
     epochStart(epoch + 1),
+    '07'.repeat(16),
   );
   const route = `${origin}/cosponsor/${c.id}/`;
+  // New campaigns carry a random nonce. Fix it so the expected ID is known.
+  await author.addInitScript(() => {
+    const random = crypto.getRandomValues.bind(crypto);
+    crypto.getRandomValues = a =>
+      a instanceof Uint8Array && a.length === 16 ? a.fill(7) : random(a);
+  });
   try {
     await author.route('**/api/gov-action/metadata', async r => {
       const submitted = r.request().postDataJSON();

@@ -35,6 +35,7 @@ export function freeze(
   url: string,
   metadata: string,
   cutoffSlot: number,
+  nonce?: string,
 ) {
   return campaign({
     version: '0.1.0',
@@ -53,8 +54,10 @@ export function freeze(
     target: params.gov_action_deposit,
     reserve: '6000000',
     minimum: '2000000',
+    ...(nonce === undefined ? {} : { nonce }),
   });
 }
+export const newNonce = () => hex(crypto.getRandomValues(new Uint8Array(16)));
 export function event(c: Campaign, hash: string, raw: string) {
   const tx = bytes(raw);
   const original = Transaction.extractBodyBytes(tx);

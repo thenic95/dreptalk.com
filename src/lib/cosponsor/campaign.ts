@@ -64,6 +64,12 @@ export const snapshotSchema = z.strictObject({
   target: lovelace,
   reserve: z.literal('6000000'),
   minimum: z.literal('2000000'),
+  // Random, so nobody can work out the script hash before the opening is sent.
+  // Campaigns from before this field keep their IDs.
+  nonce: z
+    .string()
+    .regex(/^[a-f0-9]{32}$/)
+    .optional(),
 });
 export type Snapshot = z.infer<typeof snapshotSchema>;
 export const preprodMs = (s: number) => 1655769600000 + (s - 86400) * 1000;

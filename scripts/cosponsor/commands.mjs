@@ -5,6 +5,7 @@ import { amount, check, keyOf, epochStart, total } from '../../src/lib/cosponsor
 import {
   bundle,
   freeze,
+  newNonce,
   restore,
   json,
   phase,
@@ -108,7 +109,7 @@ and export. Check cosponsor/README.md for the full rehearsal instructions.`);
     check(slot >= epochStart(params.epoch_no), 'Inconsistent parameters');
     const text = readFileSync(v.metadata, 'utf8');
     check(JSON.parse(text).body?.title, 'Invalid CIP-108 metadata');
-    c = freeze(params, wallet.funds.ref, v.draft, v.url, text, Number(v.cutoff));
+    c = freeze(params, wallet.funds.ref, v.draft, v.url, text, Number(v.cutoff), newNonce());
     ctx = { slot, params, registered: false, rewards: 0n };
     action = { kind: cmd };
   } else {

@@ -16,7 +16,14 @@ import {
 } from './campaign.js';
 import { hexToBytes as bytes } from '../crypto/hex.js';
 import { paramsSchema, build, type Preview, type Context } from './builder.js';
-import { assertFresh, event as readEvent, freeze, json, type View } from './chain.js';
+import {
+  assertFresh,
+  event as readEvent,
+  freeze,
+  json,
+  newNonce,
+  type View,
+} from './chain.js';
 import {
   connect,
   signAndRelay,
@@ -268,7 +275,15 @@ export async function openReview(
     cutoffSlot > result.slot && cutoffSlot <= epochStart(params.epoch_no + 1),
     'Cutoff must be within this Preprod epoch.',
   );
-  const c = freeze(params, wallet.funds.ref, draft, result.url, result.metadata, cutoffSlot);
+  const c = freeze(
+    params,
+    wallet.funds.ref,
+    draft,
+    result.url,
+    result.metadata,
+    cutoffSlot,
+    newNonce(),
+  );
   check(
     c.s.anchorHash === anchorHash && c.s.anchorUrl === anchorUrl,
     'The published metadata changed.',
