@@ -22,20 +22,27 @@ export function rawAddress(address) {
   check(prefix === 'addr_test' && ADDRESS.test(raw), 'Expected a testnet key address.');
   return raw;
 }
-async function request(url, body, devnet = false) {
+async function request(url, body, devnet = false, name = 'Ogmios') {
   const u = new URL(url);
   check(
     u.protocol === 'https:' ||
       (u.protocol === 'http:' && ['127.0.0.1', 'localhost', '[::1]'].includes(u.hostname)),
     'Use HTTPS or a local node.',
   );
-  const res = await fetch(u, {
-    method: body ? 'POST' : 'GET',
-    headers: { 'content-type': 'application/json' },
-    body: body && JSON.stringify(body),
-    redirect: 'error',
-    signal: AbortSignal.timeout(15000),
-  });
+  // RECOVERY.md's fallback depends on which source failed. Name it.
+  let res;
+  try {
+    res = await fetch(u, {
+      method: body ? 'POST' : 'GET',
+      headers: { 'content-type': 'application/json' },
+      body: body && JSON.stringify(body),
+      redirect: 'error',
+      signal: AbortSignal.timeout(15000),
+    });
+  } catch (e) {
+    const reason = e.cause?.code ?? e.cause?.message ?? e.message;
+    throw new Error(`Cannot reach ${name} at ${u.origin} (${reason}).`);
+  }
   // Ogmios can return phase-two failures as HTTP 400. Include bounded
   // diagnostics only for the disposable ledger's own loopback endpoint.
   if (!res.ok && devnet && u.hostname === '127.0.0.1') {
@@ -45,7 +52,7 @@ async function request(url, body, devnet = false) {
       throw new Error(`Local Ogmios ${body.method} (HTTP ${res.status}) ${details}`);
     }
   }
-  check(res.ok, `Cannot read chain source: ${res.status}`);
+  check(res.ok, `Cannot read ${name} at ${u.origin}: HTTP ${res.status}`);
   return res.json();
 }
 function price(s) {
@@ -183,7 +190,12 @@ export function sources({ kupo, ogmios, socket }, devnet = false) {
       );
       return { ...h, registered: true, rewards: await account(c), current: { state, ref } };
     }
-    const rows = await request(`${kupo}/matches/${c.id}.*?order=oldest_first&resolve_hashes`);
+    const rows = await request(
+      `${kupo}/matches/${c.id}.*?order=oldest_first&resolve_hashes`,
+      undefined,
+      false,
+      'Kupo',
+    );
     const history = rows.map(row => {
       check(
         row.address === c.address &&

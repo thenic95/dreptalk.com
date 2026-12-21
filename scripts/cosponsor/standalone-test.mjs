@@ -168,6 +168,13 @@ function exercise(outcome) {
   assert.equal(repeated.status, 1);
   assert.match(repeated.stderr, /EEXIST/);
   assert.equal(repeated.stdout, '');
+  // RECOVERY.md switches to the campaign-only export when Kupo fails. Name the failed source.
+  for (const [flag, url, message] of [
+    ['--kupo', 'http://127.0.0.1:2', /Cannot reach Kupo at http:\/\/127\.0\.0\.1:2 \(ECONNREFUSED/],
+    ['--kupo', 'http://127.0.0.1:3', /Cannot read Kupo at http:\/\/127\.0\.0\.1:3: HTTP 503/],
+    ['--ogmios', 'http://127.0.0.1:2', /Cannot reach Ogmios at http:\/\/127\.0\.0\.1:2/],
+  ])
+    assert.match(run(['inspect', '--bundle', 'receipt.json', flag, url], false), message);
   write('receipt.json', { ...exported, receipt: { ...receipt, amount: '20000000' } });
   assert.match(run(args, false), /unrelated or invalid/);
   write('receipt.json', { ...exported, templateHash: '00'.repeat(28) });
@@ -202,6 +209,9 @@ try {
     Date.now=()=>f.now;
     globalThis.fetch=async (url,options)=>{
       const location=new URL(url);
+      // Port 2 refuses connections, as undici reports them. Port 3 answers 503.
+      if(location.port==='2')throw new TypeError('fetch failed',{cause:Object.assign(Error('connect ECONNREFUSED 127.0.0.1:2'),{code:'ECONNREFUSED'})});
+      if(location.port==='3')return new Response('',{status:503});
       if(location.origin==='http://127.0.0.1:1442'&&location.pathname.startsWith('/matches/'))return Response.json(f.rows);
       if(location.origin!=='http://127.0.0.1:1337')throw Error('Unexpected service');
       const {method,params}=JSON.parse(options.body);
