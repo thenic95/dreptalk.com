@@ -334,6 +334,15 @@ export function buildAt(
 }
 export type Preview = ReturnType<typeof build>;
 
+// Prices come from the chain data provider. Today every action costs under
+// 1 tADA and needs no top-up. Well above that, assume a wrong price.
+export function checkCosts(tx: Preview) {
+  check(
+    tx.fee <= 3_000_000n && tx.collateral <= 5_000_000n && tx.topUp <= 3_000_000n,
+    'Unusually high network charges. Do not sign. Try again later or use the recovery tool.',
+  );
+}
+
 export function verifyEvaluation(
   tx: Preview,
   items: { tag: string; index: number; mem: number; steps: number }[],

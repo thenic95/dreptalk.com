@@ -3,7 +3,7 @@ import { bytesToHex as hex, hexToBytes as bytes } from '../crypto/hex.js';
 import { blake2b224 } from '../crypto/blake.js';
 import { verifyEd25519 } from '../crypto/ed25519.js';
 import { ADDRESS, HASH, check, digest, encode, keyOf, preprodMs } from './campaign.js';
-import { set, type Coin, type WalletInputs, type Preview } from './builder.js';
+import { checkCosts, set, type Coin, type WalletInputs, type Preview } from './builder.js';
 import { assertFresh, json } from './chain.js';
 
 export const wallets = ['eternl', 'lace'] as const;
@@ -222,6 +222,7 @@ export async function signAndRelay(
   const checkPreview = () => {
     assertFresh(slot);
     check(preprodMs(tx.ttl) > Date.now(), 'Transaction expired. Refresh the campaign.');
+    checkCosts(tx);
     check(
       !getPending(store, id),
       'A previous transaction is still pending. Check its status before retrying.',

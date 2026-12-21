@@ -4,8 +4,8 @@ import { Storage } from 'happy-dom';
 import { build } from './builder.js';
 import { pilot } from './gate.js';
 import { bridge } from './__tests__/wallet.js';
-import { c, addr, ledger, slot } from './__tests__/example.js';
-import { preprodMs, encode, reference } from './campaign.js';
+import { c, addr, cutoffSlot, ledger, pledge, slot } from './__tests__/example.js';
+import { encode, keyOf, preprodMs, reference, type Action } from './campaign.js';
 import { bytesToHex, hexToBytes } from '../crypto/hex.js';
 import {
   connect,
@@ -99,6 +99,30 @@ describe('T07 CIP-30 wallet doubles', () => {
       expect(api.submitTx).not.toHaveBeenCalled();
       expect(getPending(window.localStorage, c.id)).toBeNull();
     }
+  });
+  it('refuses unusually high charges before a signing prompt', async () => {
+    const { extensions, api } = bridge();
+    const session = await connect('lace', extensions);
+    const l = ledger();
+    const send = (prices: object, action: Action) => {
+      const context = l.context();
+      const params = { ...context.params, ...prices };
+      const tx = build(c, { ...context, params }, session.wallet, action);
+      const evaluate = async () => tx.txId;
+      return signAndRelay(session, c.id, tx, l.h.slot, evaluate, window.localStorage, vi.fn());
+    };
+    const create = { kind: 'create' } as const;
+    await expect(send({ min_fee_b: 4_000_000 }, create)).rejects.toThrow(/Unusually high/);
+    await expect(send({ collateral_percent: 1000 }, create)).rejects.toThrow(/Unusually high/);
+    l.next(create);
+    l.next(pledge(1, 1000000000n));
+    l.h.slot = cutoffSlot;
+    vi.spyOn(Date, 'now').mockReturnValue(preprodMs(cutoffSlot));
+    const refund = { kind: 'refund', keys: [keyOf(addr(1))] } as const;
+    await expect(send({ coins_per_utxo_size: '40000' }, { ...refund, keys: [...refund.keys] })).rejects.toThrow(/Unusually high/);
+    expect(api.signTx).not.toHaveBeenCalled();
+    await send({}, { ...refund, keys: [...refund.keys] });
+    expect(api.submitTx).toHaveBeenCalledOnce();
   });
   it('blocks stale previews and malformed or refused signatures', async () => {
     for (const mode of ['cancel', 'invalid', 'switch', 'stale', 'wrong-body']) {
