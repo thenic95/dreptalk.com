@@ -195,7 +195,6 @@ and export. Check cosponsor/README.md for the full rehearsal instructions.`);
     changeAddress: wallet.change,
     measured,
   };
-  console.log(json(preview));
   if (cmd === 'create') save(`${v.out}.campaign.json`, bundle(c));
   if (cmd === 'pledge')
     save(`${v.out}.pending.json`, {
@@ -209,4 +208,6 @@ and export. Check cosponsor/README.md for the full rehearsal instructions.`);
     description: `Unsigned CoSponsor ${c.s.network} transaction`,
     cborHex: tx.unsigned,
   });
+  // Print only after every file is written, so a saved preview matches the file on disk.
+  console.log(json(preview));
 }

@@ -106,12 +106,15 @@ function exercise(outcome) {
   write('receipt.json', exported);
   write('campaign.json', bundle(c));
   write('wallet.json', feeWallet);
+  const spawn = args =>
+    spawnSync(process.execPath, ['--import', './transport.mjs', 'recover.mjs', ...args], {
+      cwd: dir,
+      env: { HOME: dir },
+      encoding: 'utf8',
+      timeout: 15000,
+    });
   const run = (args, success = true) => {
-    const child = spawnSync(
-      process.execPath,
-      ['--import', './transport.mjs', 'recover.mjs', ...args],
-      { cwd: dir, env: { HOME: dir }, encoding: 'utf8', timeout: 15000 },
-    );
+    const child = spawn(args);
     assert.equal(child.status, success ? 0 : 1, child.stderr.slice(-500));
     return success ? JSON.parse(child.stdout) : child.stderr;
   };
@@ -160,6 +163,11 @@ function exercise(outcome) {
     JSON.parse(readFileSync(join(dir, `${outcome}.tx`), 'utf8')).cborHex,
     expected.unsigned,
   );
+  // RECOVERY.md saves stdout as preview.json. A refused write must not print a preview.
+  const repeated = spawn(args);
+  assert.equal(repeated.status, 1);
+  assert.match(repeated.stderr, /EEXIST/);
+  assert.equal(repeated.stdout, '');
   write('receipt.json', { ...exported, receipt: { ...receipt, amount: '20000000' } });
   assert.match(run(args, false), /unrelated or invalid/);
   write('receipt.json', { ...exported, templateHash: '00'.repeat(28) });
