@@ -127,4 +127,11 @@ describe('evaluation refusals', () => {
     expect(lines).toHaveLength(4);
     expect(JSON.stringify(warn.mock.calls)).not.toContain(TOKEN);
   });
+
+  it('asks a signed-out user to sign in before opening a campaign', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { amount: _, address: __, ...rest } = JSON.parse(pledgeRequest());
+    const res = await call('evaluate', json({ ...rest, kind: 'create' }));
+    expect([res.status, await res.json()]).toEqual([403, { error: 'Sign in to open a campaign.' }]);
+  });
 });
