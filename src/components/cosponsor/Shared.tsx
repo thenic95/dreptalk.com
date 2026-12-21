@@ -15,6 +15,11 @@ export const range = (r: NonNullable<PledgeRange>) =>
   r.to === null
     ? `exactly ${tADA(r.exact)}`
     : `${tADA(r.from)} to ${tADA(r.to)}, or exactly ${tADA(r.exact)}`;
+// Direction overrides, embeddings, isolates and invisible characters change
+// how frozen text reads without changing its bytes. Show them as codes.
+const HIDDEN = /[\u00ad\u061c\u180e\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff]/;
+export const visible = (t: string) =>
+  t.replace(new RegExp(HIDDEN, 'g'), ch => `\\u${ch.charCodeAt(0).toString(16).padStart(4, '0')}`);
 export function useAction() {
   const lock = useRef(lockOnce());
   const [busy, setBusy] = useState(false);
@@ -106,15 +111,21 @@ export function Proposal({ c, metadata }: { c: Campaign; metadata: string }) {
   return (
     <section className="cs-panel">
       <p className="cs-label">Frozen Info Action · v{c.s.version}</p>
-      <h2>{body.title}</h2>
-      <p className="cs-pre">{body.abstract}</p>
+      {HIDDEN.test(metadata) && (
+        <p role="note" className="cs-warning">
+          This proposal contains invisible or direction-changing characters. They are shown as \u
+          codes.
+        </p>
+      )}
+      <h2>{visible(body.title)}</h2>
+      <p className="cs-pre">{visible(body.abstract)}</p>
       <details>
         <summary>Motivation, rationale and exact metadata</summary>
         <h3>Motivation</h3>
-        <p className="cs-pre">{body.motivation}</p>
+        <p className="cs-pre">{visible(body.motivation)}</p>
         <h3>Rationale</h3>
-        <p className="cs-pre">{body.rationale}</p>
-        <pre>{metadata}</pre>
+        <p className="cs-pre">{visible(body.rationale)}</p>
+        <pre>{visible(metadata)}</pre>
       </details>
       <dl>
         <dt>Campaign script</dt>
