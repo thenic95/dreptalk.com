@@ -3,7 +3,7 @@
   "networkMagic": 42,
   "slotLength": 0.1,
   "epochLength": 750,
-  "start": "2026-12-21T10:51:37Z",
+  "start": "2026-12-21T20:49:16Z",
   "protocol": {
     "major": 11,
     "minor": 0
@@ -19,31 +19,32 @@
   "campaigns": [
     {
       "templateHash": "4e799a24ef5df94634f2b891638febd109e9f00421b169770a603671",
-      "campaign": "66648bdaf2b51e01940d9ed21b5cde671576780681c9002caad4530d",
-      "returnAccount": "stake_test17pnxfz767263uqv5pk0dyx6umen32ancq6qujqpv4t29xrgyarwfz",
+      "campaign": "6f184b8e955fa8624cd94be7bdf6ece4b5846a9e42e3741a83f4e048",
+      "returnAccount": "stake_test17ph3sjuwj406scjvm997000kanjttpr2nepwxaq6s06wqjqga392u",
       "snapshot": {
         "version": "0.1.0",
         "network": "local",
         "magic": 42,
         "action": "InfoAction",
         "draft": "local-rehearsal",
-        "seed": "b20252948b5b495159feb5ea1d53867d5d1a83f53da8e0a8ced4df5a9f91713d#0",
+        "seed": "9c313b17cd0a0a15f3f1e9d9dcc4332fb80ed97d73bee3e90b44bba756acd7cf#0",
         "epoch": 0,
         "lifetime": 1,
-        "cutoffSlot": 446,
-        "cutoffMs": 1797850341600,
-        "earliestReturnMs": 1797850522000,
+        "cutoffSlot": 438,
+        "cutoffMs": 1797886199800,
+        "earliestReturnMs": 1797886381000,
         "target": "1000000000",
         "minimum": "2000000",
         "reserve": "6000000",
         "anchorUrl": "ipfs://bafkreicsbzm2jyxq657znp7oko2t3t65jvvfrzezqx7fxtnyjhsbmohcem",
-        "anchorHash": "05cc9f056efbae16c5f7eab0e6be18459aa6eee4d78524971df0259842643de4"
+        "anchorHash": "05cc9f056efbae16c5f7eab0e6be18459aa6eee4d78524971df0259842643de4",
+        "nonce": "f8c1d7cb8d4f2833f8d6b979fc6d9a4e"
       },
-      "procedureHex": "841a3b9aca00581df066648bdaf2b51e01940d9ed21b5cde671576780681c9002caad4530d8106827842697066733a2f2f6261666b7265696373627a6d326a7978713635377a6e70376f6b6f3274337436356a767666727a657a7178376678746e796a6873626d6f6863656d582005cc9f056efbae16c5f7eab0e6be18459aa6eee4d78524971df0259842643de4",
+      "procedureHex": "841a3b9aca00581df06f184b8e955fa8624cd94be7bdf6ece4b5846a9e42e3741a83f4e0488106827842697066733a2f2f6261666b7265696373627a6d326a7978713635377a6e70376f6b6f3274337436356a767666727a657a7178376678746e796a6873626d6f6863656d582005cc9f056efbae16c5f7eab0e6be18459aa6eee4d78524971df0259842643de4",
       "transactions": [
         {
           "kind": "create",
-          "hash": "eb497affc179c30fe86ddd616d766b3901e948a028177768f50bcb4bcf2ff00b",
+          "hash": "c1a3fdfdf3befb55e64390a960cbbb128fb3dd2034a232d472852a9ad4edb4f4",
           "fee": 543274,
           "signedBytes": 6472,
           "measured": [
@@ -64,11 +65,11 @@
           "payoutAddresses": [],
           "directNodeCheck": false,
           "rewards": 0,
-          "slot": 43
+          "slot": 35
         },
         {
           "kind": "pledge",
-          "hash": "1065f4e7c6418396f3d91f4403c87d34bbe3624f851ca4b1439fbc49b8fd3510",
+          "hash": "b1abd252ca9266f3b2ad6d5356b67e2d113275a9c731a83c1e72639f5ae17a91",
           "fee": 549258,
           "signedBytes": 6608,
           "measured": [
@@ -85,22 +86,22 @@
           ],
           "standalone": false,
           "principal": 350000000,
-          "creditedAddress": "007cf188a3712416f5bea14d237d609e11efa929d7da207a617c1321497cf188a3712416f5bea14d237d609e11efa929d7da207a617c132149",
+          "creditedAddress": "0092d671e5bbcd061c745c144e005cb07838daaf05a24e3c4b8e36f56292d671e5bbcd061c745c144e005cb07838daaf05a24e3c4b8e36f562",
           "paid": [],
           "payoutAddresses": [],
           "directNodeCheck": false,
           "rewards": 0,
-          "slot": 50
+          "slot": 43
         },
         {
           "kind": "pledge",
-          "hash": "c5fd27a9964312d806db230a0dd0ddbe0fbc0f6848c36a0fcf4be637de143c2c",
+          "hash": "86883f42376aea0d270adda775714e6557416191f29456817d8dd43df43a4e61",
           "fee": 552294,
           "signedBytes": 6677,
           "measured": [
             {
               "validator": {
-                "index": 0,
+                "index": 1,
                 "purpose": "spend"
               },
               "budget": {
@@ -111,22 +112,22 @@
           ],
           "standalone": false,
           "principal": 250000000,
-          "creditedAddress": "00a8d7c9d5f5b56e106e44c18da114b730bff6a39dbc6c46def16de604a8d7c9d5f5b56e106e44c18da114b730bff6a39dbc6c46def16de604",
+          "creditedAddress": "0081d113308ca9d185186269c5a831d2694d47191152b00042034b9df181d113308ca9d185186269c5a831d2694d47191152b00042034b9df1",
           "paid": [],
           "payoutAddresses": [],
           "directNodeCheck": false,
           "rewards": 0,
-          "slot": 55
+          "slot": 54
         },
         {
           "kind": "pledge",
-          "hash": "3cc52c332728ab3a23f54ce891453abdc4302086cfb54a8d8203e101a7a20484",
+          "hash": "ff1f0d84c80c6a83b1caebc2814c52fa7694ddbc29748a53e91376a0c791310e",
           "fee": 555330,
           "signedBytes": 6746,
           "measured": [
             {
               "validator": {
-                "index": 1,
+                "index": 0,
                 "purpose": "spend"
               },
               "budget": {
@@ -137,22 +138,22 @@
           ],
           "standalone": false,
           "principal": 200000000,
-          "creditedAddress": "0085334559515e48580a54050b76e4e017e508332761e8686e95dd02c985334559515e48580a54050b76e4e017e508332761e8686e95dd02c9",
+          "creditedAddress": "000ea2ea33ac4e97492d56c724d800d48960abbd682ec6b85558a77f2b0ea2ea33ac4e97492d56c724d800d48960abbd682ec6b85558a77f2b",
           "paid": [],
           "payoutAddresses": [],
           "directNodeCheck": false,
           "rewards": 0,
-          "slot": 65
+          "slot": 63
         },
         {
           "kind": "pledge",
-          "hash": "78bb949210f52ca3f36185c3b19ed73ce9b7d089e20456a7ad0595f99f26213e",
+          "hash": "8507ff1cf6c8cd221e778e3e5678ed08504814ad443e77e12c90fc75de5ce4a9",
           "fee": 558410,
           "signedBytes": 6816,
           "measured": [
             {
               "validator": {
-                "index": 0,
+                "index": 1,
                 "purpose": "spend"
               },
               "budget": {
@@ -163,16 +164,16 @@
           ],
           "standalone": false,
           "principal": 90000000,
-          "creditedAddress": "0049522d4173d9a24d22fbcc65cfdec77dae96c53cf98c78da85ec82c749522d4173d9a24d22fbcc65cfdec77dae96c53cf98c78da85ec82c7",
+          "creditedAddress": "005bea50d4c39b675e00e71b50d589bd36cdda3ddcd4fe81cebf4e37005bea50d4c39b675e00e71b50d589bd36cdda3ddcd4fe81cebf4e3700",
           "paid": [],
           "payoutAddresses": [],
           "directNodeCheck": false,
           "rewards": 0,
-          "slot": 71
+          "slot": 69
         },
         {
           "kind": "pledge",
-          "hash": "2156f28d6900a24ba3017798f7731d4b02411fc16cea73ebc7b2bb5087bbc761",
+          "hash": "193757a8b683f4ed1d071ee536511c1f1a54b19126a12bc94058cc5a81834f5d",
           "fee": 561446,
           "signedBytes": 6885,
           "measured": [
@@ -189,16 +190,16 @@
           ],
           "standalone": false,
           "principal": 45000000,
-          "creditedAddress": "00b28f2ec872cdbf5d63e7cda3e3104c59c007c040b27061f8476a6b1cb28f2ec872cdbf5d63e7cda3e3104c59c007c040b27061f8476a6b1c",
+          "creditedAddress": "0075f6a97b11467cef3fc3b3cc044ee43d6cc5658349c77767e900484375f6a97b11467cef3fc3b3cc044ee43d6cc5658349c77767e9004843",
           "paid": [],
           "payoutAddresses": [],
           "directNodeCheck": false,
           "rewards": 0,
-          "slot": 87
+          "slot": 82
         },
         {
           "kind": "pledge",
-          "hash": "56f6eee427a2730b644cb6dfa746e98a47826317a911dd0944dcf6845e853eef",
+          "hash": "b619ffdebd690a89acd252bdf9aea7bebfd414e30b297fadddae0abcce30416f",
           "fee": 564482,
           "signedBytes": 6954,
           "measured": [
@@ -215,22 +216,22 @@
           ],
           "standalone": false,
           "principal": 30000000,
-          "creditedAddress": "005aba0e75d2c4cd1090f30fa8564daa1f31ec360646bac2b43a17535b5aba0e75d2c4cd1090f30fa8564daa1f31ec360646bac2b43a17535b",
+          "creditedAddress": "007d68e63f1125b7f3e7c460bac2a8ec72959fef91366ead1c8e6f9bbe7d68e63f1125b7f3e7c460bac2a8ec72959fef91366ead1c8e6f9bbe",
           "paid": [],
           "payoutAddresses": [],
           "directNodeCheck": false,
           "rewards": 0,
-          "slot": 94
+          "slot": 91
         },
         {
           "kind": "pledge",
-          "hash": "fa2e3ad33026fae37426d1d02451f7697f4346faba6bd4d926af198649ae1782",
+          "hash": "5805506a79c87ba1bc3dafd0fab21ebb5661a67937eebf176056a9d0d7472cc0",
           "fee": 567518,
           "signedBytes": 7023,
           "measured": [
             {
               "validator": {
-                "index": 0,
+                "index": 1,
                 "purpose": "spend"
               },
               "budget": {
@@ -241,22 +242,22 @@
           ],
           "standalone": false,
           "principal": 24000000,
-          "creditedAddress": "00e69b108cea8300f5c5989847f869f1fa401796b99c5b00cdccb0c9c5e69b108cea8300f5c5989847f869f1fa401796b99c5b00cdccb0c9c5",
+          "creditedAddress": "002b10772c96f0febaf8eb889f5e2ce05882cbbb29eb04799d2357b6f62b10772c96f0febaf8eb889f5e2ce05882cbbb29eb04799d2357b6f6",
           "paid": [],
           "payoutAddresses": [],
           "directNodeCheck": false,
           "rewards": 0,
-          "slot": 109
+          "slot": 111
         },
         {
           "kind": "pledge",
-          "hash": "9da06e223879ca6f19f1b45e581e1af30137572569f78479f9f59f42de2995a4",
+          "hash": "1a2aea3a480377224eafee86d5a6d4bc1cac0b5f1bcd112a030796ed5f479bab",
           "fee": 570554,
           "signedBytes": 7092,
           "measured": [
             {
               "validator": {
-                "index": 1,
+                "index": 0,
                 "purpose": "spend"
               },
               "budget": {
@@ -267,23 +268,23 @@
           ],
           "standalone": false,
           "principal": 11000000,
-          "creditedAddress": "00cfd42a1b02662431bdd4b503291a7015c749f5edf38f4369eec1f537cfd42a1b02662431bdd4b503291a7015c749f5edf38f4369eec1f537",
+          "creditedAddress": "0064d921d88fca769aab3dd1ac3fdf4f49c0329f010a3eb602c18afeb064d921d88fca769aab3dd1ac3fdf4f49c0329f010a3eb602c18afeb0",
           "paid": [],
           "payoutAddresses": [],
           "directNodeCheck": false,
           "rewards": 0,
           "staleCompetitorRejected": true,
-          "slot": 117
+          "slot": 118
         },
         {
           "kind": "submit",
-          "hash": "a0fcb11de7ddce31bdad6beaea01be646caf1ac65aae30872ebf4c0658baa6bf",
+          "hash": "994ad99fcaa2e97ebe8b85604d17e3cd029748c6e3e8b38aebfd3a2978a3e067",
           "fee": 576142,
           "signedBytes": 7219,
           "measured": [
             {
               "validator": {
-                "index": 1,
+                "index": 0,
                 "purpose": "spend"
               },
               "budget": {
@@ -299,11 +300,11 @@
           "directNodeCheck": false,
           "rewards": 0,
           "staleCompetitorRejected": true,
-          "slot": 130
+          "slot": 125
         },
         {
           "kind": "collect-return",
-          "hash": "cecdfe01aa6e72b8e915aa930089624cfa3d14c746bc3f9146a4faa611ef9011",
+          "hash": "df797714dbfd8ce00dd92f1caae222bd6192bafd8b3db3180fad9a341142d8ed",
           "fee": 563668,
           "signedBytes": 7083,
           "measured": [
@@ -334,11 +335,11 @@
           "payoutAddresses": [],
           "directNodeCheck": true,
           "rewards": 1000000000,
-          "slot": 2273
+          "slot": 2285
         },
         {
           "kind": "claim",
-          "hash": "49334874d018afb949361b1caf5ba701db58ebc7a9d9e255784e1037ab88319f",
+          "hash": "db96c77b7779ca9d44bdfe493beeeeae1cf2b4bc8c27232ef3649aa4cdf7469a",
           "fee": 568882,
           "signedBytes": 7054,
           "measured": [
@@ -359,16 +360,16 @@
             11000000
           ],
           "payoutAddresses": [
-            "00cfd42a1b02662431bdd4b503291a7015c749f5edf38f4369eec1f537cfd42a1b02662431bdd4b503291a7015c749f5edf38f4369eec1f537"
+            "0064d921d88fca769aab3dd1ac3fdf4f49c0329f010a3eb602c18afeb064d921d88fca769aab3dd1ac3fdf4f49c0329f010a3eb602c18afeb0"
           ],
           "directNodeCheck": true,
           "rewards": 0,
           "staleCompetitorRejected": true,
-          "slot": 2296
+          "slot": 2310
         },
         {
           "kind": "claim",
-          "hash": "a9defe6332ddc25c8913e341a7695e42ac6a992ed9213eeafeb48d401ac8ea78",
+          "hash": "93290dc816e88b2799216d6609d084cb28372e7d604c92249ddb4c87f4eebebd",
           "fee": 565846,
           "signedBytes": 6985,
           "measured": [
@@ -389,22 +390,22 @@
             350000000
           ],
           "payoutAddresses": [
-            "007cf188a3712416f5bea14d237d609e11efa929d7da207a617c1321497cf188a3712416f5bea14d237d609e11efa929d7da207a617c132149"
+            "0092d671e5bbcd061c745c144e005cb07838daaf05a24e3c4b8e36f56292d671e5bbcd061c745c144e005cb07838daaf05a24e3c4b8e36f562"
           ],
           "directNodeCheck": true,
           "rewards": 0,
           "staleCompetitorRejected": true,
-          "slot": 2329
+          "slot": 2334
         },
         {
           "kind": "claim",
-          "hash": "06a60249313a0a753f7ee1b00d21ac402e9c1e9ccc6de59ed32d375f64b04be5",
+          "hash": "bd94a5479d576b1c6841a4f463f97b527a8edce2b0644461b3f8fd0d45215b64",
           "fee": 591358,
           "signedBytes": 6942,
           "measured": [
             {
               "validator": {
-                "index": 1,
+                "index": 0,
                 "purpose": "spend"
               },
               "budget": {
@@ -420,17 +421,17 @@
             30000000
           ],
           "payoutAddresses": [
-            "0085334559515e48580a54050b76e4e017e508332761e8686e95dd02c985334559515e48580a54050b76e4e017e508332761e8686e95dd02c9",
-            "005aba0e75d2c4cd1090f30fa8564daa1f31ec360646bac2b43a17535b5aba0e75d2c4cd1090f30fa8564daa1f31ec360646bac2b43a17535b"
+            "000ea2ea33ac4e97492d56c724d800d48960abbd682ec6b85558a77f2b0ea2ea33ac4e97492d56c724d800d48960abbd682ec6b85558a77f2b",
+            "007d68e63f1125b7f3e7c460bac2a8ec72959fef91366ead1c8e6f9bbe7d68e63f1125b7f3e7c460bac2a8ec72959fef91366ead1c8e6f9bbe"
           ],
           "directNodeCheck": true,
           "rewards": 0,
           "staleCompetitorRejected": true,
-          "slot": 2342
+          "slot": 2350
         },
         {
           "kind": "claim",
-          "hash": "a1d09fbad3510dfdafbb012050f8b3c73218939ad1db0ea1a602f0c477020c78",
+          "hash": "ce94791730e4158a0d91b09f9af8d5224e9189820a2505a09aff09c6950f0d1b",
           "fee": 642294,
           "signedBytes": 6854,
           "measured": [
@@ -454,15 +455,15 @@
             24000000
           ],
           "payoutAddresses": [
-            "00a8d7c9d5f5b56e106e44c18da114b730bff6a39dbc6c46def16de604a8d7c9d5f5b56e106e44c18da114b730bff6a39dbc6c46def16de604",
-            "0049522d4173d9a24d22fbcc65cfdec77dae96c53cf98c78da85ec82c749522d4173d9a24d22fbcc65cfdec77dae96c53cf98c78da85ec82c7",
-            "00b28f2ec872cdbf5d63e7cda3e3104c59c007c040b27061f8476a6b1cb28f2ec872cdbf5d63e7cda3e3104c59c007c040b27061f8476a6b1c",
-            "00e69b108cea8300f5c5989847f869f1fa401796b99c5b00cdccb0c9c5e69b108cea8300f5c5989847f869f1fa401796b99c5b00cdccb0c9c5"
+            "0081d113308ca9d185186269c5a831d2694d47191152b00042034b9df181d113308ca9d185186269c5a831d2694d47191152b00042034b9df1",
+            "005bea50d4c39b675e00e71b50d589bd36cdda3ddcd4fe81cebf4e37005bea50d4c39b675e00e71b50d589bd36cdda3ddcd4fe81cebf4e3700",
+            "0075f6a97b11467cef3fc3b3cc044ee43d6cc5658349c77767e900484375f6a97b11467cef3fc3b3cc044ee43d6cc5658349c77767e9004843",
+            "002b10772c96f0febaf8eb889f5e2ce05882cbbb29eb04799d2357b6f62b10772c96f0febaf8eb889f5e2ce05882cbbb29eb04799d2357b6f6"
           ],
           "directNodeCheck": true,
           "rewards": 0,
           "staleCompetitorRejected": true,
-          "slot": 2358
+          "slot": 2365
         }
       ],
       "alteredAnchorRejected": true,
@@ -477,7 +478,7 @@
         },
         "returnAddr": {
           "credential": {
-            "scriptHash": "66648bdaf2b51e01940d9ed21b5cde671576780681c9002caad4530d"
+            "scriptHash": "6f184b8e955fa8624cd94be7bdf6ece4b5846a9e42e3741a83f4e048"
           },
           "network": "Testnet"
         }
@@ -507,31 +508,32 @@
     },
     {
       "templateHash": "4e799a24ef5df94634f2b891638febd109e9f00421b169770a603671",
-      "campaign": "f41a0f7202d5a2a4e33af692f11178543341b4e60243ab7419c95ea9",
-      "returnAccount": "stake_test17r6p5rmjqt269f8r8tmf9ug30p2rxsd5ucpy82m5r8y4a2gxvkd2r",
+      "campaign": "a4263a29757a71d32abee6f2ac1474d264f85ea92559c2d35b39d217",
+      "returnAccount": "stake_test17zjzvw3fw4a8r5e2hmn09tq5wnfxf7z74yj4nskntvuay9cj5mwgq",
       "snapshot": {
         "version": "0.1.0",
         "network": "local",
         "magic": 42,
         "action": "InfoAction",
         "draft": "local-rehearsal",
-        "seed": "a0fcb11de7ddce31bdad6beaea01be646caf1ac65aae30872ebf4c0658baa6bf#1",
+        "seed": "994ad99fcaa2e97ebe8b85604d17e3cd029748c6e3e8b38aebfd3a2978a3e067#1",
         "epoch": 0,
         "lifetime": 1,
-        "cutoffSlot": 540,
-        "cutoffMs": 1797850351000,
-        "earliestReturnMs": 1797850522000,
+        "cutoffSlot": 537,
+        "cutoffMs": 1797886209700,
+        "earliestReturnMs": 1797886381000,
         "target": "1000000000",
         "minimum": "2000000",
         "reserve": "6000000",
         "anchorUrl": "ipfs://bafkreicsbzm2jyxq657znp7oko2t3t65jvvfrzezqx7fxtnyjhsbmohcem",
-        "anchorHash": "05cc9f056efbae16c5f7eab0e6be18459aa6eee4d78524971df0259842643de4"
+        "anchorHash": "05cc9f056efbae16c5f7eab0e6be18459aa6eee4d78524971df0259842643de4",
+        "nonce": "e919285f2a20f64d3ca57bd0c3d4466d"
       },
-      "procedureHex": "841a3b9aca00581df0f41a0f7202d5a2a4e33af692f11178543341b4e60243ab7419c95ea98106827842697066733a2f2f6261666b7265696373627a6d326a7978713635377a6e70376f6b6f3274337436356a767666727a657a7178376678746e796a6873626d6f6863656d582005cc9f056efbae16c5f7eab0e6be18459aa6eee4d78524971df0259842643de4",
+      "procedureHex": "841a3b9aca00581df0a4263a29757a71d32abee6f2ac1474d264f85ea92559c2d35b39d2178106827842697066733a2f2f6261666b7265696373627a6d326a7978713635377a6e70376f6b6f3274337436356a767666727a657a7178376678746e796a6873626d6f6863656d582005cc9f056efbae16c5f7eab0e6be18459aa6eee4d78524971df0259842643de4",
       "transactions": [
         {
           "kind": "create",
-          "hash": "bd93eb4b3d0ed171319dfb6654c8e54a2ed07f0ff4ce51a796ba17b7db72c0d0",
+          "hash": "a033027f37f861484c6f5204bbafbd769222318a6b193e55887c5ed1a76348b6",
           "fee": 543274,
           "signedBytes": 6472,
           "measured": [
@@ -552,11 +554,11 @@
           "payoutAddresses": [],
           "directNodeCheck": false,
           "rewards": 0,
-          "slot": 138
+          "slot": 140
         },
         {
           "kind": "pledge",
-          "hash": "1eda8f8ef0ff39dc3d476a7024c9e2a41a2a7ca03948af02f0980f108c54d381",
+          "hash": "dd7550cfa07c44f469e2777edaf9c2703ed939eab6404b87c58a7ccad81e2666",
           "fee": 549258,
           "signedBytes": 6608,
           "measured": [
@@ -573,22 +575,22 @@
           ],
           "standalone": false,
           "principal": 350000000,
-          "creditedAddress": "007cf188a3712416f5bea14d237d609e11efa929d7da207a617c1321497cf188a3712416f5bea14d237d609e11efa929d7da207a617c132149",
+          "creditedAddress": "0092d671e5bbcd061c745c144e005cb07838daaf05a24e3c4b8e36f56292d671e5bbcd061c745c144e005cb07838daaf05a24e3c4b8e36f562",
           "paid": [],
           "payoutAddresses": [],
           "directNodeCheck": false,
           "rewards": 0,
-          "slot": 149
+          "slot": 148
         },
         {
           "kind": "pledge",
-          "hash": "e2bf0f740d1240832765705a8281da16ef97052941a66c313f84865e8c68fb9d",
+          "hash": "61147c27453659a75fb88a479bffde91e3c1407de80c5834bc3705a1c405e977",
           "fee": 552294,
           "signedBytes": 6677,
           "measured": [
             {
               "validator": {
-                "index": 0,
+                "index": 1,
                 "purpose": "spend"
               },
               "budget": {
@@ -599,7 +601,7 @@
           ],
           "standalone": false,
           "principal": 650000000,
-          "creditedAddress": "00a8d7c9d5f5b56e106e44c18da114b730bff6a39dbc6c46def16de604a8d7c9d5f5b56e106e44c18da114b730bff6a39dbc6c46def16de604",
+          "creditedAddress": "0081d113308ca9d185186269c5a831d2694d47191152b00042034b9df181d113308ca9d185186269c5a831d2694d47191152b00042034b9df1",
           "paid": [],
           "payoutAddresses": [],
           "directNodeCheck": false,
@@ -608,7 +610,7 @@
         },
         {
           "kind": "refund",
-          "hash": "dcecb2181a3546abf5030e40d00806bed019bb81d709b3461a0ab39c47939ccb",
+          "hash": "7abd940d7c582ab4208702608b00c6acbe2ee05816c300bcd879895c4a3b271c",
           "fee": 549170,
           "signedBytes": 6606,
           "measured": [
@@ -629,15 +631,15 @@
             350000000
           ],
           "payoutAddresses": [
-            "007cf188a3712416f5bea14d237d609e11efa929d7da207a617c1321497cf188a3712416f5bea14d237d609e11efa929d7da207a617c132149"
+            "0092d671e5bbcd061c745c144e005cb07838daaf05a24e3c4b8e36f56292d671e5bbcd061c745c144e005cb07838daaf05a24e3c4b8e36f562"
           ],
           "directNodeCheck": true,
           "rewards": 0,
-          "slot": 563
+          "slot": 583
         },
         {
           "kind": "refund",
-          "hash": "26e6a94716e660867b9875f6a85fcd521207f2478ae1b59a5762e29458cdb280",
+          "hash": "60d9c4150f398695291a0f25cded2cb9783c4fc242ff70c098738a4dda2d790c",
           "fee": 546046,
           "signedBytes": 6535,
           "measured": [
@@ -658,11 +660,11 @@
             650000000
           ],
           "payoutAddresses": [
-            "00a8d7c9d5f5b56e106e44c18da114b730bff6a39dbc6c46def16de604a8d7c9d5f5b56e106e44c18da114b730bff6a39dbc6c46def16de604"
+            "0081d113308ca9d185186269c5a831d2694d47191152b00042034b9df181d113308ca9d185186269c5a831d2694d47191152b00042034b9df1"
           ],
           "directNodeCheck": true,
           "rewards": 0,
-          "slot": 591
+          "slot": 600
         }
       ],
       "settlement": {
@@ -677,31 +679,32 @@
     },
     {
       "templateHash": "4e799a24ef5df94634f2b891638febd109e9f00421b169770a603671",
-      "campaign": "3fb2f6016933b4377d9f6056aa5b4da34b068c29cc7d64187be39c76",
-      "returnAccount": "stake_test17qlm9aspdyemgdmanas9d2jmfk35kp5v98x86eqc003ecasp6c4uk",
+      "campaign": "183f96cc476dcf37aa3a64205e86bb53ceadcc51ec030cb4fa2a9122",
+      "returnAccount": "stake_test17qvrl9kvgaku7da28fjzqh5xhdfuatwv28kqxr95lg4fzgsg47us3",
       "snapshot": {
         "version": "0.1.0",
         "network": "local",
         "magic": 42,
         "action": "InfoAction",
         "draft": "local-rehearsal",
-        "seed": "1eda8f8ef0ff39dc3d476a7024c9e2a41a2a7ca03948af02f0980f108c54d381#1",
+        "seed": "dd7550cfa07c44f469e2777edaf9c2703ed939eab6404b87c58a7ccad81e2666#1",
         "epoch": 0,
         "lifetime": 1,
-        "cutoffSlot": 573,
-        "cutoffMs": 1797850354300,
-        "earliestReturnMs": 1797850522000,
+        "cutoffSlot": 571,
+        "cutoffMs": 1797886213100,
+        "earliestReturnMs": 1797886381000,
         "target": "1000000000",
         "minimum": "2000000",
         "reserve": "6000000",
         "anchorUrl": "ipfs://bafkreicsbzm2jyxq657znp7oko2t3t65jvvfrzezqx7fxtnyjhsbmohcem",
-        "anchorHash": "05cc9f056efbae16c5f7eab0e6be18459aa6eee4d78524971df0259842643de4"
+        "anchorHash": "05cc9f056efbae16c5f7eab0e6be18459aa6eee4d78524971df0259842643de4",
+        "nonce": "5d31b47cede26e724e10a4351c99247e"
       },
-      "procedureHex": "841a3b9aca00581df03fb2f6016933b4377d9f6056aa5b4da34b068c29cc7d64187be39c768106827842697066733a2f2f6261666b7265696373627a6d326a7978713635377a6e70376f6b6f3274337436356a767666727a657a7178376678746e796a6873626d6f6863656d582005cc9f056efbae16c5f7eab0e6be18459aa6eee4d78524971df0259842643de4",
+      "procedureHex": "841a3b9aca00581df0183f96cc476dcf37aa3a64205e86bb53ceadcc51ec030cb4fa2a91228106827842697066733a2f2f6261666b7265696373627a6d326a7978713635377a6e70376f6b6f3274337436356a767666727a657a7178376678746e796a6873626d6f6863656d582005cc9f056efbae16c5f7eab0e6be18459aa6eee4d78524971df0259842643de4",
       "transactions": [
         {
           "kind": "create",
-          "hash": "71f9289e78fee6a541808031cf9f782eed35acbd0013becc81cf3cccf345f115",
+          "hash": "577718d4a4e4dc0dc16e7410631ba31d7b184ee53a00a32c199bc490520f77a2",
           "fee": 543274,
           "signedBytes": 6472,
           "measured": [
@@ -722,11 +725,11 @@
           "payoutAddresses": [],
           "directNodeCheck": false,
           "rewards": 0,
-          "slot": 171
+          "slot": 168
         },
         {
           "kind": "pledge",
-          "hash": "62d29da2c1b1d8173280adf5cd1e72acf584e11dc7180c9d5b10b8d4e2240b5c",
+          "hash": "2f2139e47f8e4b75d7408060bb64d8a3023f076a14a7ac92961e3afffb1f1d90",
           "fee": 549258,
           "signedBytes": 6608,
           "measured": [
@@ -743,16 +746,16 @@
           ],
           "standalone": false,
           "principal": 130000000,
-          "creditedAddress": "007cf188a3712416f5bea14d237d609e11efa929d7da207a617c1321497cf188a3712416f5bea14d237d609e11efa929d7da207a617c132149",
+          "creditedAddress": "0092d671e5bbcd061c745c144e005cb07838daaf05a24e3c4b8e36f56292d671e5bbcd061c745c144e005cb07838daaf05a24e3c4b8e36f562",
           "paid": [],
           "payoutAddresses": [],
           "directNodeCheck": false,
           "rewards": 0,
-          "slot": 182
+          "slot": 175
         },
         {
           "kind": "pledge",
-          "hash": "3ec93e0ac37fb14d6bbdaa8809b65e5dfe2731c65f46c592d96c688a1fd7a6e5",
+          "hash": "09378a940653b431f1cac37a893ec12c463de3d3d070a4cb9729cb955ea91bfc",
           "fee": 552294,
           "signedBytes": 6677,
           "measured": [
@@ -769,22 +772,22 @@
           ],
           "standalone": false,
           "principal": 125000000,
-          "creditedAddress": "00a8d7c9d5f5b56e106e44c18da114b730bff6a39dbc6c46def16de604a8d7c9d5f5b56e106e44c18da114b730bff6a39dbc6c46def16de604",
+          "creditedAddress": "0081d113308ca9d185186269c5a831d2694d47191152b00042034b9df181d113308ca9d185186269c5a831d2694d47191152b00042034b9df1",
           "paid": [],
           "payoutAddresses": [],
           "directNodeCheck": false,
           "rewards": 0,
-          "slot": 200
+          "slot": 196
         },
         {
           "kind": "refund",
-          "hash": "70d806bcd6d57933ac4bcb9ff91a805768eea6b1e900040345dc44cb696fd244",
+          "hash": "0fa78fd93974dab701e5a0466c57b9c7571609d7b7cca32c85f84c20ff52b314",
           "fee": 549170,
           "signedBytes": 6606,
           "measured": [
             {
               "validator": {
-                "index": 1,
+                "index": 0,
                 "purpose": "spend"
               },
               "budget": {
@@ -799,15 +802,15 @@
             125000000
           ],
           "payoutAddresses": [
-            "00a8d7c9d5f5b56e106e44c18da114b730bff6a39dbc6c46def16de604a8d7c9d5f5b56e106e44c18da114b730bff6a39dbc6c46def16de604"
+            "0081d113308ca9d185186269c5a831d2694d47191152b00042034b9df181d113308ca9d185186269c5a831d2694d47191152b00042034b9df1"
           ],
           "directNodeCheck": true,
           "rewards": 0,
-          "slot": 616
+          "slot": 635
         },
         {
           "kind": "refund",
-          "hash": "45fff3d87c3fc0a16ed5d245ab07bf68faf45b91fa54ed8e0ea7702c1550d476",
+          "hash": "c92a67fd189d4d0b084fc7358a77895188dd4e4080fc3a30c2de0eaad0a3aaf5",
           "fee": 546046,
           "signedBytes": 6535,
           "measured": [
@@ -828,11 +831,11 @@
             130000000
           ],
           "payoutAddresses": [
-            "007cf188a3712416f5bea14d237d609e11efa929d7da207a617c1321497cf188a3712416f5bea14d237d609e11efa929d7da207a617c132149"
+            "0092d671e5bbcd061c745c144e005cb07838daaf05a24e3c4b8e36f56292d671e5bbcd061c745c144e005cb07838daaf05a24e3c4b8e36f562"
           ],
           "directNodeCheck": true,
           "rewards": 0,
-          "slot": 640
+          "slot": 655
         }
       ],
       "settlement": {
@@ -847,5 +850,5 @@
     }
   ],
   "metadata": "{\"@context\":{\"@language\":\"en-us\",\"CIP100\":\"https://github.com/cardano-foundation/CIPs/blob/master/CIP-0100/README.md#\",\"CIP108\":\"https://github.com/cardano-foundation/CIPs/blob/master/CIP-0108/README.md#\",\"hashAlgorithm\":\"CIP100:hashAlgorithm\",\"body\":{\"@id\":\"CIP108:body\",\"@context\":{\"references\":{\"@id\":\"CIP108:references\",\"@container\":\"@set\",\"@context\":{\"GovernanceMetadata\":\"CIP100:GovernanceMetadataReference\",\"Other\":\"CIP100:OtherReference\",\"label\":\"CIP100:reference-label\",\"uri\":\"CIP100:reference-uri\",\"referenceHash\":{\"@id\":\"CIP108:referenceHash\",\"@context\":{\"hashDigest\":\"CIP108:hashDigest\",\"hashAlgorithm\":\"CIP100:hashAlgorithm\"}}}},\"title\":\"CIP108:title\",\"abstract\":\"CIP108:abstract\",\"motivation\":\"CIP108:motivation\",\"rationale\":\"CIP108:rationale\"}},\"authors\":{\"@id\":\"CIP100:authors\",\"@container\":\"@set\",\"@context\":{\"name\":\"http://xmlns.com/foaf/0.1/name\",\"witness\":{\"@id\":\"CIP100:witness\",\"@context\":{\"witnessAlgorithm\":\"CIP100:witnessAlgorithm\",\"publicKey\":\"CIP100:publicKey\",\"signature\":\"CIP100:signature\"}}}}},\"hashAlgorithm\":\"blake2b-256\",\"authors\":[],\"body\":{\"title\":\"Local CoSponsor rehearsal\",\"abstract\":\"An Info Action for the disposable Conway ledger.\",\"motivation\":\"Exercise registration, funding and return of the governance deposit.\",\"rationale\":\"Use generated test funds and verify each payout on the local node.\",\"references\":[{\"@type\":\"Other\",\"label\":\"Local draft\",\"uri\":\"https://example.invalid/t/local-rehearsal/\"}]}}",
-  "durationMs": 243166
+  "durationMs": 243657
 }
