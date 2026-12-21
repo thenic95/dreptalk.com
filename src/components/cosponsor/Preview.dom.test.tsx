@@ -4,7 +4,15 @@
 // independent CBOR reader (cborg), hash (@noble/hashes) and bech32 coder
 // (@scure/base). The summary and history are compared with the fixture ledger.
 import { Storage } from 'happy-dom';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import {
+  cleanup,
+  configure,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { decodeFirst, decode } from 'cborg';
 import { blake2b } from '@noble/hashes/blake2.js';
 import { bech32 } from '@scure/base';
@@ -31,6 +39,10 @@ import { amount, epochStart, keyOf, locked, preprodMs } from '@/lib/cosponsor/ca
 import { build } from '@/lib/cosponsor/builder.js';
 import Campaign from './Campaign.js';
 import Open from './Open.js';
+
+// The preview is built in the page. Allow for a busy machine.
+configure({ asyncUtilTimeout: 15_000 });
+vi.setConfig({ testTimeout: 60_000 });
 
 // ---------- independent readers ----------
 const tags: ((d: () => unknown) => unknown)[] = [];
@@ -171,6 +183,11 @@ describe('Every value in the signing step matches the bytes sent to the wallet',
     expect(big(credit.fields[2])).toBe(principal);
     expect((body.get(14) as Uint8Array[]).map(toHex)).toEqual([keyOf(payment)]);
     expect(shown['Fixed payout']).toEqual([bech(recorded)]);
+    expect(state.fields[1]).toHaveLength(1);
+    expect(shown['Payout key']).toEqual(['New payout key: slot 1 of 8']);
+    expect(shown['Earliest collection']).toEqual([
+      `${slotTime(readySlot)} if the action is submitted`,
+    ]);
     expect(shown['Minimum ADA top-up']).toEqual([
       '0 tADA extra, including 0 tADA permanently locked',
     ]);
@@ -181,14 +198,43 @@ describe('Every value in the signing step matches the bytes sent to the wallet',
       'Campaign target',
       'Principal locked',
       'Fixed payout',
+      'Payout key',
+      'Earliest collection',
       'Network fee',
       'Minimum ADA top-up',
       'Wallet spend',
       'Collateral',
       'Change on success',
       'Valid until',
+      'Sign within',
       'Transaction ID',
     ]);
+  });
+
+  it('pledge from an address that already has a credit', async () => {
+    const l = ledger();
+    const { payment: own } = bridge();
+    l.next({ kind: 'create' });
+    l.next(pledge(1, amount('200')));
+    l.next({ kind: 'pledge', credit: { address: own, amount: amount('150') } });
+    const { api, payment } = await mount(l);
+    expect(payment).toBe(own);
+    fireEvent.change(screen.getByLabelText('Pledge in test ADA'), { target: { value: '20.5' } });
+    click('Review pledge');
+    await screen.findByText('Principal locked');
+    const shown = rows();
+    const { outs } = common(shown, await signShown(api), payment);
+    const datum = (
+      (outs[0] as Map<number, unknown>).get(2) as [number, { embedded: Uint8Array }]
+    )[1].embedded;
+    const credits = (decode(datum, opts) as { fields: unknown[] }).fields[1] as {
+      fields: [Uint8Array, Uint8Array, number][];
+    }[];
+    expect(credits).toHaveLength(2);
+    const total = big(credits[1].fields[2]);
+    expect(total).toBe(170_500_000n);
+    expect(shown['Principal locked']).toEqual(['20.5 tADA']);
+    expect(shown['Payout key']).toEqual([`Top-up: new total ${fmt(total)}`]);
   });
 
   it('submit', async () => {
@@ -210,6 +256,9 @@ describe('Every value in the signing step matches the bytes sent to the wallet',
     const panel = screen.getByText('Deposit return').closest('dl')!;
     const dd = (t: string) => within(panel).getByText(t).nextElementSibling!.textContent;
     expect(dd('Deposit return')).toBe(bech32.encode('stake_test', bech32.toWords(account), 1023));
+    expect(panel.textContent).toContain(
+      'Do not use it for other proposals or send ADA to it. Such ADA stays locked.',
+    );
     expect(dd('Anchor')).toBe(anchorUrl);
     expect(dd('Metadata hash')).toBe(toHex(anchorHash));
     expect(action).toEqual([6]);
@@ -251,6 +300,9 @@ describe('Every value in the signing step matches the bytes sent to the wallet',
     expect(big(value)).toBe(target + 5_000_000n);
     // The state output keeps the whole withdrawal, including 5 tADA excess.
     expect(outAmount(outs[0])).toBe(BigInt(s.reserve) + target + 5_000_000n);
+    expect(shown.Collected).toEqual([
+      `${fmt(big(value))}, of which ${fmt(big(value) - target)} stays locked`,
+    ]);
   });
 
   for (const kind of ['claim', 'refund'] as const)

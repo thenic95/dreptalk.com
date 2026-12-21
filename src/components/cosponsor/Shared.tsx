@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { encodeBech32 } from '@/lib/crypto/bech32.js';
 import { hexToBytes } from '@/lib/crypto/hex.js';
-import { ada, preprodMs, type Campaign, type PledgeRange } from '@/lib/cosponsor/campaign.js';
+import { CAP, ada, preprodMs, type Campaign, type PledgeRange } from '@/lib/cosponsor/campaign.js';
 import { bundle, json, type Receipt } from '@/lib/cosponsor/chain.js';
 import { metadataSchema, type Review } from '@/lib/cosponsor/client.js';
 import { lockOnce, type WalletName } from '@/lib/cosponsor/wallet.js';
@@ -136,6 +136,10 @@ export function Proposal({ c, metadata }: { c: Campaign; metadata: string }) {
         <dd>
           <code>{c.reward}</code>
         </dd>
+        <dd>
+          This account belongs to the campaign. Do not use it for other proposals or send ADA to it.
+          Such ADA stays locked.
+        </dd>
         <dt>Anchor</dt>
         <dd>
           <code>{c.s.anchorUrl}</code>
@@ -177,6 +181,11 @@ export function TransactionReview({
   cancel: () => void;
 }) {
   const { c, action, tx, session } = review;
+  // Read from the transaction itself, so the rows match what is signed.
+  const credit =
+    action.kind === 'pledge' && tx.next.credits.find(x => x.address === action.credit.address);
+  const withdrawals = tx.body.get(5n) as Map<Uint8Array, bigint> | undefined;
+  const collected = withdrawals && [...withdrawals.values()].reduce((sum, x) => sum + x, 0n);
   const [accepted, setAccepted] = useState(false);
   // The button that opened the preview is gone. Move keyboard and screen
   // reader focus to the preview itself.
@@ -209,6 +218,28 @@ export function TransactionReview({
             <dd>
               <code>{address(action.credit.address)}</code>
             </dd>
+            {credit && (
+              <>
+                <dt>Payout key</dt>
+                <dd>
+                  {credit.amount > tx.contribution
+                    ? `Top-up: new total ${tADA(credit.amount)}`
+                    : `New payout key: slot ${tx.next.credits.length} of ${CAP}`}
+                </dd>
+              </>
+            )}
+            <dt>Earliest collection</dt>
+            <dd>{time(c.s.earliestReturnMs)} if the action is submitted</dd>
+          </>
+        )}
+        {collected !== undefined && (
+          <>
+            <dt>Collected</dt>
+            <dd>
+              {tADA(collected)}
+              {collected > BigInt(c.s.target) &&
+                `, of which ${tADA(collected - BigInt(c.s.target))} stays locked`}
+            </dd>
           </>
         )}
         {tx.payouts.map(x => (
@@ -240,6 +271,8 @@ export function TransactionReview({
         </dd>
         <dt>Valid until</dt>
         <dd>{time(preprodMs(tx.ttl))}</dd>
+        <dt>Sign within</dt>
+        <dd>About a minute and a half, or review again</dd>
         <dt>Transaction ID</dt>
         <dd>
           <code>{tx.txId}</code>

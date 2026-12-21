@@ -217,7 +217,11 @@ export default function Campaign({ id, paused }: { id: string; paused: boolean }
               Submitted · Action ID <code>{submitted.hash}#0</code>
             </p>
             <details>
-              <summary>Confirmed transaction matches the frozen Info Action</summary>
+              <summary>Submission reported by DRepTalk, matches the frozen Info Action</summary>
+              <p>
+                This page cannot prove that the transaction is on chain. For an independent check,
+                run the recovery tool with your own chain sources.
+              </p>
               <pre>{view?.submissionCbor}</pre>
             </details>
           </>
