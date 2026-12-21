@@ -312,7 +312,8 @@ export function bundle(c: Campaign, receipt?: Receipt) {
       'Match campaignId to the script on your confirmed Preprod pledge. With the verified recovery tool, run node recover.mjs inspect --bundle receipt.json then node recover.mjs recover --bundle receipt.json --wallet wallet.json --out unsigned.tx. Set --kupo and --ogmios to independent chain sources and --socket to a Preprod node socket if required. Without a receipt use --address with the original raw payment address in hex. Wallet JSON contains change (address hex), funds and collateral (each ref txid#index, address hex and amount in decimal lovelace as strings). Use separate pure ADA inputs. Check the fee, change, fixed payouts and script before signing externally. If recovery collects a ledger return, wait for confirmation, refresh fee inputs and run again for a claim. This public file conveys no payment rights. The recorded payment address receives the whole outstanding balance for its key.',
   };
 }
-export function restore(input: unknown) {
+// Only the disposable local ledger passes another snapshot reader.
+export function restore(input: unknown, open: (snapshot: unknown) => Campaign = campaign) {
   // Strict: `verify` vouches for the whole file, so an added field must not pass.
   const b = z
     .strictObject({
@@ -328,7 +329,7 @@ export function restore(input: unknown) {
       instructions: z.string(),
     })
     .parse(input);
-  const c = campaign(b.snapshot);
+  const c = open(b.snapshot);
   check(
     c.id === b.campaignId &&
       c.address === b.address &&

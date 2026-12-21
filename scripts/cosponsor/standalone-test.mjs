@@ -120,6 +120,11 @@ function exercise(outcome) {
   };
   const id = run(['verify', '--bundle', 'receipt.json']).id;
   assert.equal(id, c.id);
+  // RECOVERY.md's table tells users what to do from the phase that inspect prints.
+  const shown = outcome === 'claim' ? 'Claimable' : 'Refundable';
+  assert.equal(run(['inspect', '--bundle', 'receipt.json']).phase, shown);
+  const direct = run(['inspect', '--bundle', 'campaign.json', '--kupo', 'http://127.0.0.1:99']);
+  assert.equal(direct.phase, shown);
   const walletFile = `${outcome}-wallet.json`;
   const restored = run([
     'wallet',

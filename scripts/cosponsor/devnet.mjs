@@ -22,6 +22,7 @@ import { createHash } from 'node:crypto';
 import { bech32 } from 'bech32';
 import { buildInfoActionMetadata } from '../../src/lib/governance/infoActionMetadata.ts';
 import { CBOR, Transaction } from '@evolution-sdk/evolution';
+import { z } from 'zod';
 import { sources } from './independent.mjs';
 import {
   instantiate,
@@ -32,12 +33,14 @@ import {
   reference,
   readDatum,
   locked,
+  snapshotSchema,
 } from '../../src/lib/cosponsor/campaign.ts';
 import { buildAt, set } from '../../src/lib/cosponsor/builder.ts';
 import {
   bundle,
   json,
-  receiptSchema,
+  newNonce,
+  restore,
   event,
   historyView,
   reconcile,
@@ -57,6 +60,14 @@ const epochSlots = rapid ? 200 : 750;
 // at its shortest horizon. A 50-slot TTL can fail with PastHorizon there.
 const validity = rapid ? 25 : 60;
 const started = performance.now();
+// The published bundle parser and snapshot schema, with the local genesis in
+// place of Preprod's. Parsing also puts the keys in the committed order.
+const localSnapshot = snapshotSchema.extend({
+  network: z.literal('local'),
+  magic: z.literal(42),
+  epoch: z.number().int().nonnegative(),
+});
+const local = s => instantiate(localSnapshot.parse(s));
 
 // The public CLI has no network switch. This test-only child process uses
 // the same command with the disposable ledger's genesis and clock.
@@ -64,14 +75,7 @@ if (process.argv[2] === '--local-recovery') {
   process.argv.splice(2, 1);
   await runCli({
     connect: opts => sources(opts, true),
-    parseBundle: b => {
-      assert.equal(b.snapshot.network, 'local');
-      assert.equal(b.snapshot.magic, 42);
-      const c = instantiate(b.snapshot);
-      const receipt = receiptSchema.parse(b.receipt);
-      assert.deepEqual(bundle(c, receipt), b);
-      return { c, receipt };
-    },
+    parseBundle: b => restore(b, local),
     buildUnsigned: (c, ctx, w, a) =>
       buildAt(
         c,
@@ -465,8 +469,9 @@ try {
       reserve: '6000000',
       anchorUrl: `ipfs://${cid}`,
       anchorHash: metadata.hash,
+      nonce: newNonce(),
     };
-    const c = instantiate(s);
+    const c = local(s);
     const evidence = {
       templateHash: c.templateHash,
       campaign: c.id,
@@ -502,7 +507,13 @@ try {
     if (recovering && (!action.keys || action.keys.length === 1)) {
       const ref = pool.current.ref.split('#')[0];
       write('receipt.json', bundle(pool.c, pool.receipts[i]));
+      write('campaign.json', bundle(pool.c));
       write('wallet.json', JSON.parse(json(w)));
+      // Wallet 1 refunds and claims as RECOVERY.md says to without Kupo or a receipt.
+      const exported =
+        i === 0 && action.keys
+          ? ['campaign.json', '--address', encodeBech32('addr_test', bytes(w.change))]
+          : ['receipt.json'];
       const review = JSON.parse(
         run(
           process.execPath,
@@ -519,7 +530,7 @@ try {
           '--wallet',
           'wallet.json',
           '--bundle',
-          'receipt.json',
+          ...exported,
           '--out',
           `${ref}.tx`,
         ),
