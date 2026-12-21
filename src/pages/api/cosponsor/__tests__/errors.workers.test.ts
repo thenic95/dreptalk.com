@@ -32,8 +32,8 @@ function call(id: string, body: string, user: string | null = null) {
   } as never);
 }
 // A pledge the route accepts. The tests change one thing at a time.
-function pledgeRequest() {
-  const tx = build(c, l.context(), wallet, pledge(1, 400000000n));
+function pledgeRequest(slot = l.h.slot) {
+  const tx = build(c, { ...l.context(), slot }, wallet, pledge(1, 400000000n));
   ogmios = {
     result: tx.purposes.map(x => ({
       validator: { purpose: x.tag, index: x.index },
@@ -43,7 +43,7 @@ function pledgeRequest() {
   return json({
     snapshot: c.s,
     wallet,
-    slot: l.h.slot,
+    slot,
     txId: tx.txId,
     kind: 'pledge',
     amount: '400000000',
@@ -126,6 +126,14 @@ describe('evaluation refusals', () => {
     expect(lines[3]).toMatch(/^\[cosponsor\] evaluate refused: /);
     expect(lines).toHaveLength(4);
     expect(JSON.stringify(warn.mock.calls)).not.toContain(TOKEN);
+  });
+
+  it('refuses a preview made for a later slot than the chain has reached', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    expect((await call('evaluate', pledgeRequest())).status).toBe(200);
+    const res = await call('evaluate', pledgeRequest(l.h.slot + 1));
+    expect([res.status, await res.json()]).toEqual([409, { error: GENERIC }]);
+    expect(warn.mock.calls).toEqual([['[cosponsor] evaluate refused: Stale preview.']]);
   });
 
   it('asks a signed-out user to sign in before opening a campaign', async () => {
