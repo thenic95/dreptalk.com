@@ -208,7 +208,16 @@ const handle: APIRoute = async ({ request, locals, params, url }) => {
     if (metadata && !(await register(db, c, metadata, Date.now(), PENDING_OPENINGS)))
       return reply({ error: TOO_MANY }, 429);
     return reply({ txId: tx.txId, fundingPaused });
-  } catch {
+  } catch (e) {
+    // Reasons come from check(), zod and the Koios wrapper. None holds the token.
+    const reason = e instanceof Error ? e.message : 'Unknown error';
+    console.warn(`[cosponsor] ${id} refused: ${reason.slice(0, 200)}`);
+    if (reason.startsWith('Sign in ')) return reply({ error: reason }, 403);
+    if (
+      reason.startsWith('Preprod chain data unavailable') ||
+      (e instanceof Error && e.name === 'TimeoutError')
+    )
+      return reply({ error: 'Preprod chain data unavailable. Try again shortly.' }, 503);
     return reply(
       {
         error:

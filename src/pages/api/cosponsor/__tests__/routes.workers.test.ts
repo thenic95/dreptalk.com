@@ -179,7 +179,7 @@ describe('CoSponsor API', () => {
     const l = ledger();
     mockSource(l);
     expect((await call('wallet', wallet, 'author')).status).toBe(200);
-    expect((await call('wallet', wallet)).status).toBe(409);
+    expect((await call('wallet', wallet)).status).toBe(403);
     await env.DB.prepare(
       'INSERT INTO gov_action_metadata(hash,cid,body,created_at) VALUES (?,?,?,?)',
     )
