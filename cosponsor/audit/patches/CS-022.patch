@@ -1,0 +1,93 @@
+diff --git a/src/components/cosponsor/Shared.dom.test.tsx b/src/components/cosponsor/Shared.dom.test.tsx
+new file mode 100644
+index 0000000..0200c85
+--- /dev/null
++++ b/src/components/cosponsor/Shared.dom.test.tsx
+@@ -0,0 +1,44 @@
++// @vitest-environment happy-dom
++import { cleanup, render, screen } from '@testing-library/react';
++import { afterEach, describe, expect, it } from 'vitest';
++import { c, cutoffSlot, metadata, params, s } from '@/lib/cosponsor/__tests__/example.js';
++import { freeze } from '@/lib/cosponsor/chain.js';
++import { Proposal } from './Shared.js';
++
++afterEach(cleanup);
++describe('Frozen proposal text', () => {
++  it('shows direction overrides and invisible characters as codes', () => {
++    const body = {
++      title: 'Fund \u202edlrow olleh',
++      abstract: 'addr_test1\u200bqq',
++      motivation: '\u202eMotivation',
++      rationale: 'Plain',
++    };
++    const m = JSON.stringify({ body });
++    render(
++      <Proposal c={freeze(params, s.seed, 'test', s.anchorUrl, m, cutoffSlot)} metadata={m} />,
++    );
++    expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('Fund \\u202edlrow olleh');
++    expect(screen.getByText(/^addr_test1/).textContent).toBe('addr_test1\\u200bqq');
++    const exact = document.querySelector('pre')!.textContent!;
++    expect(exact).not.toMatch(/[\u202a-\u202e\u200b]/);
++    // The codes are JSON escapes, so the shown metadata still parses to the same proposal.
++    expect(JSON.parse(exact)).toEqual({ body });
++    expect(screen.getByRole('note').textContent).toBe(
++      'This proposal contains invisible or direction-changing characters. They are shown as \\u codes.',
++    );
++  });
++  it('leaves ordinary text, accents and other scripts unchanged', () => {
++    render(<Proposal c={c} metadata={metadata} />);
++    expect(screen.queryByRole('note')).toBeNull();
++    expect(document.querySelector('pre')!.textContent).toBe(metadata);
++    cleanup();
++    const body = { title: 'Résumé · مرحبا · 日本', abstract: 'a', motivation: 'b', rationale: 'c' };
++    const m = JSON.stringify({ body });
++    render(
++      <Proposal c={freeze(params, s.seed, 'test', s.anchorUrl, m, cutoffSlot)} metadata={m} />,
++    );
++    expect(screen.getByRole('heading', { level: 2 }).textContent).toBe(body.title);
++    expect(screen.queryByRole('note')).toBeNull();
++  });
++});
+diff --git a/src/components/cosponsor/Shared.tsx b/src/components/cosponsor/Shared.tsx
+index b1311de..dabcb0a 100644
+--- a/src/components/cosponsor/Shared.tsx
++++ b/src/components/cosponsor/Shared.tsx
+@@ -15,6 +15,11 @@ export const range = (r: NonNullable<PledgeRange>) =>
+   r.to === null
+     ? `exactly ${tADA(r.exact)}`
+     : `${tADA(r.from)} to ${tADA(r.to)}, or exactly ${tADA(r.exact)}`;
++// Direction overrides, embeddings, isolates and invisible characters change
++// how frozen text reads without changing its bytes. Show them as codes.
++const HIDDEN = /[\u00ad\u061c\u180e\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff]/;
++export const visible = (t: string) =>
++  t.replace(new RegExp(HIDDEN, 'g'), ch => `\\u${ch.charCodeAt(0).toString(16).padStart(4, '0')}`);
+ export function useAction() {
+   const lock = useRef(lockOnce());
+   const [busy, setBusy] = useState(false);
+@@ -106,15 +111,21 @@ export function Proposal({ c, metadata }: { c: Campaign; metadata: string }) {
+   return (
+     <section className="cs-panel">
+       <p className="cs-label">Frozen Info Action · v{c.s.version}</p>
+-      <h2>{body.title}</h2>
+-      <p className="cs-pre">{body.abstract}</p>
++      {HIDDEN.test(metadata) && (
++        <p role="note" className="cs-warning">
++          This proposal contains invisible or direction-changing characters. They are shown as \u
++          codes.
++        </p>
++      )}
++      <h2>{visible(body.title)}</h2>
++      <p className="cs-pre">{visible(body.abstract)}</p>
+       <details>
+         <summary>Motivation, rationale and exact metadata</summary>
+         <h3>Motivation</h3>
+-        <p className="cs-pre">{body.motivation}</p>
++        <p className="cs-pre">{visible(body.motivation)}</p>
+         <h3>Rationale</h3>
+-        <p className="cs-pre">{body.rationale}</p>
+-        <pre>{metadata}</pre>
++        <p className="cs-pre">{visible(body.rationale)}</p>
++        <pre>{visible(metadata)}</pre>
+       </details>
+       <dl>
+         <dt>Campaign script</dt>

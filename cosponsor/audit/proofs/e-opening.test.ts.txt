@@ -1,0 +1,196 @@
+// @vitest-environment happy-dom
+// Workstream E: the opening path. Both leads drive the real openReview() and
+// sign() with fixture replies for the DRepTalk API and a CIP-30 wallet double.
+import { Storage } from 'happy-dom';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { bytesToHex as hex, hexToBytes as bytes } from '../../crypto/hex.js';
+import { cutoffSlot, metadata, params, slot, url, wallet } from '../__tests__/example.js';
+import { bridge } from '../__tests__/wallet.js';
+import { build } from '../builder.js';
+import {
+  digest,
+  encode,
+  epochStart,
+  preprodMs,
+  reference,
+  transition,
+  initial,
+} from '../campaign.js';
+import { head, type Koios } from '../chain.js';
+import { type FormFields, openReview, sign, type Review } from '../client.js';
+import { getPending, pendingKey } from '../wallet.js';
+
+beforeEach(() => {
+  vi.stubGlobal('localStorage', new Storage());
+  vi.spyOn(Date, 'now').mockReturnValue(preprodMs(slot));
+});
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+const fields: FormFields = {
+  title: 'T',
+  abstract: 'A',
+  motivation: 'M',
+  rationale: 'R',
+  references: [],
+  surveyRef: '',
+  signAsAuthor: false,
+  authorName: '',
+};
+const until = new Date(preprodMs(cutoffSlot)).toISOString().slice(0, 16);
+const hash = digest(new TextEncoder().encode(metadata));
+
+// Fixture DRepTalk API. `head` carries the chain parameters, `evaluate` echoes
+// the ID of the transaction the browser asked about.
+function api(headParams = params) {
+  let review: Review | undefined;
+  vi.stubGlobal('fetch', async (path: string, init?: RequestInit) => {
+    const key = path.split('?')[0].split('/').pop();
+    if (key === 'wallet') return Response.json({ verified: true });
+    if (key === 'metadata') return Response.json({ anchorHash: hash, anchorUrl: url });
+    if (key === 'evaluate') {
+      const req = JSON.parse(String(init?.body));
+      return Response.json({ txId: req.txId, fundingPaused: false });
+    }
+    return Response.json({ metadata, params: headParams, slot, url, fundingPaused: false });
+  });
+  return {
+    open: async () => (review = await openReview('test', fields, 'lace', until)),
+    last: () => review!,
+  };
+}
+const coin = (ref: string, address: string, amount: bigint) =>
+  hex(encode([reference(ref), [bytes(address), amount]]));
+const inputs = (r: Review) =>
+  ((r.tx.body.get(0n) as { value: [Uint8Array, bigint][] }).value).map(
+    ([id, i]) => `${hex(id)}#${i}`,
+  );
+
+describe('E-01 opening lock keyed on the wallet output', () => {
+  it('control: a retry from the same output is refused while the first opening is valid', async () => {
+    const b = bridge();
+    vi.stubGlobal('cardano', b.extensions);
+    const flow = api();
+    b.api.submitTx.mockRejectedValueOnce(new Error('timeout'));
+    const first = await flow.open();
+    await expect(sign(first, vi.fn())).rejects.toThrow('Relay confirmation unavailable.');
+    const second = await flow.open();
+    expect(second.c.id).not.toBe(first.c.id);
+    await expect(sign(second, vi.fn())).rejects.toThrow(
+      'An earlier opening is still pending. Wait a few minutes before retrying.',
+    );
+    expect(b.api.signTx).toHaveBeenCalledOnce();
+  });
+
+  it('a wallet that offers another output signs and relays a second opening while the first is valid', async () => {
+    const b = bridge();
+    vi.stubGlobal('cardano', b.extensions);
+    const flow = api();
+    b.api.submitTx.mockRejectedValueOnce(new Error('timeout'));
+    const first = await flow.open();
+    await expect(sign(first, vi.fn())).rejects.toThrow('Relay confirmation unavailable.');
+    expect(getPending(window.localStorage, first.c.id)?.ttl).toBe(first.tx.ttl);
+    // The wallet hides the output its own pending transaction spends. CIP-30
+    // leaves this to the wallet. Another large output is now the largest.
+    const collateral = (await b.api.getUtxos())![1];
+    b.api.getUtxos.mockResolvedValue([
+      coin(`${'34'.repeat(32)}#1`, b.payment, 9_000_000_000n),
+      collateral,
+    ]);
+    const second = await flow.open();
+    expect(second.c.s.seed).not.toBe(first.c.s.seed);
+    await sign(second, vi.fn());
+    expect(b.api.signTx).toHaveBeenCalledTimes(2);
+    expect(b.api.submitTx).toHaveBeenCalledTimes(2);
+    // Different seeds and no shared spend input: the ledger can confirm both.
+    const shared = inputs(first).filter(x => inputs(second).includes(x));
+    expect(shared).toEqual([]);
+    // Each opening locks setup ADA for good: reserve plus stake deposit.
+    expect(second.tx.setup).toBe(8_000_000n);
+    expect(preprodMs(first.tx.ttl)).toBeGreaterThan(Date.now());
+    expect(window.localStorage.getItem(pendingKey(first.c.s.seed))).not.toBeNull();
+  });
+});
+
+describe('E-02 governance parameters frozen at opening are not checked for plausibility', () => {
+  it('control: the observed Preprod lifetime gives a return about 40 days after the epoch', async () => {
+    vi.stubGlobal('cardano', bridge().extensions);
+    const review = await api().open();
+    expect(review.c.s.lifetime).toBe(6);
+    expect(review.c.s.earliestReturnMs).toBe(preprodMs(epochStart(params.epoch_no + 8)));
+  });
+
+  it('a hostile source can freeze a 1,000 epoch lifetime and the opener can sign it', async () => {
+    const b = bridge();
+    vi.stubGlobal('cardano', b.extensions);
+    const hostile = { ...params, gov_action_lifetime: 1000 };
+    const review = await api(hostile).open();
+    expect(review.c.s.lifetime).toBe(1000);
+    const years = (review.c.s.earliestReturnMs - review.c.s.cutoffMs) / (365.25 * 86400000);
+    expect(years).toBeGreaterThan(11);
+    await sign(review, vi.fn());
+    expect(b.api.signTx).toHaveBeenCalledOnce();
+    expect(b.api.submitTx).toHaveBeenCalledOnce();
+
+    // Contributors' builds compare the same source's parameters with the
+    // snapshot, so a persistent hostile source passes the funding check.
+    const c = review.c;
+    const ctx = (state = initial()) => ({
+      params: hostile,
+      slot,
+      rewards: 0n,
+      registered: true,
+      current: { ref: `${review.tx.txId}#0`, state },
+    });
+    const w = { ...wallet, funds: { ...wallet.funds, ref: `${'56'.repeat(32)}#0` } };
+    const target = BigInt(c.s.target);
+    const full = build(c, ctx(), w, {
+      kind: 'pledge',
+      credit: { address: w.funds.address, amount: target },
+    });
+    const submitted = build(c, ctx(full.next), w, { kind: 'submit' });
+    expect(submitted.next.stage).toBe('Submitted');
+    // The ledger returns the deposit after the real lifetime. Collection is
+    // refused until the frozen date, and a submitted pool has no refund path.
+    const realReturn = preprodMs(epochStart(params.epoch_no + 8));
+    expect(() =>
+      transition(c.s, submitted.next, { kind: 'collect-return' }, realReturn, target),
+    ).toThrow('Waiting for the ledger return.');
+    expect(() =>
+      transition(c.s, submitted.next, { kind: 'refund', keys: ['00'] }, realReturn, 0n),
+    ).toThrow('No payment available.');
+  });
+
+  it('the Worker head() accepts the same parameters from Koios', async () => {
+    const tip = [
+      { abs_slot: slot, epoch_no: params.epoch_no, hash: '55'.repeat(32), block_height: 1 },
+    ];
+    const koios: Koios = async path =>
+      path === 'tip' ? tip : [{ ...params, gov_action_lifetime: 1000 }];
+    expect((await head(koios)).params.gov_action_lifetime).toBe(1000);
+  });
+});
+
+describe('Snapshot fields frozen at opening from /head', () => {
+  it('a false epoch is refused by the schedule check; a false deposit becomes the target', async () => {
+    vi.stubGlobal('cardano', bridge().extensions);
+    await expect(api({ ...params, epoch_no: params.epoch_no + 1 }).open()).rejects.toThrow(
+      'Campaign must open and submit in its frozen Preprod epoch.',
+    );
+    const review = await api({ ...params, gov_action_deposit: '900000000' }).open();
+    expect(review.c.s.target).toBe('900000000');
+    // The proposal then carries 900 tADA; the ledger checks the real deposit
+    // at submission (not run here), so the round can only end in refunds.
+    expect(review.c.procedureHex).toContain(BigInt(900_000_000).toString(16));
+  });
+  it('a false key deposit changes the shown stake registration and the change, not the fee', async () => {
+    vi.stubGlobal('cardano', bridge().extensions);
+    const honest = await api().open();
+    const review = await api({ ...params, key_deposit: '20000000' }).open();
+    expect(review.tx.setup - honest.tx.setup).toBe(18_000_000n);
+    expect(honest.tx.changeAmount - review.tx.changeAmount).toBe(18_000_000n);
+    expect(review.tx.fee).toBe(honest.tx.fee);
+  });
+});

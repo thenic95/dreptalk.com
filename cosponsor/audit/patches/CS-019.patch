@@ -1,0 +1,132 @@
+diff --git a/scripts/cosponsor/devnet.mjs b/scripts/cosponsor/devnet.mjs
+index 597a3fa3b6750318c3d2ec54926d945f101aa3bd..d5ada7269a89ef0d1cfe647042f2898817049d4b 100644
+--- a/scripts/cosponsor/devnet.mjs
++++ b/scripts/cosponsor/devnet.mjs
+@@ -22,6 +22,7 @@ import { createHash } from 'node:crypto';
+ import { bech32 } from 'bech32';
+ import { buildInfoActionMetadata } from '../../src/lib/governance/infoActionMetadata.ts';
+ import { CBOR, Transaction } from '@evolution-sdk/evolution';
++import { z } from 'zod';
+ import { sources } from './independent.mjs';
+ import {
+   instantiate,
+@@ -32,12 +33,14 @@ import {
+   reference,
+   readDatum,
+   locked,
++  snapshotSchema,
+ } from '../../src/lib/cosponsor/campaign.ts';
+ import { buildAt, set } from '../../src/lib/cosponsor/builder.ts';
+ import {
+   bundle,
+   json,
+-  receiptSchema,
++  newNonce,
++  restore,
+   event,
+   historyView,
+   reconcile,
+@@ -57,6 +60,14 @@ const epochSlots = rapid ? 200 : 750;
+ // at its shortest horizon. A 50-slot TTL can fail with PastHorizon there.
+ const validity = rapid ? 25 : 60;
+ const started = performance.now();
++// The published bundle parser and snapshot schema, with the local genesis in
++// place of Preprod's. Parsing also puts the keys in the committed order.
++const localSnapshot = snapshotSchema.extend({
++  network: z.literal('local'),
++  magic: z.literal(42),
++  epoch: z.number().int().nonnegative(),
++});
++const local = s => instantiate(localSnapshot.parse(s));
+ 
+ // The public CLI has no network switch. This test-only child process uses
+ // the same command with the disposable ledger's genesis and clock.
+@@ -64,14 +75,7 @@ if (process.argv[2] === '--local-recovery') {
+   process.argv.splice(2, 1);
+   await runCli({
+     connect: opts => sources(opts, true),
+-    parseBundle: b => {
+-      assert.equal(b.snapshot.network, 'local');
+-      assert.equal(b.snapshot.magic, 42);
+-      const c = instantiate(b.snapshot);
+-      const receipt = receiptSchema.parse(b.receipt);
+-      assert.deepEqual(bundle(c, receipt), b);
+-      return { c, receipt };
+-    },
++    parseBundle: b => restore(b, local),
+     buildUnsigned: (c, ctx, w, a) =>
+       buildAt(
+         c,
+@@ -465,8 +469,9 @@ try {
+       reserve: '6000000',
+       anchorUrl: `ipfs://${cid}`,
+       anchorHash: metadata.hash,
++      nonce: newNonce(),
+     };
+-    const c = instantiate(s);
++    const c = local(s);
+     const evidence = {
+       templateHash: c.templateHash,
+       campaign: c.id,
+@@ -502,7 +507,13 @@ try {
+     if (recovering && (!action.keys || action.keys.length === 1)) {
+       const ref = pool.current.ref.split('#')[0];
+       write('receipt.json', bundle(pool.c, pool.receipts[i]));
++      write('campaign.json', bundle(pool.c));
+       write('wallet.json', JSON.parse(json(w)));
++      // Wallet 1 refunds and claims as RECOVERY.md says to without Kupo or a receipt.
++      const exported =
++        i === 0 && action.keys
++          ? ['campaign.json', '--address', encodeBech32('addr_test', bytes(w.change))]
++          : ['receipt.json'];
+       const review = JSON.parse(
+         run(
+           process.execPath,
+@@ -519,7 +530,7 @@ try {
+           '--wallet',
+           'wallet.json',
+           '--bundle',
+-          'receipt.json',
++          ...exported,
+           '--out',
+           `${ref}.tx`,
+         ),
+diff --git a/scripts/cosponsor/standalone-test.mjs b/scripts/cosponsor/standalone-test.mjs
+index 964c42c3c376da4448b63f8d7f780c609554ec1d..328db72f8874547a846a49bf3cf53b17176b5a8a 100644
+--- a/scripts/cosponsor/standalone-test.mjs
++++ b/scripts/cosponsor/standalone-test.mjs
+@@ -120,6 +120,11 @@ function exercise(outcome) {
+   };
+   const id = run(['verify', '--bundle', 'receipt.json']).id;
+   assert.equal(id, c.id);
++  // RECOVERY.md's table tells users what to do from the phase that inspect prints.
++  const shown = outcome === 'claim' ? 'Claimable' : 'Refundable';
++  assert.equal(run(['inspect', '--bundle', 'receipt.json']).phase, shown);
++  const direct = run(['inspect', '--bundle', 'campaign.json', '--kupo', 'http://127.0.0.1:99']);
++  assert.equal(direct.phase, shown);
+   const walletFile = `${outcome}-wallet.json`;
+   const restored = run([
+     'wallet',
+diff --git a/src/lib/cosponsor/chain.ts b/src/lib/cosponsor/chain.ts
+index b72f4e91b187a757dd50e322def480f0221436f9..34fb5bf6db2657898a9ba38b933f64b660278b28 100644
+--- a/src/lib/cosponsor/chain.ts
++++ b/src/lib/cosponsor/chain.ts
+@@ -312,7 +312,8 @@ export function bundle(c: Campaign, receipt?: Receipt) {
+       'Match campaignId to the script on your confirmed Preprod pledge. With the verified recovery tool, run node recover.mjs inspect --bundle receipt.json then node recover.mjs recover --bundle receipt.json --wallet wallet.json --out unsigned.tx. Set --kupo and --ogmios to independent chain sources and --socket to a Preprod node socket if required. Without a receipt use --address with the original raw payment address in hex. Wallet JSON contains change (address hex), funds and collateral (each ref txid#index, address hex and amount in decimal lovelace as strings). Use separate pure ADA inputs. Check the fee, change, fixed payouts and script before signing externally. If recovery collects a ledger return, wait for confirmation, refresh fee inputs and run again for a claim. This public file conveys no payment rights. The recorded payment address receives the whole outstanding balance for its key.',
+   };
+ }
+-export function restore(input: unknown) {
++// Only the disposable local ledger passes another snapshot reader.
++export function restore(input: unknown, open: (snapshot: unknown) => Campaign = campaign) {
+   // Strict: `verify` vouches for the whole file, so an added field must not pass.
+   const b = z
+     .strictObject({
+@@ -328,7 +329,7 @@ export function restore(input: unknown) {
+       instructions: z.string(),
+     })
+     .parse(input);
+-  const c = campaign(b.snapshot);
++  const c = open(b.snapshot);
+   check(
+     c.id === b.campaignId &&
+       c.address === b.address &&

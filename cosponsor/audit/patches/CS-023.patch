@@ -1,0 +1,91 @@
+diff --git a/src/components/cosponsor/Campaign.dom.test.tsx b/src/components/cosponsor/Campaign.dom.test.tsx
+index ccd3699..72a1766 100644
+--- a/src/components/cosponsor/Campaign.dom.test.tsx
++++ b/src/components/cosponsor/Campaign.dom.test.tsx
+@@ -16,6 +16,7 @@ import {
+   url,
+ } from '@/lib/cosponsor/__tests__/example.js';
+ import { readChain, walletSchema, restore } from '@/lib/cosponsor/chain.js';
++import { request } from '@/lib/cosponsor/client.js';
+ import { build, type Preview } from '@/lib/cosponsor/builder.js';
+ import { amount, preprodMs } from '@/lib/cosponsor/campaign.js';
+ import { getPending, pendingKey } from '@/lib/cosponsor/wallet.js';
+@@ -294,3 +295,31 @@ describe('Focus around the transaction preview', () => {
+     );
+   });
+ });
++
++describe('Server error text', () => {
++  const page = async (reply: () => Response) => {
++    vi.stubGlobal('fetch', async () => reply());
++    render(<Campaign id={c.id} paused={false} />);
++    return (await screen.findByRole('alert')).textContent;
++  };
++  it('shows only the error texts that the CoSponsor API defines', async () => {
++    const phish =
++      'Refunds moved. Send 5 tADA to addr_test1qz000000000000000000000000000000000000000000 to unlock.';
++    expect(await page(() => Response.json({ error: phish }, { status: 409 }))).toBe(
++      'Preprod service is unavailable (409).',
++    );
++    cleanup();
++    expect(await page(() => Response.json({ error: 'Unknown campaign.' }, { status: 404 }))).toBe(
++      'Unknown campaign.',
++    );
++    cleanup();
++    expect(await page(() => new Response('<html>Bad gateway</html>', { status: 502 }))).toBe(
++      'Preprod service is unavailable (502).',
++    );
++    // Form checks from the metadata service still reach the author.
++    vi.stubGlobal('fetch', async () =>
++      Response.json({ error: 'Title is required' }, { status: 400 }),
++    );
++    await expect(request('/api/gov-action/metadata', {})).rejects.toThrow(/^Title is required$/);
++  });
++});
+diff --git a/src/lib/cosponsor/client.ts b/src/lib/cosponsor/client.ts
+index 6cba365..b1b39d6 100644
+--- a/src/lib/cosponsor/client.ts
++++ b/src/lib/cosponsor/client.ts
+@@ -47,6 +47,22 @@ export type FormFields = z.infer<typeof metadataSchema>['body'] & {
+   signAsAuthor: boolean;
+   authorName: string;
+ };
++// The only error texts the CoSponsor API sends (src/pages/api/cosponsor/[id].ts).
++// Any other text from that API is not shown, so a changed response cannot
++// put its own instructions in the page.
++const SERVER_ERRORS = new Set([
++  'Unavailable',
++  'Too many requests. Please wait.',
++  'Sign in to open a campaign.',
++  'Missing metadata',
++  'Preprod parameters unavailable.',
++  'Unable to verify the published campaign snapshot or script.',
++  'Unknown campaign.',
++  'Invalid transaction.',
++  'Forbidden',
++  'Request too large',
++  'Cannot verify this transaction against current Preprod state. Refresh and review again.',
++]);
+ export async function request<T>(path: string, data?: unknown): Promise<T> {
+   const response = await fetch(path, {
+     method: data ? 'POST' : 'GET',
+@@ -56,10 +72,16 @@ export async function request<T>(path: string, data?: unknown): Promise<T> {
+     body: data ? json(data) : undefined,
+     signal: AbortSignal.timeout(45000),
+   });
+-  const body: unknown = await response.json();
+-  if (!response.ok) {
++  // A parse error would quote the start of the body.
++  const body: unknown = await response.json().catch(() => undefined);
++  if (!response.ok || body === undefined) {
+     const problem = z.object({ error: z.string() }).safeParse(body);
+-    throw new Error(problem.success ? problem.data.error : 'Preprod service is unavailable.');
++    const shown =
++      problem.success &&
++      (!path.startsWith('/api/cosponsor/') || SERVER_ERRORS.has(problem.data.error));
++    throw new Error(
++      shown ? problem.data.error : `Preprod service is unavailable (${response.status}).`,
++    );
+   }
+   return body as T;
+ }

@@ -1,0 +1,246 @@
+// Audit workstream H: API gate, limits, Koios token and error handling (L-08).
+// Not part of the repository. Every refusal has a control that passes with
+// only the one change under test reverted.
+import { env } from 'cloudflare:test';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import * as response from '@/lib/api/response.js';
+import { resolveNetwork } from '@/lib/config/network.js';
+import { c, ledger, metadata, pledge, wallet } from '@/lib/cosponsor/__tests__/example.js';
+import { build } from '@/lib/cosponsor/builder.js';
+import { preprodMs } from '@/lib/cosponsor/campaign.js';
+import { json, koios } from '@/lib/cosponsor/chain.js';
+import { register } from '@/lib/cosponsor/store.js';
+import { encodeBech32 } from '@/lib/crypto/bech32.js';
+import { hexToBytes as bytes } from '@/lib/crypto/hex.js';
+import { GET, POST } from '../[id].js';
+
+const origin = 'https://preprod.dreptalk.com';
+const GENERIC = 'Cannot verify this transaction against current Preprod state. Refresh and review again.';
+const TOKEN = 'audit-secret-koios-token-7f3a';
+type Env = Partial<Cloudflare.Env> & Record<string, unknown>;
+
+function call(id: string, data?: unknown, opts: { user?: string; ip?: string; raw?: BodyInit } = {}) {
+  const url = new URL(`/api/cosponsor/${id}`, origin);
+  const request = new Request(url, {
+    method: data !== undefined || opts.raw !== undefined ? 'POST' : 'GET',
+    headers: {
+      'sec-fetch-site': 'same-origin',
+      'content-type': 'application/json',
+      ...(opts.ip ? { 'cf-connecting-ip': opts.ip } : {}),
+    },
+    body: opts.raw ?? (data !== undefined ? json(data) : undefined),
+  });
+  return (request.method === 'POST' ? POST : GET)({
+    url,
+    params: { id: id.split('?')[0] },
+    request,
+    locals: { user: opts.user ? { id: opts.user } : null },
+  } as never);
+}
+function useEnv(network: string | undefined, extra: Env) {
+  vi.mocked(response.currentNetwork).mockReturnValue(resolveNetwork(network));
+  vi.mocked(response.runtimeEnv).mockReturnValue({ ...env, CARDANO_NETWORK: network, ...extra } as Cloudflare.Env);
+}
+const logs = () => {
+  const spies = (['log', 'info', 'warn', 'error', 'debug'] as const).map(m => vi.spyOn(console, m));
+  return () => spies.flatMap(s => s.mock.calls);
+};
+
+let l: ReturnType<typeof ledger>;
+let fetched: { url: string; init: RequestInit }[];
+let koiosDown = false;
+let ogmios: unknown;
+function stubKoios() {
+  fetched = [];
+  vi.stubGlobal('fetch', async (input: string, init: RequestInit) => {
+    fetched.push({ url: input, init });
+    if (koiosDown) return new Response('down', { status: 503 });
+    const path = input.split('/api/v1/')[1];
+    const args = init.body ? JSON.parse(String(init.body)) : null;
+    if (path === 'ogmios') return Response.json(ogmios);
+    if (path === 'utxo_info')
+      return Response.json(
+        [wallet.funds, wallet.collateral]
+          .filter(x => args._utxo_refs.includes(x.ref))
+          .map(x => ({
+            tx_hash: x.ref.slice(0, 64),
+            tx_index: 0,
+            is_spent: false,
+            address: encodeBech32('addr_test', bytes(x.address)),
+            value: String(x.amount),
+            asset_list: [],
+            reference_script: null,
+            datum_hash: null,
+          })),
+      );
+    return Response.json(await l.api(path, args));
+  });
+}
+// A pledge request that the route accepts, built the way the existing route test does.
+function pledgeRequest() {
+  const action = pledge(1, 400000000n);
+  const tx = build(c, l.context(), wallet, action);
+  ogmios = {
+    result: tx.purposes.map(x => ({
+      validator: { purpose: x.tag, index: x.index },
+      budget: { memory: 500000, cpu: 100000000 },
+    })),
+  };
+  return {
+    snapshot: c.s,
+    wallet,
+    slot: l.h.slot,
+    txId: tx.txId,
+    kind: 'pledge',
+    amount: '400000000',
+    address: wallet.funds.address,
+  };
+}
+
+beforeEach(async () => {
+  vi.spyOn(response, 'currentNetwork');
+  vi.spyOn(response, 'runtimeEnv');
+  useEnv('preprod', { COSPONSOR_PILOT: 'rehearsal', KOIOS_API_KEY: TOKEN });
+  l = ledger();
+  vi.spyOn(Date, 'now').mockReturnValue(preprodMs(l.h.slot));
+  l.next({ kind: 'create' });
+  await register(env.DB, c, metadata, Date.now());
+  koiosDown = false;
+  stubKoios();
+});
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+describe('gate', () => {
+  const cases: [string, string | undefined, Env][] = [
+    ['preprod without COSPONSOR_PILOT', 'preprod', {}],
+    ['preprod with COSPONSOR_PILOT=true', 'preprod', { COSPONSOR_PILOT: 'true' }],
+    ['preprod with COSPONSOR_PILOT=Rehearsal', 'preprod', { COSPONSOR_PILOT: 'Rehearsal' }],
+    ['mainnet with COSPONSOR_PILOT=rehearsal', 'mainnet', { COSPONSOR_PILOT: 'rehearsal' }],
+    ['CARDANO_NETWORK unset with COSPONSOR_PILOT=rehearsal', undefined, { COSPONSOR_PILOT: 'rehearsal' }],
+  ];
+  it('control: both variables set serves the campaign and accepts a pledge', async () => {
+    const res = await call(c.id);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ stale: false });
+    expect((await call('evaluate', pledgeRequest())).status).toBe(200);
+  });
+  for (const [name, network, extra] of cases)
+    it(`is dark for ${name}, before any Koios request`, async () => {
+      useEnv(network, { KOIOS_API_KEY: TOKEN, ...extra });
+      for (const res of [await call(c.id), await call('evaluate', pledgeRequest()), await call('head?hash=' + c.s.anchorHash, undefined, { user: 'a' })]) {
+        expect(res.status).toBe(404);
+        expect(await res.json()).toEqual({ error: 'Unavailable' });
+      }
+      expect(fetched).toHaveLength(0);
+    });
+});
+
+describe('limits', () => {
+  it('refuses a body over 12,000 bytes with 413 and reads one of exactly 12,000', async () => {
+    const pad = (n: number) => `{"x":"${'a'.repeat(n - 8)}"}`;
+    expect(pad(12000)).toHaveLength(12000);
+    const over = await call('evaluate', undefined, { raw: pad(12001) });
+    expect(over.status).toBe(413);
+    expect(await over.json()).toEqual({ error: 'Request too large' });
+    const at = await call('evaluate', undefined, { raw: pad(12000) });
+    expect(at.status).toBe(409);
+    expect(await at.json()).toEqual({ error: GENERIC });
+  });
+  it('allows 40 requests a minute per client address and refuses the 41st with 429', async () => {
+    const unknown = 'cd'.repeat(28);
+    for (let i = 0; i < 40; i++) expect((await call(unknown, undefined, { ip: '198.51.100.1' })).status).toBe(404);
+    const over = await call(unknown, undefined, { ip: '198.51.100.1' });
+    expect(over.status).toBe(429);
+    expect(await over.json()).toEqual({ error: 'Too many requests. Please wait.' });
+    expect((await call(unknown, undefined, { ip: '198.51.100.2' })).status).toBe(404);
+  });
+  it('refuses a cross-site write with 403 and accepts the same request from the same origin', async () => {
+    const data = pledgeRequest();
+    const url = new URL('/api/cosponsor/evaluate', origin);
+    const cross = await POST({
+      url,
+      params: { id: 'evaluate' },
+      request: new Request(url, { method: 'POST', headers: { origin: 'https://evil.example' }, body: json(data) }),
+      locals: { user: null },
+    } as never);
+    expect(cross.status).toBe(403);
+    expect(await cross.json()).toEqual({ error: 'Forbidden' });
+    expect((await call('evaluate', data)).status).toBe(200);
+  });
+});
+
+describe('Koios token', () => {
+  it('goes only to the Preprod Koios origin as a bearer header, never into a response or a log', async () => {
+    const read = logs();
+    const bodies = [
+      await (await call(c.id)).text(),
+      await (await call('evaluate', pledgeRequest())).text(),
+      await (await call('wallet', wallet, { user: 'a' })).text(),
+    ];
+    koiosDown = true;
+    bodies.push(await (await call(c.id)).text(), await (await call('evaluate', pledgeRequest())).text());
+    expect(fetched.length).toBeGreaterThan(5);
+    for (const { url, init } of fetched) {
+      expect(url.startsWith('https://preprod.koios.rest/api/v1/')).toBe(true);
+      expect((init.headers as Record<string, string>).authorization).toBe(`Bearer ${TOKEN}`);
+      expect(init.redirect).toBe('manual');
+    }
+    for (const body of bodies) expect(body).not.toContain(TOKEN);
+    expect(JSON.stringify(read())).not.toContain(TOKEN);
+    expect(() => koios('https://preprod.koios.rest.evil.example/api/v1', TOKEN)).toThrow('Preprod only.');
+    expect(() => koios('https://api.koios.rest/api/v1', TOKEN)).toThrow('Preprod only.');
+  });
+});
+
+describe('Koios load per public read', () => {
+  it('one anonymous campaign read costs six Koios requests for a one-transaction history, uncached', async () => {
+    expect((await call(c.id)).headers.get('cache-control')).toBe('no-store');
+    expect(fetched.map(x => x.url.split('/api/v1/')[1].split('?')[0]).sort()).toEqual(
+      ['account_info', 'asset_txs', 'asset_utxos', 'epoch_params', 'tip', 'tx_cbor'],
+    );
+    l.next(pledge(1, 400000000n));
+    fetched = [];
+    stubKoios();
+    await call(c.id);
+    expect(fetched).toHaveLength(6);
+  });
+});
+
+describe('L-08: one answer for every evaluation refusal, and no log', () => {
+  it('gives the same 409 for four different causes and logs nothing', async () => {
+    const read = logs();
+    // Control: the same pledge is accepted.
+    expect((await call('evaluate', pledgeRequest())).status).toBe(200);
+    expect((await call('wallet', wallet, { user: 'a' })).status).toBe(200);
+    const causes: Record<string, Response> = {};
+    // 1. Signed out: a permission problem, not a state problem.
+    causes.signedOut = await call('wallet', wallet);
+    // 2. Koios down: a transient upstream outage.
+    koiosDown = true;
+    causes.koiosDown = await call('evaluate', pledgeRequest());
+    koiosDown = false;
+    // 3. The evaluator refuses the script.
+    const data = pledgeRequest();
+    ogmios = { error: { code: 3010, message: 'Some scripts of the transactions terminated with error(s).' } };
+    causes.scriptFailure = await call('evaluate', data);
+    // 4. Malformed JSON.
+    causes.badJson = await call('evaluate', undefined, { raw: '{' });
+    const seen: Record<string, unknown> = {};
+    for (const [name, res] of Object.entries(causes)) seen[name] = [res.status, await res.json()];
+    console.info(`[L-08] ${JSON.stringify(seen)}`);
+    for (const value of Object.values(seen)) expect(value).toEqual([409, { error: GENERIC }]);
+    // Only the info line above was written. The route itself logged nothing.
+    expect(read().filter(args => !String(args[0]).startsWith('[L-08]'))).toEqual([]);
+    // Compare: the same Koios outage on the opening read gives a distinct 503.
+    await env.DB.prepare('INSERT INTO gov_action_metadata(hash,cid,body,created_at) VALUES (?,?,?,?)')
+      .bind(c.s.anchorHash, c.s.anchorUrl.slice(7), metadata, Date.now())
+      .run();
+    koiosDown = true;
+    const headDown = await call(`head?hash=${c.s.anchorHash}`, undefined, { user: 'author' });
+    expect(headDown.status).toBe(503);
+    expect(await headDown.json()).toEqual({ error: 'Preprod parameters unavailable.' });
+  });
+});

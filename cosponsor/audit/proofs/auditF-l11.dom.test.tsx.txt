@@ -1,0 +1,128 @@
+// @vitest-environment happy-dom
+// Lead L-11 and the wider pledge guidance. Each refusal has a control that
+// uses the same page, wallet and state and differs only in the amount typed.
+import { Storage } from 'happy-dom';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { bridge } from '@/lib/cosponsor/__tests__/wallet.js';
+import { addr, c, ledger, metadata, pledge, s, slot } from '@/lib/cosponsor/__tests__/example.js';
+import { readChain } from '@/lib/cosponsor/chain.js';
+import { amount, preprodMs } from '@/lib/cosponsor/campaign.js';
+import Campaign from './Campaign.js';
+
+beforeEach(() => {
+  vi.stubGlobal('localStorage', new Storage());
+  vi.spyOn(Date, 'now').mockReturnValue(preprodMs(slot));
+});
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+const FINAL =
+  'The final slot must complete funding. Leave at least the minimum pledge or contribute the exact remainder.';
+
+// prior: amounts already credited, by key number (0 = the wallet double's own key).
+async function attempt(prior: [number, string][], typed: string) {
+  const w = bridge();
+  vi.stubGlobal('cardano', w.extensions);
+  const l = ledger();
+  l.next({ kind: 'create' });
+  for (const [k, n] of prior)
+    l.next(k ? pledge(k, amount(n)) : { kind: 'pledge', credit: { address: w.payment, amount: amount(n) } });
+  const view = await readChain(c, l.api);
+  vi.stubGlobal('fetch', async () => Response.json({ snapshot: s, metadata, view, stale: false }));
+  const page = render(<Campaign id={c.id} paused={false} />);
+  const input = await screen.findByLabelText('Pledge in test ADA');
+  const guidance = screen.getByText(/payout keys used/).textContent;
+  const remaining = screen.getByText(/remaining\.$/).textContent;
+  fireEvent.change(input, { target: { value: typed } });
+  fireEvent.click(screen.getByRole('button', { name: 'Review pledge' }));
+  let outcome = '';
+  await waitFor(() => {
+    const locked = screen.queryByText('Principal locked');
+    const alert = screen.queryByRole('alert');
+    expect(locked || alert).toBeTruthy();
+    outcome = locked
+      ? `review ${locked.nextElementSibling!.textContent}`
+      : `refused ${alert!.textContent}`;
+  });
+  page.unmount();
+  return { guidance, remaining, outcome };
+}
+
+describe('L-11: with 2 to 4 tADA missing the page names a minimum that is refused', () => {
+  it('new key, 3 tADA missing, seven slots open', async () => {
+    const shown = await attempt([[1, '997']], '2');
+    expect(shown.guidance).toBe(
+      '1 of 8 payout keys used. A first pledge is at least 2 tADA. Top-ups use the same address and start at 2 tADA. The last key must fund the exact remainder.',
+    );
+    expect(shown.remaining).toBe('3 tADA remaining.');
+    expect(shown.outcome).toBe(`refused ${FINAL}`);
+    // Control: same page and wallet, the exact remainder.
+    expect((await attempt([[1, '997']], '3')).outcome).toBe('review 3 tADA');
+    // Every amount between the stated minimum and the remainder is refused.
+    for (const n of ['2.5', '2.999999'])
+      expect((await attempt([[1, '997']], n)).outcome).toBe(`refused ${FINAL}`);
+  });
+  it('new key, 3.5 tADA missing, two slots open', async () => {
+    const prior: [number, string][] = [
+      [1, '200'],
+      [2, '200'],
+      [3, '200'],
+      [4, '200'],
+      [5, '150'],
+      [6, '46.5'],
+    ];
+    const shown = await attempt(prior, '2');
+    expect(shown.guidance).toBe(
+      '6 of 8 payout keys used. A first pledge is at least 2 tADA. Top-ups use the same address and start at 2 tADA. The last key must fund the exact remainder.',
+    );
+    expect(shown.remaining).toBe('3.5 tADA remaining.');
+    expect(shown.outcome).toBe(`refused ${FINAL}`);
+    expect((await attempt(prior, '3.5')).outcome).toBe('review 3.5 tADA');
+  });
+  it('top-up from an already credited key, 3 tADA missing', async () => {
+    const shown = await attempt([[0, '997']], '2');
+    expect(shown.guidance).toMatch(/Top-ups use the same address and start at 2 tADA\./);
+    expect(shown.outcome).toBe(`refused ${FINAL}`);
+    expect((await attempt([[0, '997']], '3')).outcome).toBe('review 3 tADA');
+  });
+  it('at exactly 4 tADA missing, 2 is accepted but 3 is refused', async () => {
+    expect((await attempt([[1, '996']], '2')).outcome).toBe('review 2 tADA');
+    expect((await attempt([[1, '996']], '3')).outcome).toBe(`refused ${FINAL}`);
+  });
+});
+
+describe('Wider: the page never states the upper limit, and the refusal blames the final slot', () => {
+  it('100 tADA missing with seven slots open: 99 is refused as if it were the final slot', async () => {
+    const shown = await attempt([[1, '900']], '99');
+    expect(shown.guidance).toBe(
+      '1 of 8 payout keys used. A first pledge is at least 14.285715 tADA. Top-ups use the same address and start at 2 tADA. The last key must fund the exact remainder.',
+    );
+    expect(shown.remaining).toBe('100 tADA remaining.');
+    expect(shown.outcome).toBe(`refused ${FINAL}`);
+    // Controls: 98 leaves the minimum, 100 is the exact remainder.
+    expect((await attempt([[1, '900']], '98')).outcome).toBe('review 98 tADA');
+    expect((await attempt([[1, '900']], '100')).outcome).toBe('review 100 tADA');
+  });
+  it('the wallet is connected before the amount is checked', async () => {
+    const w = bridge();
+    const enable = w.entry.enable;
+    vi.stubGlobal('cardano', w.extensions);
+    const l = ledger();
+    l.next({ kind: 'create' });
+    l.next(pledge(1, amount('997')));
+    const view = await readChain(c, l.api);
+    vi.stubGlobal('fetch', async () => Response.json({ snapshot: s, metadata, view, stale: false }));
+    render(<Campaign id={c.id} paused={false} />);
+    fireEvent.change(await screen.findByLabelText('Pledge in test ADA'), {
+      target: { value: '2' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Review pledge' }));
+    await screen.findByRole('alert');
+    expect(enable).toHaveBeenCalledTimes(1);
+    expect(w.api.getUtxos).toHaveBeenCalled();
+    void addr;
+  });
+});

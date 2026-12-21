@@ -1,0 +1,91 @@
+diff --git a/scripts/cosponsor/independent.mjs b/scripts/cosponsor/independent.mjs
+index dc4c35347160044c884c8e5680a64e0d88cf128f..ccbf5fb0a961a9e76e0c53f04a67a9bddabe4900 100644
+--- a/scripts/cosponsor/independent.mjs
++++ b/scripts/cosponsor/independent.mjs
+@@ -22,20 +22,27 @@ export function rawAddress(address) {
+   check(prefix === 'addr_test' && ADDRESS.test(raw), 'Expected a testnet key address.');
+   return raw;
+ }
+-async function request(url, body, devnet = false) {
++async function request(url, body, devnet = false, name = 'Ogmios') {
+   const u = new URL(url);
+   check(
+     u.protocol === 'https:' ||
+       (u.protocol === 'http:' && ['127.0.0.1', 'localhost', '[::1]'].includes(u.hostname)),
+     'Use HTTPS or a local node.',
+   );
+-  const res = await fetch(u, {
+-    method: body ? 'POST' : 'GET',
+-    headers: { 'content-type': 'application/json' },
+-    body: body && JSON.stringify(body),
+-    redirect: 'error',
+-    signal: AbortSignal.timeout(15000),
+-  });
++  // RECOVERY.md's fallback depends on which source failed. Name it.
++  let res;
++  try {
++    res = await fetch(u, {
++      method: body ? 'POST' : 'GET',
++      headers: { 'content-type': 'application/json' },
++      body: body && JSON.stringify(body),
++      redirect: 'error',
++      signal: AbortSignal.timeout(15000),
++    });
++  } catch (e) {
++    const reason = e.cause?.code ?? e.cause?.message ?? e.message;
++    throw new Error(`Cannot reach ${name} at ${u.origin} (${reason}).`);
++  }
+   // Ogmios can return phase-two failures as HTTP 400. Include bounded
+   // diagnostics only for the disposable ledger's own loopback endpoint.
+   if (!res.ok && devnet && u.hostname === '127.0.0.1') {
+@@ -45,7 +52,7 @@ async function request(url, body, devnet = false) {
+       throw new Error(`Local Ogmios ${body.method} (HTTP ${res.status}) ${details}`);
+     }
+   }
+-  check(res.ok, `Cannot read chain source: ${res.status}`);
++  check(res.ok, `Cannot read ${name} at ${u.origin}: HTTP ${res.status}`);
+   return res.json();
+ }
+ function price(s) {
+@@ -183,7 +190,12 @@ export function sources({ kupo, ogmios, socket }, devnet = false) {
+       );
+       return { ...h, registered: true, rewards: await account(c), current: { state, ref } };
+     }
+-    const rows = await request(`${kupo}/matches/${c.id}.*?order=oldest_first&resolve_hashes`);
++    const rows = await request(
++      `${kupo}/matches/${c.id}.*?order=oldest_first&resolve_hashes`,
++      undefined,
++      false,
++      'Kupo',
++    );
+     const history = rows.map(row => {
+       check(
+         row.address === c.address &&
+diff --git a/scripts/cosponsor/standalone-test.mjs b/scripts/cosponsor/standalone-test.mjs
+index 559905b38002bd9d69112f5f5e96849ac82cfdab..ed4e6a9c03982faea8bdf78310d031551db2191c 100644
+--- a/scripts/cosponsor/standalone-test.mjs
++++ b/scripts/cosponsor/standalone-test.mjs
+@@ -168,6 +168,13 @@ function exercise(outcome) {
+   assert.equal(repeated.status, 1);
+   assert.match(repeated.stderr, /EEXIST/);
+   assert.equal(repeated.stdout, '');
++  // RECOVERY.md switches to the campaign-only export when Kupo fails. Name the failed source.
++  for (const [flag, url, message] of [
++    ['--kupo', 'http://127.0.0.1:2', /Cannot reach Kupo at http:\/\/127\.0\.0\.1:2 \(ECONNREFUSED/],
++    ['--kupo', 'http://127.0.0.1:3', /Cannot read Kupo at http:\/\/127\.0\.0\.1:3: HTTP 503/],
++    ['--ogmios', 'http://127.0.0.1:2', /Cannot reach Ogmios at http:\/\/127\.0\.0\.1:2/],
++  ])
++    assert.match(run(['inspect', '--bundle', 'receipt.json', flag, url], false), message);
+   write('receipt.json', { ...exported, receipt: { ...receipt, amount: '20000000' } });
+   assert.match(run(args, false), /unrelated or invalid/);
+   write('receipt.json', { ...exported, templateHash: '00'.repeat(28) });
+@@ -202,6 +209,9 @@ try {
+     Date.now=()=>f.now;
+     globalThis.fetch=async (url,options)=>{
+       const location=new URL(url);
++      // Port 2 refuses connections, as undici reports them. Port 3 answers 503.
++      if(location.port==='2')throw new TypeError('fetch failed',{cause:Object.assign(Error('connect ECONNREFUSED 127.0.0.1:2'),{code:'ECONNREFUSED'})});
++      if(location.port==='3')return new Response('',{status:503});
+       if(location.origin==='http://127.0.0.1:1442'&&location.pathname.startsWith('/matches/'))return Response.json(f.rows);
+       if(location.origin!=='http://127.0.0.1:1337')throw Error('Unexpected service');
+       const {method,params}=JSON.parse(options.body);

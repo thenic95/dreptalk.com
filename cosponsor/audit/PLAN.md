@@ -1,6 +1,6 @@
 # CoSponsor audit plan
 
-**Status, 20 December 2026:** workstreams A to D are done. See [REGISTER.md](REGISTER.md) for the results and [FIX-ORDER.md](FIX-ORDER.md) for the fixes. The text below is the plan as written before the work.
+**Status, 21 December 2026:** workstreams A to H are done: A to D at `d1a4609`, E to H at `06f7126` after the first six fixes. See [REGISTER.md](REGISTER.md) for the results and [FIX-ORDER.md](FIX-ORDER.md) for the fixes. The text below is the plan as written before the work.
 
 Scope is the branch `feat/cosponsor-local-ledger` at `d1a4609`, compared with `main` at `4b528d3` (86 files). Script template `b8dbecbb45f9ce57af136d63972edd89ba26ca4bb3712839fd9374ad`.
 

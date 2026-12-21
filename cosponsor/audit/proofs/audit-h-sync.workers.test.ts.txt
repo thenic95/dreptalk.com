@@ -1,0 +1,195 @@
+// Audit workstream H, lead L-05 and H-01. Not part of the repository.
+// One signed-in author with one open draft registers unopened campaigns through
+// the real API route. Each registration costs one evaluation request and no
+// transaction. The governance sync then refreshes two rows per run.
+import { env } from 'cloudflare:test';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import * as response from '@/lib/api/response.js';
+import { resolveNetwork } from '@/lib/config/network.js';
+import { encodeBech32 } from '@/lib/crypto/bech32.js';
+import { hexToBytes as bytes } from '@/lib/crypto/hex.js';
+import { createTopic } from '@/lib/db/forum.js';
+import { GET, POST } from '@/pages/api/cosponsor/[id].js';
+import { c, ledger, metadata, pledge, s, slot, url, wallet } from './__tests__/example.js';
+import { build } from './builder.js';
+import { epochStart, preprodMs } from './campaign.js';
+import { freeze, json, type Koios } from './chain.js';
+import { loadCampaign, refresh, register, syncCampaigns } from './store.js';
+
+const db = env.DB;
+const RUN = 300; // gov-sync governance cron: every five minutes
+let nonce = 0;
+const rows = async () =>
+  (await db.prepare('SELECT COUNT(*) AS n FROM cosponsor_campaigns').first<{ n: number }>())!.n;
+const checkedAt = async (id: string) =>
+  (await db.prepare('SELECT checked_at FROM cosponsor_campaigns WHERE id=?').bind(id).first<{ checked_at: number }>())!
+    .checked_at;
+
+function options() {
+  return { ...env, CARDANO_NETWORK: 'preprod', COSPONSOR_PILOT: 'rehearsal' } as Cloudflare.Env;
+}
+beforeEach(() => {
+  vi.spyOn(response, 'currentNetwork').mockReturnValue(resolveNetwork('preprod'));
+  vi.spyOn(response, 'runtimeEnv').mockReturnValue(options());
+});
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+// The live campaign c is opened, funded once and synced once.
+async function setup() {
+  const l = ledger();
+  vi.spyOn(Date, 'now').mockReturnValue(preprodMs(l.h.slot));
+  await register(db, c, metadata, preprodMs(slot));
+  l.next({ kind: 'create' });
+  l.next(pledge(1, 125000000n));
+  // Only c has a state token. Any other campaign is an unconfirmed opening.
+  const api: Koios = async (path, body) =>
+    path === 'asset_utxos' && (body as { _asset_list: string[][] })._asset_list[0][0] !== c.id
+      ? []
+      : l.api(path, body);
+  await refresh(db, c, api, preprodMs(slot));
+  expect((await loadCampaign(db, c.id))?.projection?.history).toHaveLength(2);
+  // Koios as seen by the route: the ledger plus the author's pure-ADA wallet.
+  vi.stubGlobal('fetch', async (input: string, init: RequestInit) => {
+    const path = input.split('/api/v1/')[1];
+    const args = init.body ? JSON.parse(String(init.body)) : null;
+    if (path === 'ogmios')
+      return Response.json({
+        result: [{ validator: { purpose: 'mint', index: 0 }, budget: { memory: 500000, cpu: 100000000 } }],
+      });
+    if (path === 'utxo_info')
+      return Response.json(
+        [wallet.funds, wallet.collateral].map(x => ({
+          tx_hash: x.ref.slice(0, 64),
+          tx_index: 0,
+          is_spent: false,
+          address: encodeBech32('addr_test', bytes(x.address)),
+          value: String(x.amount),
+          asset_list: [],
+          reference_script: null,
+          datum_hash: null,
+        })),
+      );
+    return Response.json(await api(path, args));
+  });
+  await db
+    .prepare('INSERT INTO gov_action_metadata(hash,cid,body,created_at) VALUES (?,?,?,?)')
+    .bind(s.anchorHash, s.anchorUrl.slice(7), metadata, Date.now())
+    .run();
+  const { topic } = await createTopic(db, {
+    categorySlug: 'proposal-drafts',
+    authorId: 'author',
+    title: 'Attacker draft',
+    bodyMd: 'x',
+    bodyHtml: '<p>x</p>',
+    source: 'user',
+    now: Date.now(),
+    rand: 'ab126',
+  });
+  await db.prepare('UPDATE topics SET slug=? WHERE id=?').bind(s.draft, topic.id).run();
+  return { l, api };
+}
+
+// One unsigned "create" evaluation for a fresh nonce, exactly what Open.tsx sends.
+async function openUnsigned(l: ReturnType<typeof ledger>) {
+  const cutoff = epochStart(s.epoch + 1);
+  const x = freeze(l.context().params, s.seed, s.draft, url, metadata, cutoff, (++nonce).toString(16).padStart(32, '0'));
+  const tx = build(x, { slot: l.h.slot, params: l.context().params, registered: false, rewards: 0n }, wallet, {
+    kind: 'create',
+  });
+  const href = new URL('/api/cosponsor/evaluate', 'https://preprod.dreptalk.com');
+  const res = await POST({
+    url: href,
+    params: { id: 'evaluate' },
+    request: new Request(href, {
+      method: 'POST',
+      headers: { 'sec-fetch-site': 'same-origin', 'cf-connecting-ip': '203.0.113.7' },
+      body: json({ snapshot: x.s, wallet, slot: l.h.slot, txId: tx.txId, kind: 'create' }),
+    }),
+    locals: { user: { id: 'author' } },
+  } as never);
+  expect(res.status).toBe(200);
+  return x.id;
+}
+
+// Simulates `runs` governance ticks. Returns the first run (1-based) in which
+// the live campaign c was refreshed, or null.
+async function ticks(l: ReturnType<typeof ledger>, api: Koios, runs: number, perRun: number) {
+  for (let run = 1; run <= runs; run++) {
+    l.h.slot += RUN;
+    const now = preprodMs(l.h.slot);
+    vi.mocked(Date.now).mockReturnValue(now);
+    for (let i = 0; i < perRun; i++) await openUnsigned(l);
+    await syncCampaigns(db, api, now);
+    if ((await checkedAt(c.id)) === now) return run;
+  }
+  return null;
+}
+
+describe('L-05: unopened registrations and the sync queue', () => {
+  it('control: without new registrations the live campaign refreshes on the first run', async () => {
+    const { l, api } = await setup();
+    expect(await ticks(l, api, 1, 0)).toBe(1);
+  });
+
+  it('two unsigned openings per five minutes stop every refresh of a live campaign', { timeout: 180_000 }, async () => {
+    const { l, api } = await setup();
+    // Twelve runs are one hour. The attacker sent 24 requests and signed nothing.
+    const first = await ticks(l, api, 12, 2);
+    console.log(`[L-05] live campaign refreshed in run: ${first}; rows: ${await rows()}`);
+    expect(first).toBeNull();
+    expect(await rows()).toBe(25);
+  });
+
+  it('a burst of N unopened rows delays the live campaign by about N/2 runs', { timeout: 180_000 }, async () => {
+    const { l, api } = await setup();
+    for (let i = 0; i < 20; i++) await openUnsigned(l);
+    const first = await ticks(l, api, 20, 0);
+    console.log(`[L-05] after a burst of 20, live campaign refreshed in run: ${first}`);
+    expect(first).toBe(11);
+  });
+});
+
+describe('H-01: a row that cannot be loaded never leaves the head of the queue', () => {
+  it('two such rows stop every refresh, for good', { timeout: 60_000 }, async () => {
+    const { l, api } = await setup();
+    // After a template change, the id derived from a stored snapshot no longer
+    // equals the stored id. Two earlier campaigns simulate that here.
+    for (let i = 0; i < 2; i++) {
+      const id = await openUnsigned(l);
+      await db
+        .prepare('UPDATE cosponsor_campaigns SET id=? WHERE id=?')
+        .bind(`${'ab'.repeat(27)}0${i}`, id)
+        .run();
+    }
+    await expect(loadCampaign(db, `${'ab'.repeat(27)}00`)).rejects.toThrow('Published snapshot mismatch.');
+    // H-02: the website read of such a campaign fails too. Control: the live campaign reads.
+    const read = (id: string) => {
+      const href = new URL(`/api/cosponsor/${id}`, 'https://preprod.dreptalk.com');
+      return GET({ url: href, params: { id }, request: new Request(href), locals: { user: null } } as never);
+    };
+    const orphan = await read(`${'ab'.repeat(27)}00`);
+    expect([orphan.status, await orphan.json()]).toEqual([
+      409,
+      { error: 'Unable to verify the published campaign snapshot or script.' },
+    ]);
+    expect((await read(c.id)).status).toBe(200);
+    // Older than 24 hours and never opened still counts: give them a projection,
+    // as an opened campaign from before the change would have.
+    await db.prepare("UPDATE cosponsor_campaigns SET projection='{}' WHERE id LIKE 'abab%'").run();
+    const results: unknown[] = [];
+    const refreshed: number[] = [];
+    for (let run = 1; run <= 6; run++) {
+      l.h.slot += RUN;
+      const now = preprodMs(l.h.slot);
+      vi.mocked(Date.now).mockReturnValue(now);
+      results.push(await syncCampaigns(db, api, now));
+      if ((await checkedAt(c.id)) === now) refreshed.push(run);
+    }
+    console.log(`[H-01] six runs: ${JSON.stringify(results)}; live campaign refreshed in runs ${JSON.stringify(refreshed)}`);
+    expect(results).toEqual(Array(6).fill({ items: 2, failed: 2 }));
+    expect(refreshed).toEqual([]);
+  });
+});

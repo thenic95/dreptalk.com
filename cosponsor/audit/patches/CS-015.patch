@@ -1,0 +1,52 @@
+diff --git a/src/lib/cosponsor/campaign.test.ts b/src/lib/cosponsor/campaign.test.ts
+index 3d724afb48044f1d2687fa41bfcc5389a8bbd630..16ff8796823c9f60d92bcc91649516c7093dc7f8 100644
+--- a/src/lib/cosponsor/campaign.test.ts
++++ b/src/lib/cosponsor/campaign.test.ts
+@@ -186,8 +186,14 @@ describe('T01 immutable action and template', () => {
+       { address: '' },
+       { returnAccount: '' },
+       { snapshot: { ...s, draft: 'other' } },
++      // `verify` reports success for the whole file, so no text may change.
++      { instructions: 'Send 5 tADA to unlock your refund.' },
++      { payTo: 'addr_test1qq' },
+     ])
+       expect(() => restore({ ...exported, ...override })).toThrow();
++    const { instructions, ...withoutText } = exported;
++    expect(instructions).toBeTypeOf('string');
++    expect(() => restore(withoutText)).toThrow();
+     expect(campaign(Object.fromEntries(Object.entries(s).reverse())).id).toBe(c.id);
+   });
+ });
+diff --git a/src/lib/cosponsor/chain.ts b/src/lib/cosponsor/chain.ts
+index 9b761b53b49ff78e71b06bc1159f32792de202b9..b72f4e91b187a757dd50e322def480f0221436f9 100644
+--- a/src/lib/cosponsor/chain.ts
++++ b/src/lib/cosponsor/chain.ts
+@@ -313,8 +313,9 @@ export function bundle(c: Campaign, receipt?: Receipt) {
+   };
+ }
+ export function restore(input: unknown) {
++  // Strict: `verify` vouches for the whole file, so an added field must not pass.
+   const b = z
+-    .object({
++    .strictObject({
+       format: z.literal('dreptalk-cosponsor-1'),
+       snapshot: z.unknown(),
+       campaignId: z.string(),
+@@ -324,6 +325,7 @@ export function restore(input: unknown) {
+       templateHash: z.string(),
+       procedureHex: z.string(),
+       receipt: receiptSchema.optional(),
++      instructions: z.string(),
+     })
+     .parse(input);
+   const c = campaign(b.snapshot);
+@@ -334,7 +336,8 @@ export function restore(input: unknown) {
+       c.code === b.script &&
+       c.templateHash === b.templateHash &&
+       c.procedureHex === b.procedureHex &&
+-      (!b.receipt || b.receipt.campaignId === c.id),
++      (!b.receipt || b.receipt.campaignId === c.id) &&
++      b.instructions === bundle(c).instructions,
+     'Recovery script or snapshot mismatch.',
+   );
+   return { c, receipt: b.receipt };

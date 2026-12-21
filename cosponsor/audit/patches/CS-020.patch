@@ -1,0 +1,288 @@
+diff --git a/src/components/cosponsor/Campaign.dom.test.tsx b/src/components/cosponsor/Campaign.dom.test.tsx
+index 5445b49..8709397 100644
+--- a/src/components/cosponsor/Campaign.dom.test.tsx
++++ b/src/components/cosponsor/Campaign.dom.test.tsx
+@@ -17,7 +17,7 @@ import {
+ } from '@/lib/cosponsor/__tests__/example.js';
+ import { readChain, walletSchema, restore } from '@/lib/cosponsor/chain.js';
+ import { build, type Preview } from '@/lib/cosponsor/builder.js';
+-import { preprodMs } from '@/lib/cosponsor/campaign.js';
++import { amount, preprodMs } from '@/lib/cosponsor/campaign.js';
+ import { getPending, pendingKey } from '@/lib/cosponsor/wallet.js';
+ import Campaign from './Campaign.js';
+ import Open from './Open.js';
+@@ -194,3 +194,46 @@ describe('Preprod campaign UI', () => {
+     expect(screen.queryByText('Sign with wallet')).toBeNull();
+   });
+ });
++
++describe('Pledge guidance', () => {
++  // Opens the page after pledges of the given amounts by keys 1, 2, ...
++  async function open(...pledged: string[]) {
++    const { entry, extensions } = bridge();
++    vi.stubGlobal('cardano', extensions);
++    const l = ledger();
++    l.next({ kind: 'create' });
++    for (const [i, n] of pledged.entries()) l.next(pledge(i + 1, amount(n)));
++    const view = await readChain(c, l.api);
++    vi.stubGlobal('fetch', async () =>
++      Response.json({ snapshot: s, metadata, view, stale: false }),
++    );
++    render(<Campaign id={c.id} paused={false} />);
++    await screen.findByLabelText('Pledge in test ADA');
++    return { enable: entry.enable, guidance: screen.getByText(/payout keys used/).textContent };
++  }
++  it('names only the exact remainder when 2 to 4 tADA are missing', async () => {
++    const { enable, guidance } = await open('997');
++    expect(guidance).toBe(
++      '1 of 8 payout keys used. A new address can pledge exactly 3 tADA. A credited address can top up exactly 3 tADA. Top-ups use the same full address.',
++    );
++    fireEvent.change(screen.getByLabelText('Pledge in test ADA'), { target: { value: '2' } });
++    click('Review pledge');
++    expect((await screen.findByRole('alert')).textContent).toBe(
++      'This amount is not accepted now. Use an amount shown above.',
++    );
++    expect(enable).not.toHaveBeenCalled();
++    fireEvent.change(screen.getByLabelText('Pledge in test ADA'), { target: { value: '3' } });
++    click('Review pledge');
++    await screen.findByText('Principal locked');
++    expect(enable).toHaveBeenCalledTimes(1);
++  });
++  it('states both limits of a pledge and of a top-up', async () => {
++    expect((await open('900')).guidance).toBe(
++      '1 of 8 payout keys used. A new address can pledge 14.285715 tADA to 98 tADA, or exactly 100 tADA. A credited address can top up 2 tADA to 98 tADA, or exactly 100 tADA. Top-ups use the same full address.',
++    );
++    cleanup();
++    expect((await open()).guidance).toBe(
++      '0 of 8 payout keys used. A new address can pledge 125 tADA to 998 tADA, or exactly 1000 tADA. Top-ups use the same full address.',
++    );
++  });
++});
+diff --git a/src/components/cosponsor/Campaign.tsx b/src/components/cosponsor/Campaign.tsx
+index fd1eb5b..12e7fdb 100644
+--- a/src/components/cosponsor/Campaign.tsx
++++ b/src/components/cosponsor/Campaign.tsx
+@@ -1,9 +1,10 @@
+ import { useCallback, useEffect, useRef, useState } from 'react';
+ import {
+   CAP,
++  allows,
+   amount,
+   check,
+-  firstPledge,
++  pledgeRange,
+   total,
+   preprodMs,
+   type Action,
+@@ -24,6 +25,7 @@ import {
+ } from '@/lib/cosponsor/client.js';
+ import {
+   address,
++  range,
+   Download,
+   Proposal,
+   Terms,
+@@ -136,10 +138,17 @@ export default function Campaign({ id, paused }: { id: string; paused: boolean }
+     preprodMs(view.slot) >= s.earliestReturnMs &&
+     BigInt(view.rewards) >= BigInt(s.target);
+   const showActions = view && state && stage !== 'Closed' && !stale && !pending;
++  const fresh = state ? pledgeRange(s, state, true) : null;
++  const top = state ? pledgeRange(s, state, false) : null;
+   const reviewOperation = (kind: Exclude<Action['kind'], 'create'>, destination?: string) =>
+     run(async () => {
+       check(current && view, 'Refresh Preprod state first.');
+       const principal = kind === 'pledge' ? amount(input) : undefined;
++      if (principal !== undefined)
++        check(
++          allows(fresh, principal) || allows(top, principal),
++          'This amount is not accepted now. Use an amount shown above.',
++        );
+       setNotice('');
+       setReview(await prepare(c, metadata, context(c, view), name, kind, principal, destination));
+     });
+@@ -271,10 +280,9 @@ export default function Campaign({ id, paused }: { id: string; paused: boolean }
+               <>
+                 <p>
+                   {state.credits.length} of {CAP} payout keys used.{' '}
+-                  {state.credits.length < CAP &&
+-                    `A first pledge is at least ${tADA(firstPledge(s, state))}. `}
+-                  Top-ups use the same address and start at {tADA(s.minimum)}. The last key must
+-                  fund the exact remainder.
++                  {fresh && `A new address can pledge ${range(fresh)}. `}
++                  {top && `A credited address can top up ${range(top)}. `}
++                  Top-ups use the same full address.
+                 </p>
+                 <div className="cs-row">
+                   <label>
+diff --git a/src/components/cosponsor/Shared.tsx b/src/components/cosponsor/Shared.tsx
+index 7963609..b41fd40 100644
+--- a/src/components/cosponsor/Shared.tsx
++++ b/src/components/cosponsor/Shared.tsx
+@@ -1,7 +1,7 @@
+ import { useRef, useState } from 'react';
+ import { encodeBech32 } from '@/lib/crypto/bech32.js';
+ import { hexToBytes } from '@/lib/crypto/hex.js';
+-import { ada, preprodMs, type Campaign } from '@/lib/cosponsor/campaign.js';
++import { ada, preprodMs, type Campaign, type PledgeRange } from '@/lib/cosponsor/campaign.js';
+ import { bundle, json, type Receipt } from '@/lib/cosponsor/chain.js';
+ import { metadataSchema, type Review } from '@/lib/cosponsor/client.js';
+ import { lockOnce, type WalletName } from '@/lib/cosponsor/wallet.js';
+@@ -11,6 +11,10 @@ export const tADA = (n: bigint | string) => `${ada(BigInt(n))} tADA`;
+ export const time = (ms: number) =>
+   `${new Date(ms).toISOString().slice(0, 19).replace('T', ' ')} UTC`;
+ export const address = (raw: string) => encodeBech32('addr_test', hexToBytes(raw));
++export const range = (r: NonNullable<PledgeRange>) =>
++  r.to === null
++    ? `exactly ${tADA(r.exact)}`
++    : `${tADA(r.from)} to ${tADA(r.to)}, or exactly ${tADA(r.exact)}`;
+ export function useAction() {
+   const lock = useRef(lockOnce());
+   const [busy, setBusy] = useState(false);
+diff --git a/src/lib/cosponsor/campaign.test.ts b/src/lib/cosponsor/campaign.test.ts
+index 3d724af..f5578a7 100644
+--- a/src/lib/cosponsor/campaign.test.ts
++++ b/src/lib/cosponsor/campaign.test.ts
+@@ -27,6 +27,7 @@ import {
+   datum,
+   encode,
+   firstPledge,
++  pledgeRange,
+   epochStart,
+   preprodMs,
+   readDatum,
+@@ -214,7 +215,9 @@ describe('T02 lovelace and credit accounting', () => {
+     const share = target / 8n;
+     for (let i = 1; i <= 7; i++)
+       state = transition(s, state, pledge(i, share), preprodMs(slot), 0n);
+-    expect(() => build(c, ctx(state), wallet, pledge(8, 10000000n))).toThrow(/final slot/);
++    expect(() => build(c, ctx(state), wallet, pledge(8, 10000000n))).toThrow(
++      /^The last payout key must contribute the exact remainder of 125 tADA\.$/,
++    );
+     const last = build(c, ctx(state), wallet, pledge(8, share));
+     expect(last.next.credits).toHaveLength(8);
+     expect(() =>
+@@ -246,6 +249,77 @@ describe('T02 lovelace and credit accounting', () => {
+     }).replace('1a04b7fccb', '1a04b7fcca');
+     expect(() => evaluate(raw, ctx(second))).toThrow();
+   });
++  it('names the rule that refuses a pledge', () => {
++    const state = transition(s, initial(), pledge(1, amount('900')), preprodMs(slot), 0n);
++    // 100 tADA missing and seven slots open: 99 would leave less than the minimum.
++    expect(() => build(c, ctx(state), wallet, pledge(2, amount('99')))).toThrow(
++      /^A pledge must leave at least 2 tADA for later pledges, or be the exact remainder of 100 tADA\.$/,
++    );
++    expect(build(c, ctx(state), wallet, pledge(2, amount('98'))).next.credits).toHaveLength(2);
++    expect(build(c, ctx(state), wallet, pledge(2, amount('100'))).next.credits).toHaveLength(2);
++  });
++  it('pledgeRange gives exactly the amounts that a pledge may take', () => {
++    // Every bound it states is accepted, and one lovelace beyond each is refused.
++    const accepts = (state: State, address: string, n: bigint) => {
++      try {
++        transition(
++          s,
++          state,
++          { kind: 'pledge', credit: { address, amount: n } },
++          preprodMs(slot),
++          0n,
++        );
++        return true;
++      } catch {
++        return false;
++      }
++    };
++    let checked = 0;
++    for (const used of [0, 1, 3, 6, 7, 8])
++      for (const need of [
++        2000000n,
++        2000001n,
++        3000000n,
++        3999999n,
++        4000000n,
++        4000001n,
++        99000000n,
++        250000001n,
++      ]) {
++        if (used === 0 ? need !== target : need > target - 125000000n) continue;
++        const credits = Array.from({ length: used }, (_, i) => ({
++          address: addr(i + 1),
++          amount: 2000000n,
++        }));
++        if (used) credits[0].amount = target - need - 2000000n * BigInt(used - 1);
++        const state: State = { stage: 'Funding', credits, excess: 0n, integrity: '' };
++        for (const [newKey, address] of [
++          [true, addr(30)],
++          [false, addr(1)],
++        ] as const) {
++          const r = pledgeRange(s, state, newKey);
++          if (!r) {
++            expect(accepts(state, address, need)).toBe(false);
++            continue;
++          }
++          expect(accepts(state, address, r.exact)).toBe(true);
++          expect(accepts(state, address, r.exact + 1n)).toBe(false);
++          if (r.to === null) {
++            for (const n of [r.exact - 1n, r.from, 2000000n])
++              if (n !== r.exact) expect(accepts(state, address, n)).toBe(false);
++          } else {
++            for (const n of [r.from, r.to]) expect(accepts(state, address, n)).toBe(true);
++            for (const n of [r.from - 1n, r.to + 1n])
++              expect(accepts(state, address, n)).toBe(false);
++          }
++          checked++;
++        }
++      }
++    expect(checked).toBe(72);
++    // L-11: with 3 tADA missing and seven slots open only 3 tADA is accepted.
++    const late = transition(s, initial(), pledge(1, amount('997')), preprodMs(slot), 0n);
++    expect(pledgeRange(s, late, true)).toEqual({ exact: 3000000n, from: 2000000n, to: null });
++  });
+ });
+ describe('T03/T04 cutoff and contention', () => {
+   it('prevents early refunds and late funding for both partial and complete rounds', () => {
+diff --git a/src/lib/cosponsor/campaign.ts b/src/lib/cosponsor/campaign.ts
+index d3e2298..f13a059 100644
+--- a/src/lib/cosponsor/campaign.ts
++++ b/src/lib/cosponsor/campaign.ts
+@@ -246,6 +246,22 @@ export function firstPledge(s: Snapshot, state: State) {
+   return share > BigInt(s.minimum) ? share : BigInt(s.minimum);
+ }
+ 
++// The amounts a pledge may take now: the exact remainder, and a range when
++// one exists. Mirrors pool.pledge: at least the minimum, at least an even
++// share for a new key, and a remainder of zero or of at least the minimum
++// while a slot stays open. Null when no pledge of this kind is possible.
++export function pledgeRange(s: Snapshot, state: State, newKey: boolean) {
++  const exact = BigInt(s.target) - total(state);
++  const count = state.credits.length + (newKey ? 1 : 0);
++  if (exact <= 0n || count === 0 || count > CAP) return null;
++  const from = newKey ? firstPledge(s, state) : BigInt(s.minimum);
++  const to = count < CAP ? exact - BigInt(s.minimum) : -1n;
++  return { exact, from, to: to >= from ? to : null };
++}
++export type PledgeRange = ReturnType<typeof pledgeRange>;
++export const allows = (r: PledgeRange, n: bigint) =>
++  !!r && (n === r.exact || (r.to !== null && n >= r.from && n <= r.to));
++
+ export function transition(
+   s: Snapshot,
+   state: State,
+@@ -272,9 +288,16 @@ export function transition(
+         ? state.credits.map(x => (x === current ? { ...x, amount: x.amount + c.amount } : x))
+         : [...state.credits, c];
+       check(
+-        credits.length <= CAP &&
+-          (need === c.amount || (credits.length < CAP && need - c.amount >= BigInt(s.minimum))),
+-        'The final slot must complete funding. Leave at least the minimum pledge or contribute the exact remainder.',
++        credits.length <= CAP,
++        'All eight payout keys are used. Only a credited address can top up.',
++      );
++      check(
++        need === c.amount || credits.length < CAP,
++        `The last payout key must contribute the exact remainder of ${ada(need)} tADA.`,
++      );
++      check(
++        need === c.amount || need - c.amount >= BigInt(s.minimum),
++        `A pledge must leave at least ${ada(BigInt(s.minimum))} tADA for later pledges, or be the exact remainder of ${ada(need)} tADA.`,
+       );
+       check(
+         current || c.amount >= firstPledge(s, state),

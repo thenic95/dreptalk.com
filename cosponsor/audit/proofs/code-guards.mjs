@@ -24,6 +24,9 @@ const jobs = [];
 for (const f of [...['wallet', 'client', 'chain', 'builder', 'campaign', 'store'].map(n => `${LIB}/${n}.ts`), ROUTE]) {
   const text = readFileSync(join(ROOT, f), 'utf8');
   for (const m of text.matchAll(/(?<![\w.])check\((?!value: unknown)/g)) {
+    // A check() named in a comment is not a check.
+    const line = text.slice(text.lastIndexOf('\n', m.index) + 1, m.index);
+    if (line.includes('//') || /^\s*\*/.test(line)) continue;
     const at = `${basename(f)}:${text.slice(0, m.index).split('\n').length}`;
     const what = text.slice(m.index, m.index + 600);
     const reason = NO_EFFECT.find(r => what.slice(0, what.indexOf(');')).includes(r));

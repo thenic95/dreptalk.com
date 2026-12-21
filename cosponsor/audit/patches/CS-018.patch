@@ -1,0 +1,84 @@
+diff --git a/cosponsor/RECOVERY.md b/cosponsor/RECOVERY.md
+index ceed8a3ab8b76e827a1e37433e0fe75a26ed3c2a..8d6f75db4ff13304348d75e8e089b97c4af040cf 100644
+--- a/cosponsor/RECOVERY.md
++++ b/cosponsor/RECOVERY.md
+@@ -18,7 +18,7 @@ node recover.mjs verify --bundle receipt.json
+ 
+ ## Read the current balance
+ 
+-Use an independent synced Preprod node (network magic 1). The program checks the Shelley genesis and tip, asks Ogmios for protocol parameters and evaluates the transaction against the node. Ogmios 7 can omit an undelegated stake account from its summaries. Supply `--socket` pointing to the same node so `cardano-cli conway query stake-address-info` can verify the reward credential and balance. The default executable is `cardano-cli` on your path. Leave `CARDANO_CLI` unset unless pointing it to a trusted local executable.
++Use an independent synced Preprod node (network magic 1). The program checks the Shelley genesis and tip, asks Ogmios for protocol parameters and evaluates the transaction against the node. Ogmios 7 omits the campaign's undelegated stake account from its summaries. Only collecting the ledger return reads that balance. For it, supply `--socket` pointing to the same node so `cardano-cli conway query stake-address-info` can verify the reward credential and balance. Refunds and claims do not need `--socket`. The default executable is `cardano-cli` on your path. Leave `CARDANO_CLI` unset unless pointing it to a trusted local executable.
+ 
+ For a receipt, Kupo must index the campaign policy from before opening and retain spent matches and inline datums. Use its `<campaign-hash>.*` pattern or a full history index. The tool checks the pledge delta and cross-checks the current output against Ogmios. Default local HTTP endpoints are Kupo port 1442 and Ogmios port 1337. Override with `--kupo` and `--ogmios`. Remote sources require HTTPS. A source can see your requested public references. Prefer nodes you control.
+ 
+diff --git a/scripts/cosponsor/independent.mjs b/scripts/cosponsor/independent.mjs
+index ccbf5fb0a961a9e76e0c53f04a67a9bddabe4900..7bd7c48f2ca5ab3f9fc4b0642aee5547961320e3 100644
+--- a/scripts/cosponsor/independent.mjs
++++ b/scripts/cosponsor/independent.mjs
+@@ -139,10 +139,13 @@ export function sources({ kupo, ogmios, socket }, devnet = false) {
+       );
+     }
+   }
+-  async function account(c) {
++  // Only collection reads the balance. Ogmios 7 omits an undelegated account,
++  // so other actions must not need --socket for it.
++  async function account(c, needed) {
+     const rows = await rpc('queryLedgerState/rewardAccountSummaries', { scripts: [c.id] });
+     const row = rows.find(x => x.from === 'script' && x.credential === c.id);
+     if (row) return BigInt(integer.parse(row.rewards.ada.lovelace));
++    if (!needed && !socket) return 0n;
+     check(
+       socket,
+       'Missing script account summary. Supply --socket for the cardano-cli node lookup.',
+@@ -188,7 +191,8 @@ export function sources({ kupo, ogmios, socket }, devnet = false) {
+           BigInt(integer.parse(o.value.ada.lovelace)) === locked(c.s, state),
+         'Unreconciled principal.',
+       );
+-      return { ...h, registered: true, rewards: await account(c), current: { state, ref } };
++      const rewards = await account(c, state.stage === 'Submitted');
++      return { ...h, registered: true, rewards, current: { state, ref } };
+     }
+     const rows = await request(
+       `${kupo}/matches/${c.id}.*?order=oldest_first&resolve_hashes`,
+@@ -255,7 +259,7 @@ export function sources({ kupo, ogmios, socket }, devnet = false) {
+         amount(after) - amount(before) === BigInt(receipt.amount),
+       'Receipt is unrelated or invalid. Use a Kupo instance with full campaign history.',
+     );
+-    const rewards = await account(c);
++    const rewards = await account(c, current.state.stage === 'Submitted');
+     return { ...h, registered: true, rewards, current: { state: current.state, ref: current.ref } };
+   }
+   async function evaluate(tx) {
+diff --git a/scripts/cosponsor/standalone-test.mjs b/scripts/cosponsor/standalone-test.mjs
+index ed4e6a9c03982faea8bdf78310d031551db2191c..964c42c3c376da4448b63f8d7f780c609554ec1d 100644
+--- a/scripts/cosponsor/standalone-test.mjs
++++ b/scripts/cosponsor/standalone-test.mjs
+@@ -175,6 +175,28 @@ function exercise(outcome) {
+     ['--ogmios', 'http://127.0.0.1:2', /Cannot reach Ogmios at http:\/\/127\.0\.0\.1:2/],
+   ])
+     assert.match(run(['inspect', '--bundle', 'receipt.json', flag, url], false), message);
++  // Ogmios 7 omits an undelegated script account. Refunds and claims do not read it.
++  write('fixture.json', { ...fixture, 'queryLedgerState/rewardAccountSummaries': [] });
++  const unlisted = run([...args.slice(0, -1), `${outcome}-unlisted.tx`]);
++  assert.equal(unlisted.transaction, expected.txId);
++  if (outcome === 'claim') {
++    // Collection does read it, so without a summary it still needs --socket.
++    const [submit] = chain.txs.filter(tx => tx.next.stage === 'Submitted');
++    const before = {
++      ...outputs[0],
++      transaction: { id: submit.txId },
++      value: { ada: { lovelace: Number(locked(s, submit.next)) }, [c.id]: { '': 1 } },
++      datum: hex(datum(submit.next)),
++    };
++    write('fixture.json', {
++      ...fixture,
++      'queryLedgerState/rewardAccountSummaries': [],
++      outputs: [before, ...outputs.slice(1)],
++    });
++    const collect = ['recover', '--bundle', 'campaign.json', '--wallet', 'wallet.json'];
++    assert.match(run([...collect, '--out', 'collect.tx'], false), /Supply --socket/);
++  }
++  write('fixture.json', fixture);
+   write('receipt.json', { ...exported, receipt: { ...receipt, amount: '20000000' } });
+   assert.match(run(args, false), /unrelated or invalid/);
+   write('receipt.json', { ...exported, templateHash: '00'.repeat(28) });

@@ -1,0 +1,196 @@
+diff --git a/src/components/cosponsor/Campaign.dom.test.tsx b/src/components/cosponsor/Campaign.dom.test.tsx
+index 5445b49..2c257f4 100644
+--- a/src/components/cosponsor/Campaign.dom.test.tsx
++++ b/src/components/cosponsor/Campaign.dom.test.tsx
+@@ -156,6 +156,46 @@ describe('Preprod campaign UI', () => {
+     expect(getPending(window.localStorage, c.id)).toBeNull();
+     expect(screen.queryByText('Sign with wallet')).toBeNull();
+   });
++  it('does not call a pledge unconfirmed when the history lacks it but the campaign moved on', async () => {
++    const l = ledger();
++    l.next({ kind: 'create' });
++    const { api, extensions } = bridge();
++    vi.stubGlobal('cardano', extensions);
++    let sent: Preview | undefined;
++    let view = () => readChain(c, l.api);
++    vi.stubGlobal('fetch', async (path: string, options: RequestInit) => {
++      if (path === '/api/cosponsor/evaluate') {
++        const request = JSON.parse(String(options.body));
++        sent = build(c, l.context(), walletSchema.parse(request.wallet), {
++          kind: 'pledge',
++          credit: { address: request.address, amount: BigInt(request.amount) },
++        });
++        return Response.json({ txId: sent.txId });
++      }
++      return Response.json({ snapshot: s, metadata, view: await view(), stale: false });
++    });
++    render(<Campaign id={c.id} paused={false} />);
++    fireEvent.change(await screen.findByLabelText('Pledge in test ADA'), {
++      target: { value: '130' },
++    });
++    click('Review pledge');
++    fireEvent.click(await screen.findByRole('checkbox'));
++    click('Sign with wallet');
++    await waitFor(() => expect(api.submitTx).toHaveBeenCalledOnce());
++    // The pledge confirms and another contributor pledges after it. A
++    // compromised API files the user's pledge under another hash.
++    l.txs.push(sent!);
++    l.next(pledge(2, 200_000_000n));
++    l.h.slot = sent!.ttl;
++    vi.spyOn(Date, 'now').mockReturnValue(preprodMs(sent!.ttl));
++    const forged = await readChain(c, l.api);
++    const fake = 'aa'.repeat(32);
++    forged.history[1] = { ...forged.history[1], hash: fake, ref: `${fake}#0` };
++    view = async () => forged;
++    click('Refresh from chain');
++    await screen.findByText(/It may have confirmed/);
++    expect(screen.queryByText(/expired without a confirmed payment/)).toBeNull();
++  });
+   it('uses the existing IPFS and author flow and invalidates the opening preview on an edit', async () => {
+     const { api, extensions } = bridge();
+     vi.stubGlobal('cardano', extensions);
+diff --git a/src/lib/cosponsor/wallet.test.ts b/src/lib/cosponsor/wallet.test.ts
+index 8797eee..c930b2c 100644
+--- a/src/lib/cosponsor/wallet.test.ts
++++ b/src/lib/cosponsor/wallet.test.ts
+@@ -12,6 +12,7 @@ import {
+   signAndRelay,
+   pendingStatus,
+   getPending,
++  pendingKey,
+   reconcilePending,
+   lockOnce,
+   type WalletName,
+@@ -59,7 +60,7 @@ describe('T07 CIP-30 wallet doubles', () => {
+       const confirmed = reconcilePending(
+         window.localStorage,
+         c.id,
+-        [{ hash: tx.txId }],
++        [{ hash: tx.txId, ref: `${tx.txId}#0` }],
+         slot + 1,
+         false,
+       );
+@@ -138,6 +139,49 @@ describe('T07 CIP-30 wallet doubles', () => {
+       vi.spyOn(Date, 'now').mockReturnValue(preprodMs(slot));
+     }
+   });
++  it('says a transaction may have confirmed when the campaign moved on without it', async () => {
++    const l = ledger();
++    l.next({ kind: 'create' });
++    const { extensions } = bridge();
++    const session = await connect('lace', extensions);
++    const tx = build(c, l.context(), session.wallet, {
++      kind: 'pledge',
++      credit: { address: session.wallet.funds.address, amount: 130_000_000n },
++    });
++    await signAndRelay(session, c.id, tx, slot, async () => tx.txId, window.localStorage, vi.fn());
++    const state = `${l.txs[0].txId}#0`;
++    const stored = getPending(window.localStorage, c.id);
++    expect(stored).toEqual({ txId: tx.txId, ttl: tx.ttl, spends: state });
++    const opened = { hash: l.txs[0].txId, ref: state };
++    // The output it spent is still current, so it cannot have confirmed.
++    expect(reconcilePending(window.localStorage, c.id, [opened], tx.ttl, false).notice).toBe(
++      'The transaction expired without a confirmed payment. Check the history below before making a new attempt.',
++    );
++    window.localStorage.setItem(pendingKey(c.id), JSON.stringify(stored));
++    const other = 'ab'.repeat(32);
++    const moved = reconcilePending(
++      window.localStorage,
++      c.id,
++      [opened, { hash: other, ref: `${other}#0` }],
++      tx.ttl,
++      false,
++    );
++    expect(moved.notice).toBe(
++      'Your transaction is not in the history, but the campaign changed after you signed. It may have confirmed. Check your wallet history before making a new attempt.',
++    );
++    expect(moved.pending).toBeNull();
++    // Records written before this field existed still read.
++    const old = { txId: tx.txId, ttl: tx.ttl };
++    window.localStorage.setItem(pendingKey(c.id), JSON.stringify(old));
++    expect(getPending(window.localStorage, c.id)).toEqual(old);
++    window.localStorage.setItem(
++      pendingKey(c.id),
++      JSON.stringify({ ...old, spends: state.slice(1) }),
++    );
++    expect(() => getPending(window.localStorage, c.id)).toThrow(
++      'Unreadable pending record. Check your wallet history first.',
++    );
++  });
+   it('keeps an uncertain relay pending until the matching transaction is found or expired', async () => {
+     const { api, tx, send } = await scenario();
+     api.submitTx.mockRejectedValueOnce(Error('timeout'));
+diff --git a/src/lib/cosponsor/wallet.ts b/src/lib/cosponsor/wallet.ts
+index 015a83e..1b29557 100644
+--- a/src/lib/cosponsor/wallet.ts
++++ b/src/lib/cosponsor/wallet.ts
+@@ -2,7 +2,7 @@ import { CBOR, Transaction } from '@evolution-sdk/evolution';
+ import { bytesToHex as hex, hexToBytes as bytes } from '../crypto/hex.js';
+ import { blake2b224 } from '../crypto/blake.js';
+ import { verifyEd25519 } from '../crypto/ed25519.js';
+-import { ADDRESS, HASH, check, digest, encode, keyOf, preprodMs } from './campaign.js';
++import { ADDRESS, HASH, REF, check, digest, encode, keyOf, preprodMs } from './campaign.js';
+ import { checkCosts, set, type Coin, type WalletInputs, type Preview } from './builder.js';
+ import { assertFresh, json } from './chain.js';
+ 
+@@ -137,7 +137,9 @@ export async function withWitnesses(tx: Preview, witnessHex: string) {
+   );
+   return hex(signed);
+ }
+-export type Pending = { txId: string; ttl: number };
++// `spends` is the campaign state output the transaction spends. An opening
++// spends none.
++export type Pending = { txId: string; ttl: number; spends?: string };
+ export function pendingStatus(
+   p: Pending,
+   history: { hash: string }[],
+@@ -154,10 +156,13 @@ export function getPending(storage: Storage, id: string): Pending | null {
+   if (!raw) return null;
+   const p = JSON.parse(raw);
+   check(
+-    HASH.test(p?.txId) && Number.isSafeInteger(p.ttl) && p.ttl > 0,
++    HASH.test(p?.txId) &&
++      Number.isSafeInteger(p.ttl) &&
++      p.ttl > 0 &&
++      (p.spends === undefined || REF.test(p.spends)),
+     'Unreadable pending record. Check your wallet history first.',
+   );
+-  return { txId: p.txId, ttl: p.ttl };
++  return { txId: p.txId, ttl: p.ttl, ...(p.spends ? { spends: p.spends as string } : {}) };
+ }
+ // A transaction can disappear after the first block in which we see it.
+ // Retain the last observation through its validity interval so a rollback
+@@ -165,7 +170,7 @@ export function getPending(storage: Storage, id: string): Pending | null {
+ export function reconcilePending(
+   storage: Storage,
+   id: string,
+-  history: { hash: string }[],
++  history: { hash: string; ref: string }[],
+   slot: number,
+   stale: boolean,
+ ) {
+@@ -187,8 +192,12 @@ export function reconcilePending(
+       storage.setItem(pendingKey(observed), json(pending));
+       notice = 'Confirmed on Preprod.';
+     } else if (outcome === 'expired') {
++      // Only one transaction can spend the state output. If another one did,
++      // the history may lack this one only because the data source lies.
+       notice =
+-        'The transaction expired without a confirmed payment. Check the history below before making a new attempt.';
++        !pending.spends || history.at(-1)?.ref === pending.spends
++          ? 'The transaction expired without a confirmed payment. Check the history below before making a new attempt.'
++          : 'Your transaction is not in the history, but the campaign changed after you signed. It may have confirmed. Check your wallet history before making a new attempt.';
+     }
+     if (outcome !== 'pending') {
+       storage.removeItem(key);
+@@ -256,7 +265,9 @@ export async function signAndRelay(
+   const signed = await withWitnesses(tx, await api.signTx(tx.unsigned, true));
+   await sameWallet(session);
+   checkPreview();
+-  const p = { txId: tx.txId, ttl: tx.ttl };
++  const inputs = (tx.body.get(0n) as { value: [Uint8Array, bigint][] }).value;
++  const spends = inputs.map(([h, i]) => `${hex(h)}#${i}`).find(r => r !== wallet.funds.ref);
++  const p = { txId: tx.txId, ttl: tx.ttl, ...(spends ? { spends } : {}) };
+   // If the relay response is lost, preserve this exact ID across reloads.
+   store.setItem(pendingKey(id), json(p));
+   if (seed) store.setItem(pendingKey(seed), json(p));

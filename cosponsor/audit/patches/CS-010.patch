@@ -1,0 +1,47 @@
+diff --git a/src/lib/cosponsor/chain.test.ts b/src/lib/cosponsor/chain.test.ts
+index 394926d..38754ec 100644
+--- a/src/lib/cosponsor/chain.test.ts
++++ b/src/lib/cosponsor/chain.test.ts
+@@ -15,6 +15,7 @@ import {
+ } from './__tests__/example.js';
+ import { keyOf, preprodMs, digest, encode } from './campaign.js';
+ import {
++  assertFresh,
+   bundle,
+   context,
+   event,
+@@ -213,6 +214,15 @@ describe('T01–T05 confirmed chain projection', () => {
+     await expect(head(l.api)).rejects.toThrow(/stale/);
+     expect(() => koios('https://api.koios.rest/api/v1')).toThrow();
+   });
++  it('names the device clock when the chain time and the clock disagree', () => {
++    const wrong =
++      'Preprod index is stale, the network is wrong or this device’s clock is off. Check the clock, then refresh.';
++    const at = preprodMs(slot);
++    expect(() => assertFresh(slot, at - 30_000)).not.toThrow();
++    expect(() => assertFresh(slot, at + 180_000)).not.toThrow();
++    expect(() => assertFresh(slot, at - 31_000)).toThrow(wrong);
++    expect(() => assertFresh(slot, at + 181_000)).toThrow(wrong);
++  });
+   it('refuses substituted snapshots and incomplete receipt accounting in the browser', async () => {
+     const l = ledger();
+     l.next({ kind: 'create' });
+diff --git a/src/lib/cosponsor/chain.ts b/src/lib/cosponsor/chain.ts
+index 9b761b5..8e7e347 100644
+--- a/src/lib/cosponsor/chain.ts
++++ b/src/lib/cosponsor/chain.ts
+@@ -360,11 +360,13 @@ export const walletSchema = z.strictObject({
+   funds: coinSchema,
+   collateral: coinSchema,
+ });
++// The lag is the device clock minus the chain time, so a wrong clock fails
++// here too. Say so, or users keep refreshing a source that is fine.
+ export function assertFresh(slot: number, now = Date.now()) {
+   const lag = now - preprodMs(slot);
+   check(
+     lag >= -30000 && lag <= 180000,
+-    'Preprod index is stale or the network is wrong. Refresh before signing.',
++    'Preprod index is stale, the network is wrong or this device’s clock is off. Check the clock, then refresh.',
+   );
+ }
+ export type Koios = (path: string, body?: unknown) => Promise<unknown>;

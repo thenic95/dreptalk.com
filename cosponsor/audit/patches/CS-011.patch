@@ -1,0 +1,175 @@
+diff --git a/src/lib/cosponsor/store.ts b/src/lib/cosponsor/store.ts
+index e65c76b..841b53b 100644
+--- a/src/lib/cosponsor/store.ts
++++ b/src/lib/cosponsor/store.ts
+@@ -1,13 +1,15 @@
+ /// <reference types="@cloudflare/workers-types" />
+ import { campaign, check, digest, utf8, type Campaign } from './campaign.js';
+-import { json, readChain, type Koios, type View } from './chain.js';
++import { json, readChain, UnconfirmedOpening, type Koios, type View } from './chain.js';
+ 
++// checked_at starts at the registration time, so a new row queues behind the
++// campaigns already waiting instead of jumping ahead of all of them.
+ export async function register(db: D1Database, c: Campaign, metadata: string, now: number) {
+   check(digest(utf8(metadata)) === c.s.anchorHash, 'Metadata integrity failure.');
+   await db
+-    .prepare(`INSERT OR IGNORE INTO cosponsor_campaigns (id,draft_slug,anchor_hash,snapshot,metadata,created_at)
+-    VALUES (?,?,?,?,?,?)`)
+-    .bind(c.id, c.s.draft, c.s.anchorHash, json(c.s), metadata, now)
++    .prepare(`INSERT OR IGNORE INTO cosponsor_campaigns (id,draft_slug,anchor_hash,snapshot,metadata,created_at,checked_at)
++    VALUES (?,?,?,?,?,?,?)`)
++    .bind(c.id, c.s.draft, c.s.anchorHash, json(c.s), metadata, now, now)
+     .run();
+ }
+ 
+@@ -61,20 +63,35 @@ export async function refresh(db: D1Database, c: Campaign, api: Koios, now = Dat
+     throw e;
+   }
+ }
++// Campaigns with a confirmed projection and unconfirmed openings take turns,
++// so new registrations can never stop the refresh of a live campaign.
+ export async function syncCampaigns(db: D1Database, api: Koios, now: number) {
+-  const rows = await db
+-    .prepare(`SELECT id FROM cosponsor_campaigns WHERE projection IS NOT NULL OR created_at>=?
+-    ORDER BY checked_at LIMIT 2`)
+-    .bind(now - 86400000)
+-    .all<{ id: string }>();
++  const lane = (where: string) =>
++    db.prepare(
++      `SELECT id FROM cosponsor_campaigns WHERE ${where} ORDER BY checked_at, created_at LIMIT 2`,
++    );
++  const [live, opening] = await db.batch<{ id: string }>([
++    lane('projection IS NOT NULL'),
++    lane('projection IS NULL AND created_at>=?').bind(now - 86400000),
++  ]);
++  const ids = [live.results[0], opening.results[0], live.results[1], opening.results[1]]
++    .filter(x => x !== undefined)
++    .slice(0, 2);
+   let failed = 0;
+-  for (const { id } of rows.results) {
++  for (const { id } of ids) {
+     try {
+       const data = await loadCampaign(db, id);
+       if (data) await refresh(db, data.c, api, now);
+-    } catch {
++    } catch (e) {
+       failed++;
++      if (!(e instanceof UnconfirmedOpening))
++        console.warn(`[cosponsor] sync ${id}: ${e instanceof Error ? e.message : 'unknown error'}`);
++      // A row that cannot even be loaded must still move to the back of its lane.
++      await db
++        .prepare('UPDATE cosponsor_campaigns SET stale=1,checked_at=? WHERE id=? AND checked_at<?')
++        .bind(now, id, now)
++        .run();
+     }
+   }
+-  return { items: rows.results.length, failed };
++  return { items: ids.length, failed };
+ }
+diff --git a/src/lib/cosponsor/sync.workers.test.ts b/src/lib/cosponsor/sync.workers.test.ts
+new file mode 100644
+index 0000000..0aad9cf
+--- /dev/null
++++ b/src/lib/cosponsor/sync.workers.test.ts
+@@ -0,0 +1,101 @@
++import { env } from 'cloudflare:test';
++import { afterEach, describe, expect, it, vi } from 'vitest';
++import { c, ledger, metadata, pledge, s, slot, url } from './__tests__/example.js';
++import { epochStart, preprodMs } from './campaign.js';
++import { freeze, type Koios } from './chain.js';
++import { loadCampaign, refresh, register, syncCampaigns } from './store.js';
++
++const db = env.DB;
++const RUN = 300; // seconds between two governance sync runs
++let nonce = 0;
++afterEach(() => vi.restoreAllMocks());
++
++// Live campaign c: opened, funded once and synced once at `slot`.
++async function setup() {
++  const l = ledger();
++  vi.spyOn(Date, 'now').mockReturnValue(preprodMs(l.h.slot));
++  await register(db, c, metadata, preprodMs(slot));
++  l.next({ kind: 'create' });
++  l.next(pledge(1, 125000000n));
++  // Only c has a state token. Every other campaign is an unconfirmed opening.
++  const api: Koios = async (path, body) =>
++    path === 'asset_utxos' && (body as { _asset_list: string[][] })._asset_list[0][0] !== c.id
++      ? []
++      : l.api(path, body);
++  await refresh(db, c, api, preprodMs(slot));
++  return { l, api };
++}
++// An unsigned opening, registered the way the evaluation route does it.
++async function unopened(l: ReturnType<typeof ledger>, now: number) {
++  const n = (++nonce).toString(16).padStart(32, '0');
++  const x = freeze(l.context().params, s.seed, s.draft, url, metadata, epochStart(s.epoch + 1), n);
++  await register(db, x, metadata, now);
++  return x.id;
++}
++const checkedAt = async (id: string) =>
++  (await db
++    .prepare('SELECT checked_at FROM cosponsor_campaigns WHERE id=?')
++    .bind(id)
++    .first<{ checked_at: number }>())!.checked_at;
++// Runs the sync `runs` times, five minutes apart, registering `perRun` new
++// openings before each. Returns the runs in which c was refreshed.
++async function ticks(l: ReturnType<typeof ledger>, api: Koios, runs: number, perRun: number) {
++  const refreshed: number[] = [];
++  for (let run = 1; run <= runs; run++) {
++    l.h.slot += RUN;
++    const now = preprodMs(l.h.slot);
++    vi.mocked(Date.now).mockReturnValue(now);
++    for (let i = 0; i < perRun; i++) await unopened(l, now);
++    await syncCampaigns(db, api, now);
++    if ((await checkedAt(c.id)) === now) refreshed.push(run);
++  }
++  return refreshed;
++}
++
++describe('campaign sync queue', () => {
++  it('refreshes a live campaign every run while two new openings arrive per run', {
++    timeout: 60_000,
++  }, async () => {
++    const { l, api } = await setup();
++    expect(await ticks(l, api, 4, 2)).toEqual([1, 2, 3, 4]);
++  });
++
++  it('refreshes a live campaign on the first run after a burst of openings', {
++    timeout: 60_000,
++  }, async () => {
++    const { l, api } = await setup();
++    for (let i = 0; i < 6; i++) await unopened(l, preprodMs(l.h.slot));
++    expect(await ticks(l, api, 1, 0)).toEqual([1]);
++  });
++
++  it('still reaches every opening in turn', { timeout: 60_000 }, async () => {
++    const { l, api } = await setup();
++    const ids: string[] = [];
++    for (let i = 0; i < 4; i++) ids.push(await unopened(l, preprodMs(l.h.slot)));
++    await ticks(l, api, 4, 0);
++    for (const id of ids) expect(await checkedAt(id)).toBeGreaterThan(preprodMs(slot));
++  });
++
++  it('moves a campaign that cannot be loaded to the back of the queue', {
++    timeout: 60_000,
++  }, async () => {
++    const { l, api } = await setup();
++    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
++    // After a template change, the id derived from a stored snapshot no longer
++    // equals the stored id. Two such campaigns, at the head of the queue:
++    const broken = [`${'ab'.repeat(27)}00`, `${'ab'.repeat(27)}01`];
++    for (const id of broken) {
++      const old = await unopened(l, preprodMs(slot));
++      await db
++        .prepare("UPDATE cosponsor_campaigns SET id=?, projection='{}', checked_at=0 WHERE id=?")
++        .bind(id, old)
++        .run();
++    }
++    await expect(loadCampaign(db, broken[0])).rejects.toThrow('Published snapshot mismatch.');
++    // Three rows share two places per run, so c is never skipped twice in a row.
++    expect((await ticks(l, api, 6, 0)).length).toBeGreaterThanOrEqual(3);
++    expect(warn).toHaveBeenCalledWith(
++      `[cosponsor] sync ${broken[0]}: Published snapshot mismatch.`,
++    );
++  });
++});

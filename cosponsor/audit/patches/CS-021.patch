@@ -1,0 +1,176 @@
+diff --git a/src/components/cosponsor/Campaign.dom.test.tsx b/src/components/cosponsor/Campaign.dom.test.tsx
+index 8709397..ccd3699 100644
+--- a/src/components/cosponsor/Campaign.dom.test.tsx
++++ b/src/components/cosponsor/Campaign.dom.test.tsx
+@@ -237,3 +237,60 @@ describe('Pledge guidance', () => {
+     );
+   });
+ });
++
++describe('Focus around the transaction preview', () => {
++  it('moves to the preview and back to the actions on Cancel', async () => {
++    const l = ledger();
++    l.next({ kind: 'create' });
++    const { extensions } = bridge();
++    vi.stubGlobal('cardano', extensions);
++    const view = await readChain(c, l.api);
++    vi.stubGlobal('fetch', async () =>
++      Response.json({ snapshot: s, metadata, view, stale: false }),
++    );
++    render(<Campaign id={c.id} paused={false} />);
++    fireEvent.change(await screen.findByLabelText('Pledge in test ADA'), {
++      target: { value: '130' },
++    });
++    click('Review pledge');
++    await screen.findByText('Principal locked');
++    await waitFor(() =>
++      expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Pledge' })),
++    );
++    click('Cancel');
++    await waitFor(() =>
++      expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Make a pledge' })),
++    );
++  });
++  it('does the same when opening a campaign', async () => {
++    const { extensions } = bridge();
++    vi.stubGlobal('cardano', extensions);
++    vi.stubGlobal('fetch', async (path: string) => {
++      if (path.endsWith('/wallet')) return Response.json({ verified: true });
++      if (path.endsWith('/metadata'))
++        return Response.json({ anchorHash: s.anchorHash, anchorUrl: url });
++      return Response.json({ params, slot, metadata, url });
++    });
++    const fields = {
++      ...JSON.parse(metadata).body,
++      signAsAuthor: false,
++      authorName: '',
++      surveyRef: '',
++    };
++    render(<Open draft="test" fields={fields} epoch={s.epoch} />);
++    fireEvent.change(screen.getByLabelText('Funding and submission cutoff (UTC)'), {
++      target: { value: new Date(preprodMs(cutoffSlot)).toISOString().slice(0, 16) },
++    });
++    click('Publish metadata and review');
++    await screen.findByText('Permanent reserve');
++    await waitFor(() =>
++      expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Open campaign' })),
++    );
++    click('Cancel');
++    await waitFor(() =>
++      expect(document.activeElement).toBe(
++        screen.getByRole('button', { name: 'Publish metadata and review' }),
++      ),
++    );
++  });
++});
+diff --git a/src/components/cosponsor/Campaign.tsx b/src/components/cosponsor/Campaign.tsx
+index 12e7fdb..84d164c 100644
+--- a/src/components/cosponsor/Campaign.tsx
++++ b/src/components/cosponsor/Campaign.tsx
+@@ -46,6 +46,15 @@ export default function Campaign({ id, paused }: { id: string; paused: boolean }
+   const [input, setInput] = useState('');
+   const { run, error, busy, setError } = useAction();
+   const sequence = useRef(0);
++  // After a cancelled preview, return focus to the actions it replaced.
++  const actionsHeading = useRef<HTMLHeadingElement>(null);
++  const [refocus, setRefocus] = useState(false);
++  useEffect(() => {
++    if (refocus && !review) {
++      actionsHeading.current?.focus();
++      setRefocus(false);
++    }
++  }, [refocus, review]);
+ 
+   const refresh = useCallback(async () => {
+     const version = ++sequence.current;
+@@ -253,7 +262,7 @@ export default function Campaign({ id, paused }: { id: string; paused: boolean }
+       <Terms c={c} />
+       {showActions && !review && (
+         <section className="cs-panel">
+-          <h2>
++          <h2 ref={actionsHeading} tabIndex={-1}>
+             {stage === 'Funding'
+               ? 'Make a pledge'
+               : stage === 'Funded'
+@@ -356,6 +365,7 @@ export default function Campaign({ id, paused }: { id: string; paused: boolean }
+           cancel={() => {
+             setReview(undefined);
+             setError('');
++            setRefocus(true);
+           }}
+         />
+       )}
+diff --git a/src/components/cosponsor/Open.tsx b/src/components/cosponsor/Open.tsx
+index d333658..1da86eb 100644
+--- a/src/components/cosponsor/Open.tsx
++++ b/src/components/cosponsor/Open.tsx
+@@ -1,4 +1,4 @@
+-import { useState } from 'react';
++import { useEffect, useRef, useState } from 'react';
+ import { epochStart, preprodMs } from '@/lib/cosponsor/campaign.js';
+ import { openReview, sign, type FormFields, type Review } from '@/lib/cosponsor/client.js';
+ import type { WalletName } from '@/lib/cosponsor/wallet.js';
+@@ -20,6 +20,15 @@ export default function Open({
+   const { run, busy, error } = useAction();
+   const form = JSON.stringify({ draft, fields, name, cutoff });
+   const review = proposal?.form === form ? proposal.review : undefined;
++  // After a cancelled preview, return focus to the button it replaced.
++  const publish = useRef<HTMLButtonElement>(null);
++  const [refocus, setRefocus] = useState(false);
++  useEffect(() => {
++    if (refocus && !review) {
++      publish.current?.focus();
++      setRefocus(false);
++    }
++  }, [refocus, review]);
+   const end = epoch ? preprodMs(epochStart(epoch + 1)) : null;
+   return (
+     <div className="cs">
+@@ -61,6 +70,7 @@ export default function Open({
+             </p>
+             {!review && (
+               <button
++                ref={publish}
+                 type="button"
+                 className="btn btn-primary"
+                 disabled={busy || !cutoff}
+@@ -84,7 +94,10 @@ export default function Open({
+             key={review.tx.txId}
+             review={review}
+             busy={busy}
+-            cancel={() => setProposal(undefined)}
++            cancel={() => {
++              setProposal(undefined);
++              setRefocus(true);
++            }}
+             approve={() =>
+               run(async () => {
+                 await sign(review, () => setSent(review.c.id));
+diff --git a/src/components/cosponsor/Shared.tsx b/src/components/cosponsor/Shared.tsx
+index b41fd40..b1311de 100644
+--- a/src/components/cosponsor/Shared.tsx
++++ b/src/components/cosponsor/Shared.tsx
+@@ -1,4 +1,4 @@
+-import { useRef, useState } from 'react';
++import { useEffect, useRef, useState } from 'react';
+ import { encodeBech32 } from '@/lib/crypto/bech32.js';
+ import { hexToBytes } from '@/lib/crypto/hex.js';
+ import { ada, preprodMs, type Campaign, type PledgeRange } from '@/lib/cosponsor/campaign.js';
+@@ -167,10 +167,16 @@ export function TransactionReview({
+ }) {
+   const { c, action, tx, session } = review;
+   const [accepted, setAccepted] = useState(false);
++  // The button that opened the preview is gone. Move keyboard and screen
++  // reader focus to the preview itself.
++  const heading = useRef<HTMLHeadingElement>(null);
++  useEffect(() => heading.current?.focus(), []);
+   return (
+     <section className="cs-panel cs-review" aria-label="Transaction preview">
+       <p className="cs-label">Review before signing · Preprod only</p>
+-      <h2>{labels[action.kind]}</h2>
++      <h2 ref={heading} tabIndex={-1}>
++        {labels[action.kind]}
++      </h2>
+       <dl>
+         <dt>Wallet</dt>
+         <dd>{session.name}</dd>

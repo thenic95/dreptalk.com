@@ -1,0 +1,129 @@
+// Audit workstream H, H-03: storage per unsigned registration. Not part of the
+// repository. One signed-in author, one owned draft, one published CIP-108
+// document within the metadata route's field limits, and one pure-ADA UTxO.
+import { env } from 'cloudflare:test';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import * as response from '@/lib/api/response.js';
+import { resolveNetwork } from '@/lib/config/network.js';
+import { encodeBech32 } from '@/lib/crypto/bech32.js';
+import { hexToBytes as bytes } from '@/lib/crypto/hex.js';
+import { createTopic } from '@/lib/db/forum.js';
+import { POST } from '@/pages/api/cosponsor/[id].js';
+import { ledger, s, wallet } from './__tests__/example.js';
+import { build } from './builder.js';
+import { epochStart, preprodMs } from './campaign.js';
+import { freeze, json } from './chain.js';
+import { syncCampaigns } from './store.js';
+import {
+  INFO_ABSTRACT_MAX,
+  INFO_MOTIVATION_MAX,
+  INFO_RATIONALE_MAX,
+  INFO_TITLE_MAX,
+} from '@/lib/governance/infoActionLimits.js';
+
+const db = env.DB;
+// Field lengths are counted in UTF-16 units. A CJK character is one unit and three UTF-8 bytes.
+const big = JSON.stringify({
+  body: {
+    title: '漢'.repeat(INFO_TITLE_MAX),
+    abstract: '漢'.repeat(INFO_ABSTRACT_MAX),
+    motivation: '漢'.repeat(INFO_MOTIVATION_MAX),
+    rationale: '漢'.repeat(INFO_RATIONALE_MAX),
+    references: [{ '@type': 'Other', label: 'Draft', uri: `https://preprod.dreptalk.com/t/${s.draft}/` }],
+  },
+});
+const url = 'ipfs://bafkreiauditstoragebigdocument0000000000000000000000000000';
+
+beforeEach(() => {
+  vi.spyOn(response, 'currentNetwork').mockReturnValue(resolveNetwork('preprod'));
+  vi.spyOn(response, 'runtimeEnv').mockReturnValue({
+    ...env,
+    CARDANO_NETWORK: 'preprod',
+    COSPONSOR_PILOT: 'rehearsal',
+  } as Cloudflare.Env);
+});
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+describe('H-03: unsigned registrations copy the metadata and are never removed', () => {
+  it('stores about 460 KB per 2 KB request and keeps the rows after 48 hours', { timeout: 120_000 }, async () => {
+    const l = ledger();
+    vi.spyOn(Date, 'now').mockReturnValue(preprodMs(l.h.slot));
+    vi.stubGlobal('fetch', async (input: string, init: RequestInit) => {
+      const path = input.split('/api/v1/')[1];
+      const args = init.body ? JSON.parse(String(init.body)) : null;
+      if (path === 'ogmios')
+        return Response.json({
+          result: [{ validator: { purpose: 'mint', index: 0 }, budget: { memory: 500000, cpu: 100000000 } }],
+        });
+      if (path === 'utxo_info')
+        return Response.json(
+          [wallet.funds, wallet.collateral].map(x => ({
+            tx_hash: x.ref.slice(0, 64),
+            tx_index: 0,
+            is_spent: false,
+            address: encodeBech32('addr_test', bytes(x.address)),
+            value: String(x.amount),
+            asset_list: [],
+            reference_script: null,
+            datum_hash: null,
+          })),
+        );
+      if (path === 'asset_utxos') return Response.json([]);
+      return Response.json(await l.api(path, args));
+    });
+    const probe = freeze(l.context().params, s.seed, s.draft, url, big, epochStart(s.epoch + 1));
+    await db
+      .prepare('INSERT INTO gov_action_metadata(hash,cid,body,created_at) VALUES (?,?,?,?)')
+      .bind(probe.s.anchorHash, url.slice(7), big, Date.now())
+      .run();
+    const { topic } = await createTopic(db, {
+      categorySlug: 'proposal-drafts',
+      authorId: 'author',
+      title: 'Draft',
+      bodyMd: 'x',
+      bodyHtml: '<p>x</p>',
+      source: 'user',
+      now: Date.now(),
+      rand: 'ab128',
+    });
+    await db.prepare('UPDATE topics SET slug=? WHERE id=?').bind(s.draft, topic.id).run();
+    const size = async () => (await db.prepare('SELECT 1').run()).meta.size_after as number;
+    const before = await size();
+    const N = 5;
+    let requestBytes = 0;
+    for (let i = 1; i <= N; i++) {
+      const x = freeze(l.context().params, s.seed, s.draft, url, big, epochStart(s.epoch + 1), i.toString(16).padStart(32, '0'));
+      const tx = build(x, { slot: l.h.slot, params: l.context().params, registered: false, rewards: 0n }, wallet, {
+        kind: 'create',
+      });
+      const body = json({ snapshot: x.s, wallet, slot: l.h.slot, txId: tx.txId, kind: 'create' });
+      requestBytes = Math.max(requestBytes, body.length);
+      const href = new URL('/api/cosponsor/evaluate', 'https://preprod.dreptalk.com');
+      const res = await POST({
+        url: href,
+        params: { id: 'evaluate' },
+        request: new Request(href, { method: 'POST', headers: { 'sec-fetch-site': 'same-origin' }, body }),
+        locals: { user: { id: 'author' } },
+      } as never);
+      expect(res.status).toBe(200);
+    }
+    const stored = (await db
+      .prepare('SELECT COUNT(*) AS n, SUM(length(CAST(metadata AS BLOB))) AS b FROM cosponsor_campaigns')
+      .first<{ n: number; b: number }>())!;
+    const grown = (await size()) - before;
+    console.info(`[H-03] request <= ${requestBytes} B; ${stored.n} rows; metadata ${stored.b} B; database grew ${grown} B`);
+    expect(requestBytes).toBeLessThan(2500);
+    expect(stored.n).toBe(N);
+    expect(stored.b / N).toBeGreaterThan(450_000);
+    expect(grown).toBeGreaterThan(N * 450_000);
+    // Two days later, after a sync run, every unopened row is still there.
+    l.h.slot += 2 * 86400;
+    const later = preprodMs(l.h.slot);
+    vi.mocked(Date.now).mockReturnValue(later);
+    await syncCampaigns(db, l.api, later);
+    expect((await db.prepare('SELECT COUNT(*) AS n FROM cosponsor_campaigns').first<{ n: number }>())!.n).toBe(N);
+  });
+});

@@ -1,0 +1,56 @@
+diff --git a/scripts/cosponsor/commands.mjs b/scripts/cosponsor/commands.mjs
+index 656e9e48784ff0659eaff7ea681b07d38a32194b..45aba3de8f22402801944eed176e2bd2b9082f17 100644
+--- a/scripts/cosponsor/commands.mjs
++++ b/scripts/cosponsor/commands.mjs
+@@ -195,7 +195,6 @@ and export. Check cosponsor/README.md for the full rehearsal instructions.`);
+     changeAddress: wallet.change,
+     measured,
+   };
+-  console.log(json(preview));
+   if (cmd === 'create') save(`${v.out}.campaign.json`, bundle(c));
+   if (cmd === 'pledge')
+     save(`${v.out}.pending.json`, {
+@@ -209,4 +208,6 @@ and export. Check cosponsor/README.md for the full rehearsal instructions.`);
+     description: `Unsigned CoSponsor ${c.s.network} transaction`,
+     cborHex: tx.unsigned,
+   });
++  // Print only after every file is written, so a saved preview matches the file on disk.
++  console.log(json(preview));
+ }
+diff --git a/scripts/cosponsor/standalone-test.mjs b/scripts/cosponsor/standalone-test.mjs
+index d4a55598beb61f371f4cc1937c42e506d0f939fc..559905b38002bd9d69112f5f5e96849ac82cfdab 100644
+--- a/scripts/cosponsor/standalone-test.mjs
++++ b/scripts/cosponsor/standalone-test.mjs
+@@ -106,12 +106,15 @@ function exercise(outcome) {
+   write('receipt.json', exported);
+   write('campaign.json', bundle(c));
+   write('wallet.json', feeWallet);
++  const spawn = args =>
++    spawnSync(process.execPath, ['--import', './transport.mjs', 'recover.mjs', ...args], {
++      cwd: dir,
++      env: { HOME: dir },
++      encoding: 'utf8',
++      timeout: 15000,
++    });
+   const run = (args, success = true) => {
+-    const child = spawnSync(
+-      process.execPath,
+-      ['--import', './transport.mjs', 'recover.mjs', ...args],
+-      { cwd: dir, env: { HOME: dir }, encoding: 'utf8', timeout: 15000 },
+-    );
++    const child = spawn(args);
+     assert.equal(child.status, success ? 0 : 1, child.stderr.slice(-500));
+     return success ? JSON.parse(child.stdout) : child.stderr;
+   };
+@@ -160,6 +163,11 @@ function exercise(outcome) {
+     JSON.parse(readFileSync(join(dir, `${outcome}.tx`), 'utf8')).cborHex,
+     expected.unsigned,
+   );
++  // RECOVERY.md saves stdout as preview.json. A refused write must not print a preview.
++  const repeated = spawn(args);
++  assert.equal(repeated.status, 1);
++  assert.match(repeated.stderr, /EEXIST/);
++  assert.equal(repeated.stdout, '');
+   write('receipt.json', { ...exported, receipt: { ...receipt, amount: '20000000' } });
+   assert.match(run(args, false), /unrelated or invalid/);
+   write('receipt.json', { ...exported, templateHash: '00'.repeat(28) });

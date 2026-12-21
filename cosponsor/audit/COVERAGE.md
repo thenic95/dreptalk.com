@@ -1,6 +1,6 @@
 # CoSponsor audit coverage
 
-What was tested at `d1a4609`, and what was not. See [REGISTER.md](REGISTER.md) for the findings.
+What was tested at `d1a4609` (workstreams A to D) and at `06f7126` (E to H), and what was not. See [REGISTER.md](REGISTER.md) for the findings.
 
 ## Plan checks
 
@@ -10,10 +10,10 @@ What was tested at `d1a4609`, and what was not. See [REGISTER.md](REGISTER.md) f
 | B. Attack each contract action | Done. 280 cases against the compiled script. 275 were refused as they should be, and all 5 harmless ones were accepted. In 120 random campaigns, 731 valid steps agreed with the model and 8,694 altered transactions produced no harmful acceptance |
 | C. Remove every guard | Done. 105 contract changes and 117 website and server checks |
 | D. Compare the two encoders | Done. 220 submissions agreed. `cardano-cli` read 8 of them, and all 192 compared fields matched. Each of 721 bytes was changed once: only bytes of the change amount and the fee may vary, and the ledger's balance rule fixes those two |
-| E. Signing and chain data | **Not started**, apart from prices (CS-004), payment forms (CS-005) and the single checks in CS-006 |
-| F. What the user sees | **Not started** |
-| G. Recovery without DRepTalk | **Not started.** The tool did read the unusual repayments from CS-005 |
-| H. Server, sync and supply chain | **Not started**, apart from the route checks in CS-006 |
+| E. Signing and chain data | Done at `06f7126`. 42 proof tests: 37 checks, each with a control, the L-06 measurement and the 4 tests to add. 4 confirmed: CS-007 (Medium), CS-008, CS-009 and CS-010 (Low). 3 owner decisions: E-04, E-06, E-07. 7 refuted, including L-06. Ledger-level refusals and real wallets were not run |
+| F. What the user sees | Done. Every preview row matched the signed bytes, and the summary matched the ledger. 4 Low findings and 1 test gap (CS-020 to CS-024), 9 leads refuted, 4 owner decisions. Chromium at 390, 910 and 1180 |
+| G. Recovery without DRepTalk | Done. The published kit was built, verified and used from clean folders, following RECOVERY.md step by step. On a relaxed local ledger, two nonce campaigns closed: 1 collection, then 1,760 tADA repaid in 10 payments. 4 followed RECOVERY.md (2 with a receipt, 2 campaign-only with a separate fee payer), and 6 used the CS-005 payout forms. Kupo and Ogmios failures were tested through proxies. Needed the test-only local mode: network magic 42 with no freshness check, the local clock, a local export parser, a 60-slot validity window, `cardano-cli` signing, and phase display. Each replaced part also ran on the byte-identical published kit with Preprod fixtures. Not tested: an external wallet signing the transaction, and real Preprod timing |
+| H. Server, sync and supply chain | Done at `06f7126`. All 30 assigned files read, in full or as the diff against `main`. Nine proof test files with 38 tests and two scripts, each refusal with a control. Three findings (CS-011 to CS-013), five owner decisions, two leads refuted. `npm audit` and the tool checksum comparison were not run, because they need the network |
 
 **Limits of this method.** Offline runs skip ledger rules such as balance and signatures, so the questions that depend on them were put to the local ledger: account registration, full slots, a stray proposal and unusual encodings. The other attack cases were run offline only. The random model would not notice if the surplus rule in `campaign.ak:112` were missing. The fixed attack cases do. Passing tests do not prove that no other attack exists, and an independent Cardano review is still required.
 
@@ -261,22 +261,37 @@ Counted without `store.ts`: 35 caught by existing tests, 76 only by the new test
 | `store.ts:6` | Metadata integrity failure. | existing: keeps canonical metadata immutable and marks missing sources stale |
 | `store.ts:21` | Published snapshot mismatch. | existing: keeps canonical metadata immutable and marks missing sources stale |
 
+## Checks added or changed by CS-007 to CS-010
+
+Line numbers are after CS-007 to CS-010, without the later patches.
+
+| Place | Message | Result |
+| --- | --- | --- |
+| `client.ts:175` | Unexpected Preprod governance parameters. Do not open or fund this campaign. | new: refuses a longer lifetime before anything is signed (CS-007) |
+| `wallet.ts:158` | Unreadable pending record. Check your wallet history first. | existing; its new `spends` part: says a transaction may have confirmed when the campaign moved on without it (CS-009) |
+| `wallet.ts:246` | An earlier opening is still pending. Wait a few minutes before retrying. | existing: locks a second opening from the same wallet output until the first has expired; new: the two CS-008 tests |
+| `chain.ts:367` | Preprod index is stale, the network is wrong or this device’s clock is off. Check the clock, then refresh. | existing: rejects stale, mismatched and unavailable sources; new: names the device clock when the chain time and the clock disagree (CS-010) |
+
+Workstream E removed each of these rules alone and ran the affected test files: 11 changes, all caught.
+
+With all 18 patches applied, the code guard tool removed each of the 126 checks in turn. 122 were caught. The other 4 have no effect, for the reasons in the tool's list: `builder.ts:270`, `campaign.ts:129`, `campaign.ts:135` and `[id].ts:177` in that stack. The four checks above are at `client.ts:197`, `wallet.ts:158`, `wallet.ts:246` and `chain.ts:371` there, and each was caught by the test named above. CS-020 adds three checks to `pledgeRange` (`campaign.ts:290`, `:294` and `:298` in that stack), and its tests catch each one.
+
 ## Changed files
 
 | File | Status |
 | --- | --- |
-| `.dev.vars.example` | Not reviewed. Workstream H |
-| `.github/workflows/cosponsor.yml` | Not reviewed. Workstream H |
-| `AGENTS.md` | Not reviewed. Workstream H |
-| `README.md` | Not reviewed. Workstream H |
-| `cosponsor/.gitignore` | Not reviewed. Workstream H |
+| `.dev.vars.example` | Reviewed, H. The pilot variables are commented out, so the default is off |
+| `.github/workflows/cosponsor.yml` | Reviewed, H. Read-only, no secrets, `pull_request`, actions pinned to the `ci.yml` SHAs. Notes in H-08 |
+| `AGENTS.md` | Reviewed, H. Claims hold, checked against the gate tests |
+| `README.md` | Reviewed, H. Claims hold |
+| `cosponsor/.gitignore` | Reviewed, H. Covers build output, artifacts and keys. No issue |
 | `cosponsor/AGENTS.md` | Commands and contract claims checked, A to D |
 | `cosponsor/ASSESSMENT.md` | Commands and contract claims checked, A to D |
-| `cosponsor/LICENSE` | Not reviewed. Workstream H |
-| `cosponsor/README.md` | Commands and contract claims checked, A to D |
-| `cosponsor/RECOVERY.md` | Run, A. Recovery review (G) open |
-| `cosponsor/aiken.lock` | Not reviewed. Workstream H |
-| `cosponsor/aiken.toml` | Not reviewed. Workstream H |
+| `cosponsor/LICENSE` | Reviewed, H. Standard MIT text, bundled into the kit |
+| `cosponsor/README.md` | Commands and contract claims checked, A to D. "Costs and stray value" (lines 18-22) and the participant list (lines 9-16) checked against the page, F. Consistent |
+| `cosponsor/RECOVERY.md` | Reviewed in full. Every command run, G. Claims at `:17`, `:21`, `:29`, `:62`, `:75` in CS-015 to CS-018. Text changed by CS-018 |
+| `cosponsor/aiken.lock` | Reviewed, H. Matches `aiken.toml`. CI fails on any change |
+| `cosponsor/aiken.toml` | Reviewed, H. Tags can move, but CI checks the source hashes and the script hash. The MIT licence is an owner item |
 | `cosponsor/evidence/bounds.json` | Replayed or compared by the scripts, A. Contents not reviewed by hand |
 | `cosponsor/evidence/dependencies.json` | Replayed or compared by the scripts, A. Contents not reviewed by hand |
 | `cosponsor/evidence/local.json` | Replayed or compared by the scripts, A. Contents not reviewed by hand |
@@ -289,65 +304,71 @@ Counted without `store.ts`: 35 caught by existing tests, 76 only by the new test
 | `cosponsor/evidence/upstream.json` | Replayed or compared by the scripts, A. Contents not reviewed by hand |
 | `cosponsor/evidence/verification.json` | Replayed or compared by the scripts, A. Contents not reviewed by hand |
 | `cosponsor/lib/body.ak` | Tested, B to D |
+| `cosponsor/lib/body.test.ak` | Tested, B to D |
 | `cosponsor/lib/pool.ak` | Tested, B to D |
 | `cosponsor/lib/pool.test.ak` | Tested, B to D |
 | `cosponsor/validators/campaign.ak` | Tested, B to D |
-| `migrations/0143_cosponsor.sql` | Not reviewed. Workstream H |
-| `package.json` | Not reviewed. Workstream H |
+| `migrations/0143_cosponsor.sql` | Tested, H. Applies to fresh and existing databases, and `DROP` restores 0142. `checked_at DEFAULT 0` is part of CS-011 |
+| `package.json` | Reviewed, H. Only scripts changed. `package-lock.json` is identical to `main` |
 | `scripts/cosponsor/blueprint.mjs` | Run, A. Not reviewed line by line |
 | `scripts/cosponsor/browser.mjs` | Run, A. Not reviewed line by line |
-| `scripts/cosponsor/check-ledger.mjs` | Run, A. Not reviewed line by line |
-| `scripts/cosponsor/cli.mjs` | Run, A. Recovery review (G) open |
-| `scripts/cosponsor/commands.mjs` | Run, A. Recovery review (G) open |
-| `scripts/cosponsor/devnet.mjs` | Run, A. Not reviewed line by line |
+| `scripts/cosponsor/check-ledger.mjs` | Run, A. Lines 1-25 read, G. Rest not reviewed line by line |
+| `scripts/cosponsor/cli.mjs` | Run, A. Reviewed in full, G |
+| `scripts/cosponsor/commands.mjs` | Run, A. Reviewed in full, G. CS-016, CS-019. `create`, `pledge` and `submit` reviewed only |
+| `scripts/cosponsor/devnet.mjs` | Run, A. Reviewed in full, G. CS-019 |
 | `scripts/cosponsor/evidence.mjs` | Run, A. Not reviewed line by line |
-| `scripts/cosponsor/independent.mjs` | Run, A. Recovery review (G) open |
-| `scripts/cosponsor/install-tools.sh` | Not reviewed. Workstream H |
+| `scripts/cosponsor/independent.mjs` | Run, A. Reviewed in full, every check exercised, G. CS-017, CS-018 |
+| `scripts/cosponsor/install-tools.sh` | Reviewed, H. HTTPS only, sha256 checked before extraction. Digests recorded nowhere else (H-08) |
 | `scripts/cosponsor/local-budget.mjs` | Run, A. Not reviewed line by line |
 | `scripts/cosponsor/measure.mjs` | Run, A. Not reviewed line by line |
 | `scripts/cosponsor/mutation.mjs` | Run, A. Not reviewed line by line |
-| `scripts/cosponsor/package.mjs` | Run, A. Recovery review (G) open |
-| `scripts/cosponsor/preprod-evaluation.mjs` | Not reviewed. Workstream H |
-| `scripts/cosponsor/preview-evaluation.mjs` | Not reviewed. Workstream H |
+| `scripts/cosponsor/package.mjs` | Run, A. Reviewed in full, run in 3 layouts, G. CS-014 |
+| `scripts/cosponsor/preprod-evaluation.mjs` | Reviewed, H. CI runs only the offline replay. No issue |
+| `scripts/cosponsor/preview-evaluation.mjs` | Reviewed, H. Path allowlist, `redirect: 'error'`, genesis check. No issue |
 | `scripts/cosponsor/properties.mjs` | Run, A. Not reviewed line by line |
-| `scripts/cosponsor/public-evidence.mjs` | Not reviewed. Workstream H |
-| `scripts/cosponsor/run-local.mjs` | Run, A. Not reviewed line by line |
-| `scripts/cosponsor/standalone-test.mjs` | Run, A. Not reviewed line by line |
-| `scripts/cosponsor/synthetic-evaluation.mjs` | Not reviewed. Workstream H |
-| `scripts/cosponsor/upstream-install.mjs` | Not reviewed. Workstream H |
-| `scripts/cosponsor/upstream-report.mjs` | Not reviewed. Workstream H |
-| `scripts/cosponsor/upstream.sh` | Not reviewed. Workstream H |
-| `src/components/SubmitGovAction.tsx` | Not reviewed. Workstream H |
-| `src/components/cosponsor/Campaign.dom.test.tsx` | Run, A. Read where used |
-| `src/components/cosponsor/Campaign.tsx` | Built and run in the browser test, A. Review (F) open |
-| `src/components/cosponsor/Open.tsx` | Built and run in the browser test, A. Review (F) open |
-| `src/components/cosponsor/Shared.tsx` | Built and run in the browser test, A. Review (F) open |
-| `src/components/cosponsor/cosponsor.css` | Built and run in the browser test, A. Review (F) open |
-| `src/env.d.ts` | Not reviewed. Workstream H |
-| `src/lib/cosponsor/__tests__/example.ts` | Run, A. Read where used |
-| `src/lib/cosponsor/__tests__/wallet.ts` | Run, A. Read where used |
+| `scripts/cosponsor/public-evidence.mjs` | Reviewed, H. The token goes only to preprod Koios. No issue |
+| `scripts/cosponsor/run-local.mjs` | Run, A. Read, G |
+| `scripts/cosponsor/standalone-test.mjs` | Run, A. Reviewed in full, G. CS-019 |
+| `scripts/cosponsor/synthetic-evaluation.mjs` | Reviewed, H. The replay recomputes budgets independently. No issue |
+| `scripts/cosponsor/upstream-install.mjs` | Reviewed, H. Integrity-checked extraction, no lifecycle scripts. No issue |
+| `scripts/cosponsor/upstream-report.mjs` | Reviewed, H. No issue |
+| `scripts/cosponsor/upstream.sh` | Reviewed, H. Manual only, runs in temporary folders. No issue |
+| `src/components/SubmitGovAction.tsx` | Tested, H. Ordinary submission unchanged with the feature off, on and unticked, for other types and on mainnet. 6 new and 118 existing tests pass |
+| `src/components/cosponsor/Campaign.dom.test.tsx` | Run and tested by display mutation, F. It caught 2 of 28 changes. CS-024 |
+| `src/components/cosponsor/Campaign.tsx` | Reviewed in full and run in Chromium at 390, 910 and 1180, F. CS-020, CS-021, CS-023, CS-024 |
+| `src/components/cosponsor/Open.tsx` | Reviewed in full, F. Run in Chromium at 390 only. CS-021 |
+| `src/components/cosponsor/Shared.tsx` | Reviewed in full and run in Chromium, F. CS-020, CS-021, CS-022, CS-024 |
+| `src/components/cosponsor/cosponsor.css` | Reviewed in full and measured in Chromium at 390, 910 and 1180, F. No finding |
+| `src/env.d.ts` | Reviewed, H. No issue |
+| `src/lib/cosponsor/__tests__/example.ts` | Reviewed in full, E (test double used by every proof) |
+| `src/lib/cosponsor/__tests__/wallet.ts` | Reviewed in full, E (test double used by every proof) |
 | `src/lib/cosponsor/acceptance.test.ts` | Run, A. Read where used |
-| `src/lib/cosponsor/acceptance.ts` | Not reviewed. Workstream H |
-| `src/lib/cosponsor/builder.ts` | Tested, B to D and CS-006. Signing review (E) open |
-| `src/lib/cosponsor/campaign.test.ts` | Run, A. Read where used |
-| `src/lib/cosponsor/campaign.ts` | Tested, B to D and CS-006. Signing review (E) open |
-| `src/lib/cosponsor/chain.test.ts` | Run, A. Read where used |
-| `src/lib/cosponsor/chain.ts` | Checks tested one by one, CS-006. Full review (E) open |
-| `src/lib/cosponsor/client.ts` | Checks tested one by one, CS-006. Full review (E) open |
-| `src/lib/cosponsor/gate.ts` | Not reviewed. Workstream H |
+| `src/lib/cosponsor/acceptance.ts` | Reviewed, H. Offline reviewer tool. No issue for H |
+| `src/lib/cosponsor/builder.ts` | Tested, B to D and CS-006. Reviewed in full, E |
+| `src/lib/cosponsor/campaign.test.ts` | Run, A. Offline evaluator helper read and reused, E |
+| `src/lib/cosponsor/campaign.ts` | Tested, B to D and CS-006. Reviewed in full, E |
+| `src/lib/cosponsor/chain.test.ts` | Reviewed in full, E |
+| `src/lib/cosponsor/chain.ts` | Checks tested one by one, CS-006. Reviewed in full, E |
+| `src/lib/cosponsor/client.ts` | Checks tested one by one, CS-006. Reviewed in full, E |
+| `src/lib/cosponsor/contract/attacks.test.ts` | Run, A. Read where used |
+| `src/lib/cosponsor/contract/helpers.ts` | Added by CS-001. Test helper for the attack and round tests, run in A to C |
+| `src/lib/cosponsor/contract/rounds.test.ts` | Run, A. Read where used |
+| `src/lib/cosponsor/gate.ts` | Tested, H. Off on mainnet, with the network unset and with any other pilot value, in the API and in gov-sync |
+| `src/lib/cosponsor/guards.test.ts` | Reviewed in full, E. Added by the fixes |
 | `src/lib/cosponsor/localLedger.test.ts` | Run, A. Read where used |
+| `src/lib/cosponsor/opening.test.ts` | Reviewed in full, E. Added by the fixes |
 | `src/lib/cosponsor/script.json` | Reproduced from source, A |
-| `src/lib/cosponsor/store.ts` | Checks tested one by one, CS-006. Full review (H) open |
+| `src/lib/cosponsor/store.ts` | Reviewed and tested, H. CS-011, CS-012, H-05. Racing refreshes are safe, and a weakened cursor guard is caught |
 | `src/lib/cosponsor/store.workers.test.ts` | Run, A. Read where used |
-| `src/lib/cosponsor/wallet.test.ts` | Run, A. Read where used |
-| `src/lib/cosponsor/wallet.ts` | Checks tested one by one, CS-006. Full review (E) open |
-| `src/lib/db/requestDb.ts` | Not reviewed. Workstream H |
-| `src/lib/sync/phases/governance.ts` | Not reviewed. Workstream H |
+| `src/lib/cosponsor/wallet.test.ts` | Reviewed in full, E |
+| `src/lib/cosponsor/wallet.ts` | Checks tested one by one, CS-006. Reviewed in full, E |
+| `src/lib/db/requestDb.ts` | Reviewed, H. CoSponsor routes read the primary. No issue |
+| `src/lib/sync/phases/governance.ts` | Reviewed, H. Gated on the token and preprod. Feeds CS-011 |
 | `src/lib/sync/phases/registries.test.ts` | Run, A. Read where used |
-| `src/pages/api/cosponsor/[id].ts` | Checks tested one by one, CS-006. Full review (H) open |
+| `src/pages/api/cosponsor/[id].ts` | Reviewed and tested, H. Gate, limits, same-origin check, sign-in and draft ownership hold. CS-012, CS-013, H-04, H-06 |
 | `src/pages/api/cosponsor/__tests__/routes.workers.test.ts` | Run, A. Read where used |
-| `src/pages/cosponsor/[id].astro` | Built and run in the browser test, A. Review (F) open |
-| `src/pages/ga/new.astro` | Not reviewed. Workstream H |
-| `src/pages/t/[slug].astro` | Not reviewed. Workstream H |
-| `tsconfig.json` | Not reviewed. Workstream H |
-| `workers/gov-sync/src/index.ts` | Not reviewed. Workstream H |
+| `src/pages/cosponsor/[id].astro` | Reviewed in full, F. No finding. The pilot gate belongs to H |
+| `src/pages/ga/new.astro` | Reviewed, H. The toggle follows `pilot()` and the pause |
+| `src/pages/t/[slug].astro` | Reviewed, H. Runs only under `pilot()`, lists only campaigns with a projection. No issue |
+| `tsconfig.json` | Reviewed, H. No issue. Type check: 0 errors |
+| `workers/gov-sync/src/index.ts` | Tested, H. Same gate as the app, through the real `scheduled()` |
