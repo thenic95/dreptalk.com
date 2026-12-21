@@ -12,6 +12,7 @@ import {
   signAndRelay,
   pendingStatus,
   getPending,
+  pendingKey,
   reconcilePending,
   lockOnce,
   type WalletName,
@@ -59,7 +60,7 @@ describe('T07 CIP-30 wallet doubles', () => {
       const confirmed = reconcilePending(
         window.localStorage,
         c.id,
-        [{ hash: tx.txId }],
+        [{ hash: tx.txId, ref: `${tx.txId}#0` }],
         slot + 1,
         false,
       );
@@ -137,6 +138,49 @@ describe('T07 CIP-30 wallet doubles', () => {
       expect(getPending(window.localStorage, c.id)).toBeNull();
       vi.spyOn(Date, 'now').mockReturnValue(preprodMs(slot));
     }
+  });
+  it('says a transaction may have confirmed when the campaign moved on without it', async () => {
+    const l = ledger();
+    l.next({ kind: 'create' });
+    const { extensions } = bridge();
+    const session = await connect('lace', extensions);
+    const tx = build(c, l.context(), session.wallet, {
+      kind: 'pledge',
+      credit: { address: session.wallet.funds.address, amount: 130_000_000n },
+    });
+    await signAndRelay(session, c.id, tx, slot, async () => tx.txId, window.localStorage, vi.fn());
+    const state = `${l.txs[0].txId}#0`;
+    const stored = getPending(window.localStorage, c.id);
+    expect(stored).toEqual({ txId: tx.txId, ttl: tx.ttl, spends: state });
+    const opened = { hash: l.txs[0].txId, ref: state };
+    // The output it spent is still current, so it cannot have confirmed.
+    expect(reconcilePending(window.localStorage, c.id, [opened], tx.ttl, false).notice).toBe(
+      'The transaction expired without a confirmed payment. Check the history below before making a new attempt.',
+    );
+    window.localStorage.setItem(pendingKey(c.id), JSON.stringify(stored));
+    const other = 'ab'.repeat(32);
+    const moved = reconcilePending(
+      window.localStorage,
+      c.id,
+      [opened, { hash: other, ref: `${other}#0` }],
+      tx.ttl,
+      false,
+    );
+    expect(moved.notice).toBe(
+      'Your transaction is not in the history, but the campaign changed after you signed. It may have confirmed. Check your wallet history before making a new attempt.',
+    );
+    expect(moved.pending).toBeNull();
+    // Records written before this field existed still read.
+    const old = { txId: tx.txId, ttl: tx.ttl };
+    window.localStorage.setItem(pendingKey(c.id), JSON.stringify(old));
+    expect(getPending(window.localStorage, c.id)).toEqual(old);
+    window.localStorage.setItem(
+      pendingKey(c.id),
+      JSON.stringify({ ...old, spends: state.slice(1) }),
+    );
+    expect(() => getPending(window.localStorage, c.id)).toThrow(
+      'Unreadable pending record. Check your wallet history first.',
+    );
   });
   it('keeps an uncertain relay pending until the matching transaction is found or expired', async () => {
     const { api, tx, send } = await scenario();

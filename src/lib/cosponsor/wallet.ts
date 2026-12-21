@@ -2,7 +2,7 @@ import { CBOR, Transaction } from '@evolution-sdk/evolution';
 import { bytesToHex as hex, hexToBytes as bytes } from '../crypto/hex.js';
 import { blake2b224 } from '../crypto/blake.js';
 import { verifyEd25519 } from '../crypto/ed25519.js';
-import { ADDRESS, HASH, check, digest, encode, keyOf, preprodMs } from './campaign.js';
+import { ADDRESS, HASH, REF, check, digest, encode, keyOf, preprodMs } from './campaign.js';
 import { checkCosts, set, type Coin, type WalletInputs, type Preview } from './builder.js';
 import { assertFresh, json } from './chain.js';
 
@@ -137,7 +137,9 @@ export async function withWitnesses(tx: Preview, witnessHex: string) {
   );
   return hex(signed);
 }
-export type Pending = { txId: string; ttl: number };
+// `spends` is the campaign state output the transaction spends. An opening
+// spends none.
+export type Pending = { txId: string; ttl: number; spends?: string };
 export function pendingStatus(
   p: Pending,
   history: { hash: string }[],
@@ -154,10 +156,13 @@ export function getPending(storage: Storage, id: string): Pending | null {
   if (!raw) return null;
   const p = JSON.parse(raw);
   check(
-    HASH.test(p?.txId) && Number.isSafeInteger(p.ttl) && p.ttl > 0,
+    HASH.test(p?.txId) &&
+      Number.isSafeInteger(p.ttl) &&
+      p.ttl > 0 &&
+      (p.spends === undefined || REF.test(p.spends)),
     'Unreadable pending record. Check your wallet history first.',
   );
-  return { txId: p.txId, ttl: p.ttl };
+  return { txId: p.txId, ttl: p.ttl, ...(p.spends ? { spends: p.spends as string } : {}) };
 }
 // A transaction can disappear after the first block in which we see it.
 // Retain the last observation through its validity interval so a rollback
@@ -165,7 +170,7 @@ export function getPending(storage: Storage, id: string): Pending | null {
 export function reconcilePending(
   storage: Storage,
   id: string,
-  history: { hash: string }[],
+  history: { hash: string; ref: string }[],
   slot: number,
   stale: boolean,
 ) {
@@ -187,8 +192,12 @@ export function reconcilePending(
       storage.setItem(pendingKey(observed), json(pending));
       notice = 'Confirmed on Preprod.';
     } else if (outcome === 'expired') {
+      // Only one transaction can spend the state output. If another one did,
+      // the history may lack this one only because the data source lies.
       notice =
-        'The transaction expired without a confirmed payment. Check the history below before making a new attempt.';
+        !pending.spends || history.at(-1)?.ref === pending.spends
+          ? 'The transaction expired without a confirmed payment. Check the history below before making a new attempt.'
+          : 'Your transaction is not in the history, but the campaign changed after you signed. It may have confirmed. Check your wallet history before making a new attempt.';
     }
     if (outcome !== 'pending') {
       storage.removeItem(key);
@@ -256,7 +265,9 @@ export async function signAndRelay(
   const signed = await withWitnesses(tx, await api.signTx(tx.unsigned, true));
   await sameWallet(session);
   checkPreview();
-  const p = { txId: tx.txId, ttl: tx.ttl };
+  const inputs = (tx.body.get(0n) as { value: [Uint8Array, bigint][] }).value;
+  const spends = inputs.map(([h, i]) => `${hex(h)}#${i}`).find(r => r !== wallet.funds.ref);
+  const p = { txId: tx.txId, ttl: tx.ttl, ...(spends ? { spends } : {}) };
   // If the relay response is lost, preserve this exact ID across reloads.
   store.setItem(pendingKey(id), json(p));
   if (seed) store.setItem(pendingKey(seed), json(p));

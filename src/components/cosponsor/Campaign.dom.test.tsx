@@ -156,6 +156,46 @@ describe('Preprod campaign UI', () => {
     expect(getPending(window.localStorage, c.id)).toBeNull();
     expect(screen.queryByText('Sign with wallet')).toBeNull();
   });
+  it('does not call a pledge unconfirmed when the history lacks it but the campaign moved on', async () => {
+    const l = ledger();
+    l.next({ kind: 'create' });
+    const { api, extensions } = bridge();
+    vi.stubGlobal('cardano', extensions);
+    let sent: Preview | undefined;
+    let view = () => readChain(c, l.api);
+    vi.stubGlobal('fetch', async (path: string, options: RequestInit) => {
+      if (path === '/api/cosponsor/evaluate') {
+        const request = JSON.parse(String(options.body));
+        sent = build(c, l.context(), walletSchema.parse(request.wallet), {
+          kind: 'pledge',
+          credit: { address: request.address, amount: BigInt(request.amount) },
+        });
+        return Response.json({ txId: sent.txId });
+      }
+      return Response.json({ snapshot: s, metadata, view: await view(), stale: false });
+    });
+    render(<Campaign id={c.id} paused={false} />);
+    fireEvent.change(await screen.findByLabelText('Pledge in test ADA'), {
+      target: { value: '130' },
+    });
+    click('Review pledge');
+    fireEvent.click(await screen.findByRole('checkbox'));
+    click('Sign with wallet');
+    await waitFor(() => expect(api.submitTx).toHaveBeenCalledOnce());
+    // The pledge confirms and another contributor pledges after it. A
+    // compromised API files the user's pledge under another hash.
+    l.txs.push(sent!);
+    l.next(pledge(2, 200_000_000n));
+    l.h.slot = sent!.ttl;
+    vi.spyOn(Date, 'now').mockReturnValue(preprodMs(sent!.ttl));
+    const forged = await readChain(c, l.api);
+    const fake = 'aa'.repeat(32);
+    forged.history[1] = { ...forged.history[1], hash: fake, ref: `${fake}#0` };
+    view = async () => forged;
+    click('Refresh from chain');
+    await screen.findByText(/It may have confirmed/);
+    expect(screen.queryByText(/expired without a confirmed payment/)).toBeNull();
+  });
   it('uses the existing IPFS and author flow and invalidates the opening preview on an edit', async () => {
     const { api, extensions } = bridge();
     vi.stubGlobal('cardano', extensions);
