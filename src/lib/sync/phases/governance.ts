@@ -295,6 +295,7 @@ export const governancePhases: readonly SyncPhaseDef<GovernanceSyncContext>[] = 
         excludeKinds:
           addendumsAvailable(ctx.cfg.network) && !ctx.state.addendumsHealthy ? ['cip185'] : undefined,
         protectAddendumAnchors: addendumsAvailable(ctx.cfg.network),
+        protectCampaigns: !!ctx.cosponsor && ctx.cfg.network === 'preprod',
       });
       console.log(
         `[pin-gc] scanned=${res.scanned} deleted=${res.deleted} failed=${res.failed} foreign=${res.foreign}` +

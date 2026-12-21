@@ -124,13 +124,26 @@ describe('CoSponsor API', () => {
       rand: 'ab123',
     });
     await env.DB.prepare('UPDATE topics SET slug=? WHERE id=?').bind(s.draft, topic.id).run();
+    // Fetching and opening both restart the grace period of the IPFS pin.
+    const served = async () => {
+      const row = await env.DB.prepare(
+        'SELECT last_served_at AS at FROM gov_action_metadata WHERE hash=?',
+      )
+        .bind(s.anchorHash)
+        .first<{ at: number | null }>();
+      await env.DB.prepare('UPDATE gov_action_metadata SET last_served_at=NULL').run();
+      return row?.at;
+    };
+    const seconds = Math.floor(Date.now() / 1000);
     expect((await call(`head?hash=${s.anchorHash}`, undefined, 'author')).status).toBe(200);
+    expect(await served()).toBe(seconds);
     expect((await call('evaluate', data, 'other')).status).toBe(409);
     expect((await call('evaluate', { ...data, txId: 'ff'.repeat(32) }, 'author')).status).toBe(409);
     expect(upstream).toHaveLength(0);
     vi.mocked(response.runtimeEnv).mockReturnValue(options(true));
     const valid = await call('evaluate', data, 'author');
     expect(valid.status).toBe(200);
+    expect(await served()).toBe(seconds);
     expect(await valid.json()).toMatchObject({ txId: tx.txId, fundingPaused: true });
     expect(upstream).toEqual([tx.unsigned]);
     expect((await loadCampaign(env.DB, c.id))?.projection).toBeNull();

@@ -70,6 +70,8 @@ export interface CollectPinsInput {
   excludeKinds?: readonly GovActionMetadataKind[];
   /** True on networks where CIP-0185 addendums run, see CollectableOpts. */
   protectAddendumAnchors?: boolean;
+  /** True where the CoSponsor pilot runs, see CollectableOpts.campaignsNowMs. */
+  protectCampaigns?: boolean;
 }
 
 export interface CollectPinsResult {
@@ -110,6 +112,7 @@ export async function collectUnreferencedPins(input: CollectPinsInput): Promise<
     limit: input.limit,
     excludeKinds: input.excludeKinds,
     protectAddendumAnchors: input.protectAddendumAnchors,
+    campaignsNowMs: input.protectCampaigns ? input.now * 1000 : undefined,
   });
   let deleted = 0;
   let failed = 0;

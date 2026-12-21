@@ -74,11 +74,12 @@ const handle: APIRoute = async ({ request, locals, params, url }) => {
     if (id === 'head') {
       const hash = url.searchParams.get('hash') ?? '';
       if (!locals.user || !HASH.test(hash)) return refuse('signIn', 403);
+      // Restart the pin's grace period. An opening may follow.
       const meta = await db
         .prepare(
-          "SELECT cid,body FROM gov_action_metadata WHERE hash=? AND kind='cip108' AND deleting_at IS NULL",
+          "UPDATE gov_action_metadata SET last_served_at=? WHERE hash=? AND kind='cip108' AND deleting_at IS NULL RETURNING cid,body",
         )
-        .bind(hash)
+        .bind(Math.floor(Date.now() / 1000), hash)
         .first<{ cid: string; body: string }>();
       if (!meta) return refuse('metadata', 404);
       try {
@@ -157,9 +158,9 @@ const handle: APIRoute = async ({ request, locals, params, url }) => {
       );
       const row = await db
         .prepare(
-          "SELECT body FROM gov_action_metadata WHERE hash=? AND cid=? AND kind='cip108' AND deleting_at IS NULL",
+          "UPDATE gov_action_metadata SET last_served_at=? WHERE hash=? AND cid=? AND kind='cip108' AND deleting_at IS NULL RETURNING body",
         )
-        .bind(c.s.anchorHash, c.s.anchorUrl.slice(7))
+        .bind(Math.floor(Date.now() / 1000), c.s.anchorHash, c.s.anchorUrl.slice(7))
         .first<{ body: string }>();
       check(
         row &&

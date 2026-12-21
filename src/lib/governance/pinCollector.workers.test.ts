@@ -254,6 +254,38 @@ describe('collectUnreferencedPins', () => {
     expect(client.calls).toEqual(['file-i']);
   });
 
+  it('keeps the document of a confirmed CoSponsor campaign until its earliest return', async () => {
+    const campaign = (n: number, hash: string, projection: string | null) =>
+      env.DB.prepare(
+        `INSERT INTO cosponsor_campaigns (id, draft_slug, anchor_hash, snapshot, projection, created_at)
+         VALUES (?, 'draft', ?, ?, ?, 1)`,
+      )
+        .bind(String(n).padStart(56, '0'), hash, JSON.stringify({ earliestReturnMs: (NOW + DAY) * 1000 }), projection)
+        .run();
+    const [live, unopened] = ['4'.repeat(64), '5'.repeat(64)];
+    await insertOld(live, 'file-live');
+    await insertOld(unopened, 'file-unopened');
+    await campaign(1, live, '{}');
+    await campaign(2, live, null);
+    await campaign(3, unopened, null);
+    const collect = (now: number) => {
+      const client = fakeRemover();
+      return collectUnreferencedPins({
+        db: env.DB,
+        remover: client,
+        groupId: OURS,
+        now,
+        limit: 200,
+        anchoredElsewhere: nowhereElse,
+        protectCampaigns: true,
+      }).then(() => client.calls);
+    };
+    // An opening that never confirmed protects nothing.
+    expect(await collect(NOW)).toEqual(['file-unopened']);
+    expect(await collect(NOW + DAY - 1)).toEqual([]);
+    expect(await collect(NOW + DAY)).toEqual(['file-live']);
+  });
+
   it('reports the remaining backlog so overload is visible', async () => {
     for (let i = 0; i < 3; i++) await insertOld(`${'3'.repeat(63)}${i}`, `file-3${i}`);
     const res = await run(fakeRemover(), 1);

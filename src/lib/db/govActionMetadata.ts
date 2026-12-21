@@ -133,6 +133,12 @@ export interface CollectableOpts {
    * table that a network may not have migrated yet.
    */
   protectAddendumAnchors?: boolean;
+  /**
+   * Unix milliseconds. Set only where the CoSponsor pilot runs: keeps the
+   * document of every confirmed campaign out of collection until its earliest
+   * return date, because its action may be submitted days after the opening.
+   */
+  campaignsNowMs?: number;
 }
 
 /**
@@ -159,15 +165,26 @@ export async function getCollectablePins(
   const addendumFilter = opts.protectAddendumAnchors
     ? ' AND hash NOT IN (SELECT data_hash FROM ga_addendum_anchors)'
     : '';
+  const campaigns = opts.campaignsNowMs !== undefined;
+  const campaignFilter = campaigns
+    ? ` AND hash NOT IN (SELECT anchor_hash FROM cosponsor_campaigns
+          WHERE projection IS NOT NULL AND json_extract(snapshot, '$.earliestReturnMs') > ?)`
+    : '';
   const res = await db
     .prepare(
       `SELECT hash, pinata_file_id, COUNT(*) OVER () AS total
          FROM gov_action_metadata
-         ${COLLECTABLE_WHERE}${kindFilter}${addendumFilter}
+         ${COLLECTABLE_WHERE}${kindFilter}${addendumFilter}${campaignFilter}
         ORDER BY delete_attempts ASC, last_served_at ASC
         LIMIT ?`,
     )
-    .bind(opts.staleClaimCutoff, opts.graceCutoff, ...excluded, opts.limit)
+    .bind(
+      opts.staleClaimCutoff,
+      opts.graceCutoff,
+      ...excluded,
+      ...(campaigns ? [opts.campaignsNowMs] : []),
+      opts.limit,
+    )
     .all<{ hash: string; pinata_file_id: string; total: number }>();
   const rows = res.results ?? [];
   return {
