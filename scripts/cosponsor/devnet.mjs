@@ -708,6 +708,14 @@ ledger: try {
       independent,
       record,
       epochSlots,
+      async inclusion(pool) {
+        const rows = await until(async () => {
+          const res = await fetch(`${kupo}/matches/${pool.c.id}.*`);
+          const found = await res.json();
+          return found.length === pool.events.length && found;
+        });
+        return new Map(rows.map(x => [x.transaction_id, x.created_at.slot_no]));
+      },
       // The standalone tool builds from the receipt alone. The same inputs must
       // give the same bytes here.
       async recover(pool, kind, i) {

@@ -52,6 +52,13 @@ describe('ledger evidence with 100 contributors', () => {
   it.each<[string, (r: typeof crowd) => void]>([
     ['a missing contributor', r => r.campaigns[0].settlement.contributors--],
     ['a short repayment', r => r.campaigns[1].transactions.at(-1)!.paid[0]--],
+    [
+      'a redirected payout',
+      r => {
+        const paid = r.campaigns[1].transactions.at(-1)!.payoutAddresses;
+        paid[0] = paid[1];
+      },
+    ],
     ['an oversized transaction', r => (r.campaigns[0].transactions[100].signedBytes = 16385)],
     ['an accepted early refund', r => (r.campaigns[0].earlyRefundRejected = false)],
     [

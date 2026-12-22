@@ -277,13 +277,23 @@ test final_key_must_complete_target(n via deposit()) fail {
   ) == n * pool.cap
 }
 
-test key_above_cap_rejected(n via deposit()) fail {
-  let credits = list.indexed_map(list.repeat(n, pool.cap), credit)
+// Written out, so that a changed pool.cap fails here.
+test contributor_101_rejected(n via deposit()) fail {
+  let credits = list.indexed_map(list.repeat(n, 100), credit)
   let state = State { ..pool.initial, credits: credits }
-  let extra = credit(pool.cap + 1, n)
+  let extra = credit(101, n)
   list.length(
-    pool.pledge(state, extra, config(n * ( pool.cap + 1 ), #""), [extra.key]).credits,
-  ) == pool.cap + 1
+    pool.pledge(state, extra, config(n * 101, #""), [extra.key]).credits,
+  ) == 101
+}
+
+test contributor_100_accepted(n via deposit()) {
+  let credits = list.indexed_map(list.repeat(n, 99), credit)
+  let state = State { ..pool.initial, credits: credits }
+  let last = credit(100, n)
+  list.length(
+    pool.pledge(state, last, config(n * 100, #""), [last.key]).credits,
+  ) == 100
 }
 
 // The minimum is one hundredth of the deposit. It holds for top-ups as well.

@@ -14,7 +14,7 @@ const EARLY = /OutsideValidityInterval/;
 
 export async function rehearse(net) {
   const { wallets, open, relay, query, until, waitForSlot, clock, params, validity } = net;
-  const { independent, record, recover, epochSlots } = net;
+  const { independent, record, recover, inclusion, epochSlots } = net;
   const tip = () => query('tip').slot;
   const epochOf = slot => Math.floor(slot / epochSlots);
   const state = pool => pool.current?.state;
@@ -42,7 +42,9 @@ export async function rehearse(net) {
       fee: Number(tx.fee),
       signedBytes: signed.length / 2,
       principal: Number(tx.contribution),
+      creditedAddress: kind === 'pledge' ? wallets[i].change : undefined,
       paid: tx.payouts.map(x => Number(x.amount)),
+      payoutAddresses: tx.payouts.map(x => x.address),
     });
     pool.current = { ref: `${tx.txId}#0`, state: tx.next };
     wallets[i].funds = {
@@ -205,6 +207,9 @@ export async function rehearse(net) {
   console.log(`Epoch ${epochOf(tip())}: deposit returned and ${CAP} claims confirmed.`);
 
   for (const pool of [a, b]) {
+    // The epoch comes from the block that holds each transaction.
+    const slots = await inclusion(pool);
+    for (const t of pool.evidence.transactions) t.epoch = epochOf(slots.get(t.hash));
     const events = historyView(reconcile(pool.c, pool.events, pool.current.ref));
     const sum = field => events.flatMap(e => e[field]).reduce((n, r) => n + Number(r.amount), 0);
     pool.evidence.settlement = {

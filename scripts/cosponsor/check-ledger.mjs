@@ -118,6 +118,15 @@ export function checkHundred({ campaigns, deposit, lifetime }) {
     );
     assert(c.transactions.every(t => t.signedBytes <= 16384 && t.fee <= 3000000));
     assert(c.transactions.flatMap(t => t.paid).every(n => n === 10000000));
+    // Everyone is paid at the address that pledged, and only there.
+    const from = c.transactions.filter(t => t.kind === 'pledge').map(t => t.creditedAddress);
+    assert.equal(new Set(from).size, 100);
+    assert.deepEqual(c.transactions.flatMap(t => t.payoutAddresses).sort(), from.sort());
+    const epochs = kind =>
+      new Set(c.transactions.filter(t => t.kind === kind).map(t => t.epoch - c.snapshot.epoch));
+    assert.deepEqual([...epochs('pledge')], k === 0 ? [0, 1, 2] : [0, 1]);
+    if (k === 0) assert.deepEqual([...epochs('submit')], [2]);
+    else assert([...epochs('refund')].every(x => x >= 3));
     assert.equal(c.settlement.contributors, 100);
     assert.equal(c.settlement.credited, deposit);
     assert.equal(c.settlement.paid, deposit);
