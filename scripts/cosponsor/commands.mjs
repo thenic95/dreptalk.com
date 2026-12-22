@@ -38,7 +38,7 @@ export async function runCli({
   buildUnsigned = build,
 } = {}) {
   if (process.argv.length === 2 || process.argv[2] === '--help') {
-    console.log(`CoSponsor 0.1.0 · Preprod only · builds unsigned Conway transactions
+    console.log(`CoSponsor 0.2.0 · Preprod only · builds unsigned Conway transactions
 
 node recover.mjs verify --bundle receipt.json
 node recover.mjs inspect --bundle receipt.json

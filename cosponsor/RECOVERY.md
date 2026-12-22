@@ -1,4 +1,4 @@
-# Recovering a CoSponsor 0.1.0 Preprod pledge
+# Recovering a CoSponsor 0.2.0 Preprod pledge
 
 Keep this file, the campaign export, your receipt export and a verified copy of `recover.mjs` together. All exports are public. Keep wallet secrets separate. The program accepts no signing keys or seed phrases. It prepares an unsigned transaction only.
 

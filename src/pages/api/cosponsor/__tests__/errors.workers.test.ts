@@ -37,7 +37,7 @@ function pledgeRequest(slot = l.h.slot) {
   ogmios = {
     result: tx.purposes.map(x => ({
       validator: { purpose: x.tag, index: x.index },
-      budget: { memory: 500000, cpu: 100000000 },
+      budget: { memory: 300000, cpu: 100000000 },
     })),
   };
   return json({

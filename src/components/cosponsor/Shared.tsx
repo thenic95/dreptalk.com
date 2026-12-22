@@ -1,7 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { encodeBech32 } from '@/lib/crypto/bech32.js';
 import { hexToBytes } from '@/lib/crypto/hex.js';
-import { CAP, ada, preprodMs, type Campaign, type PledgeRange } from '@/lib/cosponsor/campaign.js';
+import {
+  CAP,
+  ada,
+  preprodMs,
+  returnMs,
+  type Campaign,
+  type PledgeRange,
+} from '@/lib/cosponsor/campaign.js';
 import { bundle, json, type Receipt } from '@/lib/cosponsor/chain.js';
 import { metadataSchema, type Review } from '@/lib/cosponsor/client.js';
 import { lockOnce, type WalletName } from '@/lib/cosponsor/wallet.js';
@@ -78,6 +85,12 @@ export function Download({ c, receipt }: { c: Campaign; receipt?: Receipt }) {
   );
 }
 
+// The last date belongs to a submission in the last slot before the cutoff.
+function returnDates(c: Campaign) {
+  const first = time(c.s.earliestReturnMs);
+  const last = time(returnMs(c.s, c.s.cutoffSlot - 1));
+  return first === last ? first : `${first} to ${last}, depending on the epoch of submission`;
+}
 export function Terms({ c }: { c: Campaign }) {
   return (
     <div className="cs-terms">
@@ -88,10 +101,9 @@ export function Terms({ c }: { c: Campaign }) {
         full funding.
       </p>
       <p>
-        After submission, allow approximately{' '}
-        {Math.ceil((c.s.earliestReturnMs - c.s.cutoffMs) / 86400000)} days from cutoff, plus ledger
-        and confirmation time. Collection opens no earlier than {time(c.s.earliestReturnMs)} and
-        requires a credited return. Delays and loss are possible.
+        After submission, the ledger holds the deposit until the action has ended. The later the
+        submission, the later the return. Expect collection from {returnDates(c)}, plus confirmation
+        time. It requires a credited return. Delays and loss are possible.
       </p>
       <p>
         Anyone may pay network fees to submit, collect or release funds to the original payout
@@ -229,7 +241,7 @@ export function TransactionReview({
               </>
             )}
             <dt>Earliest collection</dt>
-            <dd>{time(c.s.earliestReturnMs)} if the action is submitted</dd>
+            <dd>From {returnDates(c)}, if the action is submitted</dd>
           </>
         )}
         {collected !== undefined && (

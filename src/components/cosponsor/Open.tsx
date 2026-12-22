@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { epochStart, preprodMs } from '@/lib/cosponsor/campaign.js';
+import { CAP, FUNDING_EPOCHS, epochStart, preprodMs } from '@/lib/cosponsor/campaign.js';
 import { openReview, sign, type FormFields, type Review } from '@/lib/cosponsor/client.js';
 import type { WalletName } from '@/lib/cosponsor/wallet.js';
 import { Proposal, Terms, TransactionReview, WalletSelect, time, useAction } from './Shared.js';
@@ -29,16 +29,16 @@ export default function Open({
       setRefocus(false);
     }
   }, [refocus, review]);
-  const end = epoch ? preprodMs(epochStart(epoch + 1)) : null;
+  const end = epoch ? preprodMs(epochStart(epoch + FUNDING_EPOCHS)) : null;
   return (
     <div className="cs">
       <section className="cs-panel">
         <p className="cs-label">CoSponsor · Preprod rehearsal</p>
         <h2>Open deposit funding</h2>
         <p>
-          Up to eight distinct payment keys can fund this Info Action. You pay for the permanent
-          script reserve, stake registration and network fee. Any change to the proposal requires a
-          new campaign.
+          Up to {CAP} distinct payment keys can fund this Info Action. Each pledges at least one
+          hundredth of the deposit. You pay for the permanent script reserve, stake registration and
+          network fee. Any change to the proposal requires a new campaign.
         </p>
         {sent ? (
           <p role="status">
@@ -60,8 +60,9 @@ export default function Open({
               </label>
             </div>
             <p>
-              Choose a time in the current epoch{end ? ` ending ${time(end)}` : ''}. Leave time to
-              submit after the final pledge.
+              Choose a time in the current epoch or the next two{end ? `, until ${time(end)}` : ''}.
+              Contributors cannot withdraw before the cutoff. Leave time to submit after the final
+              pledge.
             </p>
             <p>
               {fields.signAsAuthor ? 'Your wallet first signs the author metadata. ' : ''}The

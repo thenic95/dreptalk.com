@@ -23,7 +23,7 @@ export const addr = (i: number) =>
   `00${i.toString(16).padStart(2, '0').repeat(28)}${'88'.repeat(28)}`;
 export const wallet = {
   funds: { ref: s.seed, address: addr(1), amount: 10000000000n },
-  collateral: { ref: `${'ef'.repeat(32)}#0`, address: addr(1), amount: 10000000n },
+  collateral: { ref: `${'ef'.repeat(32)}#0`, address: addr(1), amount: 50000000n },
   change: addr(1),
 };
 export const pledge = (i: number, n: bigint): Action => ({

@@ -69,7 +69,7 @@ export function checkLedger(e, templateHash, maxTxBytes) {
     assert.equal(c.settlement.payoutTopUps, 0);
     assert.equal(c.settlement.credited, principal);
     assert.equal(c.settlement.paid, principal);
-    assert.equal(c.settlement.retainedReserve, 6000000);
+    assert.equal(c.settlement.retainedReserve, 33000000);
     assert.equal(c.settlement.stage, 'Closed');
     assert.equal(
       c.settlement.separatelyPaidFees,
@@ -98,4 +98,37 @@ export function checkLedger(e, templateHash, maxTxBytes) {
       assert(select('refund').every(t => t.standalone && t.paid.length === 1));
     }
   }
+}
+
+// The same for the rehearsal with 100 contributors in hundred.mjs.
+export function checkHundred({ campaigns, deposit, lifetime }) {
+  assert.equal(deposit, 1000000000);
+  assert.equal(lifetime, 2);
+  assert.equal(campaigns.length, 2);
+  for (const [k, c] of campaigns.entries()) {
+    const kinds = c.transactions.map(t => t.kind);
+    const count = kind => kinds.filter(x => x === kind).length;
+    assert.equal(count('create'), 1);
+    assert.equal(count('pledge'), 100);
+    assert.equal(count('submit'), k === 0 ? 1 : 0);
+    assert.equal(count('collect-return'), k === 0 ? 1 : 0);
+    assert.deepEqual(
+      c.transactions.filter(t => t.paid.length).map(t => [t.kind, t.paid.length]),
+      [1, 40, 40, 19].map(n => [k === 0 ? 'claim' : 'refund', n]),
+    );
+    assert(c.transactions.every(t => t.signedBytes <= 16384 && t.fee <= 3000000));
+    assert(c.transactions.flatMap(t => t.paid).every(n => n === 10000000));
+    assert.equal(c.settlement.contributors, 100);
+    assert.equal(c.settlement.credited, deposit);
+    assert.equal(c.settlement.paid, deposit);
+    assert.equal(c.settlement.retainedReserve, 33000000);
+    assert.equal(c.settlement.payoutTopUps, 0);
+    assert(c.recovered);
+  }
+  const [a] = campaigns;
+  assert.deepEqual(a.rush, { together: 10, refused: 9 });
+  assert(a.earlyRefundRejected && a.earlyCollectionRejected && a.lastSlotCompetitorRejected);
+  // Submitted in the third epoch, so it returns two epochs after the frozen date.
+  assert.equal(a.proposedIn, a.snapshot.epoch + 2);
+  assert.equal(a.returnedIn, a.proposedIn + lifetime + 2);
 }

@@ -25,6 +25,9 @@ import { CBOR, Transaction } from '@evolution-sdk/evolution';
 import { z } from 'zod';
 import { sources } from './independent.mjs';
 import {
+  CAP,
+  RESERVE,
+  minimumPledge,
   instantiate,
   digest,
   utf8,
@@ -46,6 +49,7 @@ import {
   reconcile,
 } from '../../src/lib/cosponsor/chain.ts';
 import { runCli } from './commands.mjs';
+import { recoveryFiles, rehearse } from './hundred.mjs';
 import { encodeBech32 } from '../../src/lib/crypto/bech32.ts';
 import { bytesToHex as hex, hexToBytes as bytes } from '../../src/lib/crypto/hex.ts';
 
@@ -53,8 +57,11 @@ import { bytesToHex as hex, hexToBytes as bytes } from '../../src/lib/crypto/hex
 // actual ledger credit and execute all of the same competing transactions.
 const rapid = process.argv[2] === '--rapid';
 if (rapid) process.argv.splice(2, 1);
-const slotMs = rapid ? 50 : 100;
-const epochSlots = rapid ? 200 : 750;
+// One hundred contributors need more room per epoch. See hundred.mjs.
+const hundred = process.argv[2] === '--hundred';
+if (hundred) process.argv.splice(2, 1);
+const slotMs = rapid || hundred ? 50 : 100;
+const epochSlots = rapid ? 200 : hundred ? 500 : 750;
 // Keep the upper validity bound inside the node's forecast even just
 // before an epoch transition. The rapid ledger only forecasts 30 slots
 // at its shortest horizon. A 50-slot TTL can fail with PastHorizon there.
@@ -173,7 +180,8 @@ Object.assign(genesis.protocolParams, {
   keyDeposit: 2000000,
 });
 conway.govActionDeposit = 1000000000;
-conway.govActionLifetime = 1;
+// A three-epoch window needs a return after its cutoff, so two epochs at least.
+conway.govActionLifetime = hundred ? 2 : 1;
 config.Configuration.Testing.ExperimentalHardForksEnabled = false;
 for (const key of Object.keys(config.Configuration.Testing))
   if (key.includes('Dijkstra')) delete config.Configuration.Testing[key];
@@ -234,6 +242,7 @@ function cancel(signal) {
 }
 process.on('SIGINT', cancel);
 process.on('SIGTERM', cancel);
+const profile = rapid ? ['--rapid'] : hundred ? ['--hundred'] : [];
 const wait = ms => delay(ms, undefined, { signal: cancelled.signal });
 async function until(fn, seconds = 35) {
   const deadline = Date.now() + seconds * 1000;
@@ -249,11 +258,12 @@ async function until(fn, seconds = 35) {
     }
     const val = await fn();
     if (val) return val;
-    await wait(rapid ? 80 : 500);
+    await wait(rapid || hundred ? 80 : 500);
   }
   throw Error(`Timed out waiting for ${fn}`);
 }
-function submit(unsigned, signers, id) {
+// Sign and relay without waiting for a block. Returns the signed transaction.
+function relay(unsigned, signers, id) {
   write('tx.json', { type: 'Tx ConwayEra', description: 'local ledger test', cborHex: unsigned });
   cli(
     'transaction',
@@ -268,10 +278,27 @@ function submit(unsigned, signers, id) {
   );
   assert.equal(cli('transaction', 'txid', '--tx-file', 'signed.json', '--output-text'), id);
   cli('transaction', 'submit', '--tx-file', 'signed.json', '--testnet-magic', '42');
+  return read('signed.json').cborHex;
+}
+function submit(unsigned, signers, id) {
+  relay(unsigned, signers, id);
   return until(() => query('utxo', '--tx-in', `${id}#0`)[`${id}#0`]);
 }
 
-try {
+function save(evidence, artifact) {
+  const durationMs = Math.round(performance.now() - started);
+  const output = process.argv.includes('--evidence')
+    ? `cosponsor/evidence/${evidence}.json`
+    : `cosponsor/artifacts/${artifact}.json`;
+  mkdirSync('cosponsor/artifacts', { recursive: true });
+  const tmp = `${output}.${process.pid}.tmp`;
+  writeFileSync(tmp, `${JSON.stringify({ ...record, durationMs }, null, 2)}\n`);
+  renameSync(tmp, output);
+  console.log('Results', output, `after ${(durationMs / 1000).toFixed(1)} s`);
+}
+let record;
+// biome-ignore lint/suspicious/noConfusingLabels: ends the run early but keeps the cleanup in finally
+ledger: try {
   await until(
     () =>
       existsSync(env.CARDANO_NODE_SOCKET_PATH) &&
@@ -279,7 +306,7 @@ try {
       query('tip').block > 0,
   );
   const pp = query('protocol-parameters');
-  const record = {
+  record = {
     network: 'local',
     networkMagic: 42,
     slotLength: genesis.slotLength,
@@ -334,7 +361,9 @@ try {
   const wallets = [];
   const initialOutputs = [];
   let initialRef;
-  for (let i = 1; i <= 8; i++) {
+  // One more than the cap competes for the last slot.
+  const count = hundred ? CAP + 1 : 8;
+  for (let i = 1; i <= count; i++) {
     const root = `local/utxo-keys/utxo${i}`;
     if (!existsSync(join(dir, root, 'utxo.vkey'))) {
       mkdirSync(join(dir, root), { recursive: true });
@@ -357,13 +386,18 @@ try {
     );
     const address = `00${hash}${hash}`;
     const collateral = 10000000n;
-    let funds = 10000000000n;
+    const share = hundred ? 200000000n : 10000000000n;
+    let funds = share;
     if (i === 1) {
       const [ref, out] = Object.entries(
         query('utxo', '--address', encodeBech32('addr_test', bytes(`60${hash}`))),
       )[0];
       initialRef = ref;
-      funds = BigInt(out.value.lovelace) - 8n * collateral - 7n * funds - 500000n;
+      funds =
+        BigInt(out.value.lovelace) -
+        BigInt(count) * collateral -
+        BigInt(count - 1) * share -
+        1000000n;
     }
     initialOutputs.push([bytes(address), funds], [bytes(address), collateral]);
     wallets.push({
@@ -375,7 +409,7 @@ try {
   const initialBody = new Map([
     [0n, set([reference(initialRef)])],
     [1n, initialOutputs],
-    [2n, 500000n],
+    [2n, 1000000n],
   ]);
   const initialId = digest(encode(initialBody));
   await submit(hex(encode([initialBody, new Map(), true, null])), [1], initialId);
@@ -446,27 +480,28 @@ try {
   const cid = `b${words.map(n => 'abcdefghijklmnopqrstuvwxyz234567'[n]).join('')}`;
   record.metadata = metadata.body;
   assert.equal(digest(utf8(metadata.body)), metadata.hash);
-  function open() {
+  function open(epochs) {
     const t = query('tip');
-    const cutoffSlot = Math.min(
+    const window = Math.min(
       t.slot + (rapid ? epochSlots : 410),
       (t.epoch + 1) * genesis.epochLength,
     );
+    const cutoffSlot = epochs ? (t.epoch + epochs) * genesis.epochLength : window;
     const s = {
-      version: '0.1.0',
+      version: '0.2.0',
       network: 'local',
       magic: 42,
       action: 'InfoAction',
       draft: 'local-rehearsal',
       seed: wallets[0].funds.ref,
       epoch: t.epoch,
-      lifetime: 1,
+      lifetime: params.gov_action_lifetime,
       cutoffSlot,
       cutoffMs: clock(cutoffSlot),
-      earliestReturnMs: clock((t.epoch + 3) * genesis.epochLength),
+      earliestReturnMs: clock((t.epoch + params.gov_action_lifetime + 2) * genesis.epochLength),
       target: params.gov_action_deposit,
-      minimum: '2000000',
-      reserve: '6000000',
+      minimum: String(minimumPledge(params.gov_action_deposit)),
+      reserve: String(RESERVE),
       anchorUrl: `ipfs://${cid}`,
       anchorHash: metadata.hash,
       nonce: newNonce(),
@@ -518,7 +553,7 @@ try {
         run(
           process.execPath,
           process.argv[1],
-          ...(rapid ? ['--rapid'] : []),
+          ...profile,
           '--local-recovery',
           'recover',
           '--kupo',
@@ -659,6 +694,63 @@ try {
       );
     return pool;
   }
+  if (hundred) {
+    await rehearse({
+      wallets,
+      open,
+      relay,
+      query,
+      until,
+      waitForSlot,
+      clock,
+      params,
+      validity,
+      independent,
+      record,
+      epochSlots,
+      // The standalone tool builds from the receipt alone. The same inputs must
+      // give the same bytes here.
+      async recover(pool, kind, i) {
+        await until(async () => {
+          const rows = await (await fetch(`${kupo}/matches/${pool.c.id}.*`)).json();
+          return rows.length === pool.events.length;
+        });
+        const w = wallets[i];
+        for (const [name, data] of Object.entries(recoveryFiles(pool, i, w))) write(name, data);
+        const out = `${kind}-${pool.c.id}.tx`;
+        const review = JSON.parse(
+          run(
+            process.execPath,
+            process.argv[1],
+            ...profile,
+            '--local-recovery',
+            'recover',
+            '--kupo',
+            kupo,
+            '--ogmios',
+            ogmios,
+            '--socket',
+            env.CARDANO_NODE_SOCKET_PATH,
+            '--wallet',
+            'wallet.json',
+            '--bundle',
+            'receipt.json',
+            '--out',
+            out,
+          ),
+        );
+        assert.equal(review.operation, kind);
+        const context = { ...(await independent.inspect(pool.c)), slot: review.slot };
+        const action = { kind, keys: [keyOf(w.change)] };
+        const at = clock(review.slot);
+        const tx = buildAt(pool.c, context, w, action, at, undefined, validity);
+        assert.equal(read(out).cborHex, tx.unsigned);
+        return tx;
+      },
+    });
+    save('local-100', 'local-100');
+    break ledger;
+  }
   const round = await fund([350n, 250n, 200n, 90n, 45n, 30n, 24n, 11n]);
   const proposed = await send(round, { kind: 'submit' });
   const gov = query('gov-state');
@@ -740,17 +832,10 @@ try {
     };
   }
   checkLedger(record, round.c.templateHash, pp.maxTxSize);
-  const durationMs = Math.round(performance.now() - started);
-  const output = process.argv.includes('--evidence')
-    ? 'cosponsor/evidence/local.json'
-    : 'cosponsor/artifacts/local-run.json';
-  mkdirSync('cosponsor/artifacts', { recursive: true });
-  const tmp = `${output}.${process.pid}.tmp`;
-  writeFileSync(tmp, `${JSON.stringify({ ...record, durationMs }, null, 2)}\n`);
-  renameSync(tmp, output);
+  save('local', 'local-run');
   const totals = record.campaigns.map(c => c.settlement);
   const sum = field => totals.reduce((n, row) => n + row[field], 0);
-  console.log('Three local campaigns reconciled in', (durationMs / 1000).toFixed(1), 's.');
+  console.log('Three local campaigns reconciled.');
   console.log(
     'Repaid',
     sum('paid') / 1e6,
@@ -758,7 +843,6 @@ try {
     sum('separatelyPaidFees') / 1e6,
     'test ADA.',
   );
-  console.log('Results', output);
 } catch (error) {
   if (!cancelled.signal.aborted) throw error;
   console.error('Local ledger test interrupted.');

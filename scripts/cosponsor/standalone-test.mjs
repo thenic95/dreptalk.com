@@ -98,7 +98,7 @@ function exercise(outcome) {
     evaluateTransaction: [
       {
         validator: { purpose: 'spend', index: expected.purposes[0].index },
-        budget: { memory: 500000, cpu: 200000000 },
+        budget: { memory: 300000, cpu: 100000000 },
       },
     ],
   };

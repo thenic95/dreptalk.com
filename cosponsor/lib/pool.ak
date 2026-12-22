@@ -44,6 +44,10 @@ pub type Action {
   Pay(List<ByteArray>)
 }
 
+// Contributors per campaign. The state output lists every one of them, so this
+// is bounded by the transaction size. See cosponsor/evidence/bounds.json.
+pub const cap = 100
+
 pub const initial =
   State { stage: Funding, credits: [], excess: 0, integrity: #"" }
 
@@ -97,12 +101,12 @@ pub fn pledge(
   let credits = add(before.credits, c)
   let remaining = config.target - total(credits)
   let count = list.length(credits)
-  expect count <= 8
-  expect remaining == 0 || count < 8 && remaining >= config.minimum
-  // A new key takes one of eight slots for good. It must cover an even share
+  expect count <= cap
+  expect remaining == 0 || count < cap && remaining >= config.minimum
+  // A new key takes a slot for good. It must cover an even share
   // of what is missing, so small pledges cannot use up the slots.
   expect
-    count == list.length(before.credits) || c.amount * ( 8 - count ) >= remaining
+    count == list.length(before.credits) || c.amount * ( cap - count ) >= remaining
   State { ..before, credits: credits }
 }
 

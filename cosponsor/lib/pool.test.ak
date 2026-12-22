@@ -207,31 +207,43 @@ test dust_remainder_rejected(
   pool.pledge(pool.initial, c, config(n + dust, #""), [c.key]).credits == [c]
 }
 
-// Eight keys that each pledge the smallest allowed amount fill any target.
+// The smallest amounts that new keys may pledge in turn. No pledge runs here.
+fn smallest(target: Int, i: Int, count: Int) -> List<Credit> {
+  if i > count {
+    []
+  } else {
+    let free = pool.cap + 1 - i
+    let amount = ( target + free - 1 ) / free
+    [credit(i, amount), ..smallest(target - amount, i + 1, count)]
+  }
+}
+
+// Keys that each pledge the smallest allowed amount fill any target. Each
+// sample checks one position: the contract accepts that pledge, and only the
+// last one completes the target. The ledger rehearsal makes all of them.
 test smallest_first_pledges_fill_the_target(
-  sample via fuzz.tuple(deposit(), fuzz.int_between(0, 7)),
+  sample via fuzz.tuple3(
+    deposit(),
+    fuzz.int_between(0, 99),
+    fuzz.int_between(1, 100),
+  ),
 ) {
-  let (n, extra) = sample
-  let target = n * 8 + extra
-  let cfg = config(target, #"")
-  let filled =
-    list.foldl(
-      list.range(1, 8),
-      pool.initial,
-      fn(i, s) {
-        let free = 9 - i
-        let c = credit(i, ( target - pool.total(s.credits) + free - 1 ) / free)
-        pool.pledge(s, c, cfg, [c.key])
-      },
-    )
-  pool.total(filled.credits) == target && list.length(filled.credits) == 8
+  let (n, extra, count) = sample
+  let target = n * pool.cap + extra
+  let after = smallest(target, 1, count)
+  let before = State { ..pool.initial, credits: list.take(after, count - 1) }
+  expect Some(c) = list.last(after)
+  let next = pool.pledge(before, c, config(target, #""), [c.key])
+  next.credits == after && pool.total(after) == target == ( count == pool.cap )
 }
 
 test first_pledge_below_even_share_rejected(
   n via fuzz.int_between(2_000_001, 45_000_000_000),
 ) fail {
   let c = credit(1, n - 1)
-  pool.pledge(pool.initial, c, config(n * 8, #""), [c.key]).credits == [c]
+  pool.pledge(pool.initial, c, config(n * pool.cap, #""), [c.key]).credits == [
+    c,
+  ]
 }
 
 // The share counts only slots that are still free.
@@ -241,24 +253,69 @@ test late_small_key_rejected(
   let state =
     State {
       ..pool.initial,
-      credits: list.indexed_map([n, n, n, n, n, n], credit),
+      credits: list.indexed_map(list.repeat(n, pool.cap - 2), credit),
     }
-  let c = credit(7, n - 1)
-  list.length(pool.pledge(state, c, config(n * 8, #""), [c.key]).credits) == 7
+  let c = credit(pool.cap - 1, n - 1)
+  list.length(pool.pledge(state, c, config(n * pool.cap, #""), [c.key]).credits) == pool.cap - 1
 }
 
 test small_top_up_allowed(n via deposit()) {
   let c = credit(1, n)
   let state = State { ..pool.initial, credits: [c] }
   let more = credit(1, 2_000_000)
-  pool.pledge(state, more, config(n * 8 + 4_000_000, #""), [c.key]).credits == [
+  pool.pledge(state, more, config(n * pool.cap + 4_000_000, #""), [c.key]).credits == [
     credit(1, n + 2_000_000),
   ]
 }
 
 test final_key_must_complete_target(n via deposit()) fail {
-  let credits = list.indexed_map([n, n, n, n, n, n, n], credit)
+  let credits = list.indexed_map(list.repeat(n, pool.cap - 1), credit)
   let state = State { ..pool.initial, credits: credits }
-  let last = credit(8, n)
-  pool.total(pool.pledge(state, last, config(n * 9, #""), [last.key]).credits) == n * 8
+  let last = credit(pool.cap, n)
+  pool.total(
+    pool.pledge(state, last, config(n * ( pool.cap + 1 ), #""), [last.key]).credits,
+  ) == n * pool.cap
+}
+
+test key_above_cap_rejected(n via deposit()) fail {
+  let credits = list.indexed_map(list.repeat(n, pool.cap), credit)
+  let state = State { ..pool.initial, credits: credits }
+  let extra = credit(pool.cap + 1, n)
+  list.length(
+    pool.pledge(state, extra, config(n * ( pool.cap + 1 ), #""), [extra.key]).credits,
+  ) == pool.cap + 1
+}
+
+// The minimum is one hundredth of the deposit. It holds for top-ups as well.
+test pledge_below_strict_minimum_rejected(
+  sample via fuzz.tuple(deposit(), fuzz.bool()),
+) fail {
+  let (minimum, top_up) = sample
+  let cfg = Config { ..config(minimum * pool.cap, #""), minimum: minimum }
+  let old = credit(1, minimum)
+  let state =
+    State {
+      ..pool.initial,
+      credits: if top_up {
+        [old]
+      } else {
+        []
+      },
+    }
+  let c = credit(1, minimum - 1)
+  pool.pledge(state, c, cfg, [c.key]).stage == pool.initial.stage
+}
+
+test strict_minimum_fills_the_target(
+  sample via fuzz.tuple(deposit(), fuzz.int_between(1, 100)),
+) {
+  let (minimum, count) = sample
+  let cfg = Config { ..config(minimum * pool.cap, #""), minimum: minimum }
+  let credits = list.indexed_map(list.repeat(minimum, count - 1), credit)
+  let c = credit(count, minimum)
+  let next =
+    pool.pledge(State { ..pool.initial, credits: credits }, c, cfg, [c.key])
+  next.credits == list.concat(credits, [c]) && pool.total(next.credits) == cfg.target == (
+    count == pool.cap
+  )
 }

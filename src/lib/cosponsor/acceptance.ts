@@ -2,7 +2,7 @@
 // No signing, submission, D1 access or deployment decision belongs here.
 import { z } from 'zod';
 import { hexToBytes } from '../crypto/hex.js';
-import { check, digest, keyOf, readDatum, type Campaign } from './campaign.js';
+import { check, digest, epochOf, keyOf, readDatum, type Campaign } from './campaign.js';
 import { paramsSchema } from './builder.js';
 import { readChain, type Koios } from './chain.js';
 
@@ -15,7 +15,7 @@ async function proposalEvidence(api: Koios, c: Campaign, hash: string) {
         proposal_tx_hash: z.literal(hash),
         proposal_index: z.literal(0),
         proposal_type: z.literal('InfoAction'),
-        proposed_epoch: z.literal(s.epoch),
+        proposed_epoch: epoch.min(s.epoch).max(epochOf(s.cutoffSlot - 1)),
         dropped_epoch: epoch,
         expired_epoch: epoch.nullable(),
         enacted_epoch: epoch.nullable(),

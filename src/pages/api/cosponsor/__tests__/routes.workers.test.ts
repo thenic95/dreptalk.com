@@ -65,7 +65,7 @@ function mockSource(l: ReturnType<typeof ledger>, purposes = [{ purpose: 'mint',
       return Response.json({
         result: purposes.map(validator => ({
           validator,
-          budget: { memory: 500000, cpu: 100000000 },
+          budget: { memory: 300000, cpu: 100000000 },
         })),
       });
     }

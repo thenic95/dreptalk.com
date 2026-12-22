@@ -4,12 +4,14 @@ import {
   allows,
   amount,
   check,
+  fundable,
   pledgeRange,
+  returnMs,
   total,
   preprodMs,
   type Action,
 } from '@/lib/cosponsor/campaign.js';
-import { context, phase } from '@/lib/cosponsor/chain.js';
+import { context, phase, submissionTtl } from '@/lib/cosponsor/chain.js';
 import {
   getPending,
   reconcilePending,
@@ -135,11 +137,7 @@ export default function Campaign({ id, paused }: { id: string; paused: boolean }
   const credited = history.flatMap(e => e.credited).reduce((n, x) => n + BigInt(x.amount), 0n);
   const funded = state ? total(state) : 0n;
   const current = !!view && !!state && !stale && !pending && !busy;
-  const freshTerms =
-    view &&
-    view.params.epoch_no === s.epoch &&
-    view.params.gov_action_deposit === s.target &&
-    view.params.gov_action_lifetime === s.lifetime;
+  const freshTerms = view && fundable(s, view.params);
   const waiting = stage === 'Awaiting ledger return';
   const collect =
     waiting &&
@@ -231,7 +229,11 @@ export default function Campaign({ id, paused }: { id: string; paused: boolean }
           <p>
             {collect
               ? 'Return credited. Anyone can pay the collection fee to release the principal for claims.'
-              : 'Claims open after the ledger return has been collected.'}
+              : `The ledger returns the deposit after the action has ended${
+                  view?.submissionCbor
+                    ? `, expected from ${time(returnMs(s, submissionTtl(view.submissionCbor)))}`
+                    : ''
+                }. Claims open after someone has collected it.`}
           </p>
         )}
         {state && state.excess > 0n && (
@@ -282,8 +284,7 @@ export default function Campaign({ id, paused }: { id: string; paused: boolean }
           <WalletSelect name={name} choose={choose} disabled={busy} />
           {!freshTerms && state.stage === 'Funding' && !payable && (
             <p className="cs-warning">
-              Protocol parameters or epoch changed. Funding and submission are blocked until refunds
-              open.
+              Protocol parameters changed. Funding and submission are blocked until refunds open.
             </p>
           )}
           {stage === 'Funding' &&

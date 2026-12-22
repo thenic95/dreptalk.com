@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import blake from 'blakejs';
-import { checkLedger } from './check-ledger.mjs';
+import { checkHundred, checkLedger } from './check-ledger.mjs';
 
 const load = path => JSON.parse(readFileSync(path, 'utf8'));
 const sha = path => createHash('sha256').update(readFileSync(path)).digest('hex');
@@ -109,7 +109,7 @@ if (existsSync(kit)) {
 }
 const properties = load('cosponsor/artifacts/properties.json');
 assert.equal(properties.summary.failed, 0);
-assert(properties.summary.passed >= 25);
+assert(properties.summary.passed >= 28);
 assert(
   properties.modules.every(m => m.tests.every(t => t.status === 'pass' && t.iterations === 500)),
 );
@@ -160,15 +160,18 @@ for (const network of ['preprod', 'preview']) {
 }
 const cap = load('cosponsor/evidence/bounds.json');
 assert.equal(cap.templateHash, template.hash);
-assert.equal(cap.results.length, 19);
+assert.equal(cap.results.length, 20);
 assert(
-  cap.results.some(r => r.label === 'pledge-8') &&
-    cap.results.some(r => r.label === 'claim-8') &&
-    cap.results.some(r => r.label === 'refund-8'),
+  cap.results.some(r => r.label === 'pledge-100') &&
+    cap.results.some(r => r.label === 'claim-40') &&
+    cap.results.some(r => r.label === 'refund-40'),
 );
 const e = load('cosponsor/evidence/local.json');
 assert.equal(e.epochLength, 750, 'Release evidence requires the standard local ledger clock.');
 checkLedger(e, template.hash, cap.limits.bytes);
+const hundred = load('cosponsor/evidence/local-100.json');
+assert(hundred.campaigns.every(c => c.templateHash === template.hash));
+checkHundred(hundred);
 const paths = [
   'AGENTS.md',
   'README.md',
@@ -209,7 +212,7 @@ const files = git('ls-files', '--cached', '--others', '--exclude-standard', '--'
 const junit = readFileSync('cosponsor/artifacts/tests.xml', 'utf8');
 const suite = junit.match(/<testsuites\b[^>]*\btests="(\d+)"[^>]*\bfailures="0"[^>]*\berrors="0"/);
 assert(
-  suite && Number(suite[1]) >= 194 && !/<(skipped|failure|error)\b/.test(junit),
+  suite && Number(suite[1]) >= 197 && !/<(skipped|failure|error)\b/.test(junit),
   'Run npm run test:cosponsor and resolve failures or skips.',
 );
 const cases = [...junit.matchAll(/<testcase\b[^>]*classname="([^"]+)"/g)].map(m => m[1]).sort();
@@ -247,6 +250,7 @@ const report = {
     expected,
     'cosponsor/evidence/bounds.json',
     'cosponsor/evidence/local.json',
+    'cosponsor/evidence/local-100.json',
     'cosponsor/evidence/upstream.json',
     'cosponsor/evidence/preprod-evaluation.json',
     'cosponsor/evidence/preview.json',

@@ -6,6 +6,7 @@ import {
   ADDRESS,
   HASH,
   REF,
+  RESERVE,
   campaign,
   check,
   datum,
@@ -14,6 +15,7 @@ import {
   epochStart,
   locked,
   lovelace,
+  minimumPledge,
   preprodMs,
   readDatum,
   total,
@@ -38,7 +40,7 @@ export function freeze(
   nonce?: string,
 ) {
   return campaign({
-    version: '0.1.0',
+    version: '0.2.0',
     network: 'preprod',
     magic: 1,
     action: 'InfoAction',
@@ -52,8 +54,8 @@ export function freeze(
     cutoffMs: preprodMs(cutoffSlot),
     earliestReturnMs: preprodMs(epochStart(params.epoch_no + params.gov_action_lifetime + 2)),
     target: params.gov_action_deposit,
-    reserve: '6000000',
-    minimum: '2000000',
+    reserve: String(RESERVE),
+    minimum: String(minimumPledge(params.gov_action_deposit)),
     ...(nonce === undefined ? {} : { nonce }),
   });
 }
@@ -261,6 +263,15 @@ export function phase(s: Snapshot, state: State, slot: number) {
     case 'Returned':
       return 'Claimable';
   }
+}
+// Validity end of the confirmed submission. At most a few minutes after it, so
+// close to an epoch boundary the return date derived from it can be one epoch
+// late, never early.
+export function submissionTtl(raw: string) {
+  const body = CBOR.fromCBORBytes(Transaction.extractBodyBytes(bytes(raw)));
+  const ttl = body instanceof Map ? body.get(3n) : undefined;
+  check(typeof ttl === 'bigint', 'Invalid submission.');
+  return Number(ttl);
 }
 export function historyView(events: Event[]) {
   return events.map(({ ref, state, hash, fee, withdrawn }, index) => {

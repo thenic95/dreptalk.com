@@ -19,7 +19,16 @@ export const HASH = /^[a-f0-9]{64}$/;
 export const KEY = /^[a-f0-9]{56}$/;
 export const ADDRESS = /^(60[a-f0-9]{56}|00[a-f0-9]{112})$/;
 export const lovelace = z.string().regex(/^(0|[1-9][0-9]{0,16})$/);
-export const CAP = 8;
+// Contributors per campaign. Mirrors pool.cap in pool.ak.
+export const CAP = 100;
+// Funding may stay open for the epoch of the opening and the next two.
+export const FUNDING_EPOCHS = 3;
+// Every pledge and top-up is at least this share of the deposit: 1,000 ADA for
+// 100,000 ADA. The contract enforces the frozen amount.
+export const minimumPledge = (deposit: bigint | string) => BigInt(deposit) / BigInt(CAP);
+// Minimum ADA of the state output while it lists every contributor and the
+// ledger holds the deposit. Stays locked for good. See minReserve().
+export const RESERVE = 33_000_000n;
 export function amount(text: string) {
   check(
     /^(0|[1-9]\d{0,10})(\.\d{1,6})?$/.test(text),
@@ -44,7 +53,7 @@ export function reference(ref: string): [Uint8Array, bigint] {
 
 const slot = z.number().int().positive();
 export const snapshotSchema = z.strictObject({
-  version: z.literal('0.1.0'),
+  version: z.literal('0.2.0'),
   network: z.literal('preprod'),
   magic: z.literal(1),
   action: z.literal('InfoAction'),
@@ -62,8 +71,9 @@ export const snapshotSchema = z.strictObject({
   cutoffMs: slot,
   earliestReturnMs: slot,
   target: lovelace,
-  reserve: z.literal('6000000'),
-  minimum: z.literal('2000000'),
+  reserve: z.literal(String(RESERVE)),
+  // instantiate() ties it to the target.
+  minimum: lovelace,
   // Random, so nobody can work out the script hash before the opening is sent.
   // Campaigns from before this field keep their IDs.
   nonce: z
@@ -75,13 +85,22 @@ export type Snapshot = z.infer<typeof snapshotSchema>;
 export const preprodMs = (s: number) => 1655769600000 + (s - 86400) * 1000;
 export const epochStart = (epoch: number) => 86400 + (epoch - 4) * 432000;
 
+export const epochOf = (slot: number) => 4 + Math.floor((slot - 86400) / 432000);
+// When the ledger returns the deposit of an action submitted at this slot.
+export const returnMs = (s: Snapshot, slot: number) =>
+  preprodMs(epochStart(epochOf(slot) + s.lifetime + 2));
+
+// The earliest return is that of a submission in the opening epoch. A later
+// submission returns later. The contract also waits for the full deposit, so
+// this date is only a lower bound.
 export function verifySchedule(s: Snapshot) {
   check(
     s.cutoffSlot > epochStart(s.epoch) &&
-      s.cutoffSlot <= epochStart(s.epoch + 1) &&
+      s.cutoffSlot <= epochStart(s.epoch + FUNDING_EPOCHS) &&
+      s.earliestReturnMs > s.cutoffMs &&
       s.cutoffMs === preprodMs(s.cutoffSlot) &&
       s.earliestReturnMs === preprodMs(epochStart(s.epoch + s.lifetime + 2)),
-    'Campaign must open and submit in its frozen Preprod epoch.',
+    'Campaign must open and submit within three Preprod epochs.',
   );
 }
 
@@ -104,9 +123,9 @@ const scriptCache = new Map<string, string>();
 export function instantiate(s: Snapshot) {
   check(
     artifact.version === s.version &&
-      BigInt(s.target) >= BigInt(s.minimum) &&
+      BigInt(s.minimum) === minimumPledge(s.target) &&
       BigInt(s.minimum) >= 2_000_000n &&
-      BigInt(s.reserve) >= 6_000_000n,
+      BigInt(s.reserve) >= RESERVE,
     'Invalid campaign version or amounts',
   );
   // Schema order fixes the commitment independently of the caller's JSON order.
@@ -152,6 +171,19 @@ export function instantiate(s: Snapshot) {
   };
 }
 export type Campaign = ReturnType<typeof campaign>;
+// Funding needs the frozen deposit and lifetime in one of its three epochs.
+// Otherwise the ledger or the frozen dates no longer match. Wait for refunds.
+export function fundable(
+  s: Snapshot,
+  p: { epoch_no: number; gov_action_deposit: string; gov_action_lifetime: number },
+) {
+  return (
+    p.gov_action_deposit === s.target &&
+    p.gov_action_lifetime === s.lifetime &&
+    p.epoch_no >= s.epoch &&
+    p.epoch_no < s.epoch + FUNDING_EPOCHS
+  );
+}
 // Plutus cannot read protocol parameters, so the collection date is frozen
 // from the lifetime the chain data source reports at opening. Refuse a value
 // outside 1 to 15 epochs before anyone locks principal behind it. Repayment
@@ -299,7 +331,7 @@ export function transition(
         : [...state.credits, c];
       check(
         credits.length <= CAP,
-        'All eight payout keys are used. Only a credited address can top up.',
+        `All ${CAP} payout keys are used. Only a credited address can top up.`,
       );
       check(
         need === c.amount || credits.length < CAP,

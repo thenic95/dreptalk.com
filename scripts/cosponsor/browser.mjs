@@ -166,7 +166,7 @@ const provider = createServer(async (req, res) => {
             budget:
               purpose === 3n
                 ? { memory: 100000, cpu: 50000000 }
-                : { memory: 500000, cpu: 200000000 },
+                : { memory: 280000, cpu: 100000000 },
           };
         }),
       };

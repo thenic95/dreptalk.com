@@ -1,5 +1,5 @@
 name = "dreptalk/cosponsor"
-version = "0.1.0"
+version = "0.2.0"
 compiler = "v1.1.17"
 plutus = "v3"
 license = "MIT"

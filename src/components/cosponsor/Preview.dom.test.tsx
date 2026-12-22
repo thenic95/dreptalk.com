@@ -31,6 +31,7 @@ import {
   slot,
   target,
   url,
+  wallet as example,
 } from '@/lib/cosponsor/__tests__/example.js';
 import { readChain, type Koios } from '@/lib/cosponsor/chain.js';
 import { stateOutput } from '@/lib/cosponsor/builder.js';
@@ -125,7 +126,7 @@ async function signShown(api: ReturnType<typeof bridge>['api']) {
 }
 // The wallet double: funds 10,000 tADA at ref s.seed, collateral 10 tADA.
 const FUNDS = 10_000_000_000n;
-const COLLATERAL = 10_000_000n;
+const COLLATERAL = example.collateral.amount;
 
 // Checks shared by every action: fee, validity, ID, collateral and change.
 function common(shown: Record<string, string[]>, raw: string, payment: string, change_ = payment) {
@@ -184,9 +185,9 @@ describe('Every value in the signing step matches the bytes sent to the wallet',
     expect((body.get(14) as Uint8Array[]).map(toHex)).toEqual([keyOf(payment)]);
     expect(shown['Fixed payout']).toEqual([bech(recorded)]);
     expect(state.fields[1]).toHaveLength(1);
-    expect(shown['Payout key']).toEqual(['New payout key: slot 1 of 8']);
+    expect(shown['Payout key']).toEqual(['New payout key: slot 1 of 100']);
     expect(shown['Earliest collection']).toEqual([
-      `${slotTime(readySlot)} if the action is submitted`,
+      `From ${slotTime(readySlot)}, if the action is submitted`,
     ]);
     expect(shown['Minimum ADA top-up']).toEqual([
       '0 tADA extra, including 0 tADA permanently locked',
@@ -370,7 +371,7 @@ describe('Every value in the signing step matches the bytes sent to the wallet',
       `${cutoff.replace('T', ' ')}:00 UTC`,
     );
     expect(screen.getByText(/Choose a time in the current epoch/).textContent).toContain(
-      `ending ${slotTime(epochStart(s.epoch + 1))}.`,
+      `until ${slotTime(epochStart(s.epoch + 3))}.`,
     );
     const id = screen.getByText('Campaign script').nextElementSibling!.textContent!;
     const raw = await signShown(w.api);
@@ -397,8 +398,8 @@ describe('Campaign summary, history and receipts after one claim', () => {
   it('shows amounts, dates and statuses that match the ledger', async () => {
     const l = ledger();
     const open = l.next({ kind: 'create' });
-    const p1 = l.next(pledge(1, amount('128')));
-    const p1b = l.next(pledge(1, amount('2.000001')));
+    const p1 = l.next(pledge(1, amount('120')));
+    const p1b = l.next(pledge(1, amount('10.000001')));
     const p2 = l.next(pledge(2, amount('869.999999')));
     const sub = l.next({ kind: 'submit' });
     l.h.slot = readySlot;
@@ -472,8 +473,8 @@ describe('Campaign summary, history and receipts after one claim', () => {
       x => x.querySelector('p')!.textContent,
     );
     expect(lines).toEqual([
-      `128 tADA · Paid${bech(addr(1))}`,
-      `2.000001 tADA · Paid${bech(addr(1))}`,
+      `120 tADA · Paid${bech(addr(1))}`,
+      `10.000001 tADA · Paid${bech(addr(1))}`,
       `869.999999 tADA · Outstanding${bech(addr(2))}`,
     ]);
     const links = [...receipts.querySelectorAll('a')];
@@ -487,15 +488,12 @@ describe('Campaign summary, history and receipts after one claim', () => {
     expect(second.receipt).toEqual({
       campaignId: c.id,
       address: addr(1),
-      amount: '2000001',
+      amount: '10000001',
       txId: p1b.txId,
     });
-    // Terms: earliest collection and the day count.
-    expect(screen.getByText(/Collection opens no earlier than/).textContent).toContain(
-      `Collection opens no earlier than ${slotTime(readySlot)} and`,
-    );
-    expect(screen.getByText(/allow approximately/).textContent).toContain(
-      `allow approximately ${Math.ceil((readySlot - cutoffSlot) / 86400)} days from cutoff`,
+    // The cutoff is in the opening epoch, so there is only one return date.
+    expect(screen.getByText(/Expect collection from/).textContent).toContain(
+      `Expect collection from ${slotTime(readySlot)}, plus confirmation time.`,
     );
   });
 });
@@ -514,7 +512,7 @@ describe('Minimum ADA top-up shown in the claim preview', () => {
     l.next({ kind: 'claim', keys: [keyOf(addr(2))] });
     const before = locked(s, l.txs.at(-1)!.next);
     // Raise coins_per_utxo_size so the closed state after the last claim
-    // needs about 1.5 tADA more than its 6 tADA reserve.
+    // needs about 1.5 tADA more than its 33 tADA reserve.
     const after: State = { ...l.txs.at(-1)!.next, stage: 'Closed', credits: [] };
     const size = BigInt(encode(stateOutput(c, after)).length + 160);
     const coins = (locked(s, after) + 1_500_000n) / size;
@@ -543,11 +541,11 @@ describe('Minimum ADA top-up shown in the claim preview', () => {
 });
 
 describe('Minimum ADA top-up on a small payout', () => {
-  it('shows the payout top-up separately from the 2 tADA paid from the pool', async () => {
+  it('shows the payout top-up separately from the 10 tADA paid from the pool', async () => {
     const l = ledger();
     l.next({ kind: 'create' });
-    l.next(pledge(1, amount('998')));
-    l.next(pledge(2, amount('2')));
+    l.next(pledge(1, amount('990')));
+    l.next(pledge(2, amount('10')));
     l.next({ kind: 'submit' });
     l.h.slot = readySlot;
     l.h.rewards = target;
@@ -557,7 +555,7 @@ describe('Minimum ADA top-up on a small payout', () => {
     const api: Koios = async (path, body) => {
       const r = (await l.api(path, body)) as Record<string, unknown>[];
       return path.startsWith('epoch_params')
-        ? r.map(x => ({ ...x, coins_per_utxo_size: '10000' }))
+        ? r.map(x => ({ ...x, coins_per_utxo_size: '50000' }))
         : r;
     };
     const { api: wallet, payment } = await mount(l, readySlot, api);
@@ -567,11 +565,11 @@ describe('Minimum ADA top-up on a small payout', () => {
     const raw = await signShown(wallet);
     const { outs, fee } = common(shown, raw, payment);
     expect(toHex(outAddress(outs[1]))).toBe(addr(2));
-    const payoutTopUp = outAmount(outs[1]) - 2_000_000n;
-    const stateTopUp = outAmount(outs[0]) - (before - 2_000_000n);
+    const payoutTopUp = outAmount(outs[1]) - 10_000_000n;
+    const stateTopUp = outAmount(outs[0]) - (before - 10_000_000n);
     expect(payoutTopUp).toBeGreaterThan(0n);
     expect(stateTopUp).toBe(0n);
-    expect(shown['Payment from pool']).toEqual([`2 tADA to ${bech(addr(2))}`]);
+    expect(shown['Payment from pool']).toEqual([`10 tADA to ${bech(addr(2))}`]);
     expect(shown['Minimum ADA top-up']).toEqual([
       `${fmt(payoutTopUp)} extra, including 0 tADA permanently locked`,
     ]);
@@ -596,7 +594,7 @@ describe('Warning when the live parameters differ from the frozen terms', () => 
       expect(button.disabled).toBe(changed);
       expect(
         !!screen.queryByText(
-          'Protocol parameters or epoch changed. Funding and submission are blocked until refunds open.',
+          'Protocol parameters changed. Funding and submission are blocked until refunds open.',
         ),
       ).toBe(changed);
       cleanup();
@@ -608,24 +606,24 @@ describe('History after a refund that needed a payout top-up', () => {
   it('labels it Refunded and shows the top-up from the payout output', async () => {
     const l = ledger();
     l.next({ kind: 'create' });
-    l.next(pledge(1, amount('998')));
-    l.next(pledge(2, amount('2')));
+    l.next(pledge(1, amount('990')));
+    l.next(pledge(2, amount('10')));
     l.h.slot = cutoffSlot;
     const ctx = l.context();
     const prev = l.txs.at(-1)!;
     const tx = build(
       c,
-      { ...ctx, params: { ...ctx.params, coins_per_utxo_size: '10000' } },
+      { ...ctx, params: { ...ctx.params, coins_per_utxo_size: '50000' } },
       {
         funds: { ref: `${prev.txId}#1`, address: addr(1), amount: 10_000_000_000n },
-        collateral: { ref: `${'ef'.repeat(32)}#0`, address: addr(1), amount: 10_000_000n },
+        collateral: { ref: `${'ef'.repeat(32)}#0`, address: addr(1), amount: COLLATERAL },
         change: addr(1),
       },
       { kind: 'refund', keys: [keyOf(addr(2))] },
     );
     l.txs.push(tx);
     const out = readTx(tx.unsigned).body.get(1) as unknown[];
-    const topUp = outAmount(out[1]) - 2_000_000n;
+    const topUp = outAmount(out[1]) - 10_000_000n;
     expect(topUp).toBeGreaterThan(0n);
     await mount(l, cutoffSlot);
     const items = [
@@ -639,6 +637,6 @@ describe('History after a refund that needed a payout top-up', () => {
     expect(last.textContent).toContain(
       `Additional output ADA supplied by the fee payer · ${fmt(topUp)}`,
     );
-    expect(last.textContent).toContain(`2 tADA to ${bech(addr(2))}`);
+    expect(last.textContent).toContain(`10 tADA to ${bech(addr(2))}`);
   });
 });

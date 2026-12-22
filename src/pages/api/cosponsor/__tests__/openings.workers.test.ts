@@ -44,7 +44,7 @@ beforeEach(async () => {
     if (path === 'ogmios')
       return Response.json({
         result: [
-          { validator: { purpose: 'mint', index: 0 }, budget: { memory: 500000, cpu: 100000000 } },
+          { validator: { purpose: 'mint', index: 0 }, budget: { memory: 300000, cpu: 100000000 } },
         ],
       });
     if (path === 'utxo_info')

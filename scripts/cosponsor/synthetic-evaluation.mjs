@@ -6,7 +6,15 @@ import { parseArgs } from 'node:util';
 import { mapOgmiosEvaluation } from '../../src/lib/governance/evaluateContract.ts';
 import { encodeBech32 } from '../../src/lib/crypto/bech32.ts';
 import { hexToBytes as bytes, bytesToHex as hex } from '../../src/lib/crypto/hex.ts';
-import { initial, keyOf, locked, datum, digest, utf8 } from '../../src/lib/cosponsor/campaign.ts';
+import {
+  CAP,
+  initial,
+  keyOf,
+  locked,
+  datum,
+  digest,
+  utf8,
+} from '../../src/lib/cosponsor/campaign.ts';
 import { paramsSchema, verifyEvaluation } from '../../src/lib/cosponsor/builder.ts';
 
 export async function runExamples({
@@ -55,7 +63,7 @@ export async function runExamples({
   const destination = i => encodeBech32('addr_test', bytes(addr(i)));
   const wallet = {
     funds: { ref: ref('12'), address: addr(1), amount: 10000000000n },
-    collateral: { ref: ref('ef'), address: addr(9), amount: 10000000n },
+    collateral: { ref: ref('ef'), address: addr(209), amount: 10000000n },
     change: addr(1),
   };
   const mk = (e, cutoff) =>
@@ -69,10 +77,10 @@ export async function runExamples({
     );
   const c = mk(epoch, Math.min(slot + 600, epochStart(epoch + 1)));
   const amount = BigInt(params.gov_action_deposit);
-  assert(amount % 8n === 0n && amount <= wallet.funds.amount && amount >= 16000000n);
-  const credits = Array.from({ length: 8 }, (_, i) => ({
+  assert(amount % BigInt(CAP) === 0n && amount <= wallet.funds.amount);
+  const credits = Array.from({ length: CAP }, (_, i) => ({
     address: addr(i + 1),
-    amount: amount / 8n,
+    amount: amount / BigInt(CAP),
   }));
   const full = { ...initial(), credits };
   const results = [];
@@ -86,7 +94,7 @@ export async function runExamples({
     const state = current?.state;
     const additionalUtxo = [
       asInput(wallet.funds.ref, destination(1), wallet.funds.amount),
-      asInput(wallet.collateral.ref, destination(9), wallet.collateral.amount),
+      asInput(wallet.collateral.ref, destination(209), wallet.collateral.amount),
     ];
     if (current) {
       const o = asInput(current.ref, campaign.address, locked(campaign.s, state));
@@ -148,8 +156,11 @@ export async function runExamples({
   const past = mk(pastEpoch, epochStart(pastEpoch + 1));
   const submitted = { ...full, stage: 'Submitted', integrity: 'cc'.repeat(32) };
   const returned = await evaluate(past, submitted, { kind: 'collect-return' }, amount);
-  await evaluate(past, returned, { kind: 'claim', keys: credits.map(x => keyOf(x.address)) });
-  await evaluate(past, full, { kind: 'refund', keys: [keyOf(addr(8))] });
+  await evaluate(past, returned, {
+    kind: 'claim',
+    keys: credits.slice(0, 40).map(x => keyOf(x.address)),
+  });
+  await evaluate(past, full, { kind: 'refund', keys: [keyOf(addr(CAP))] });
   const evidence = {
     scope: `Public ${network} phase-two evaluation of synthetic inputs only. No signing, submission, confirmations or real deposit return.`,
     ...details(c),

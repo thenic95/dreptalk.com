@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import {
+  FUNDING_EPOCHS,
   KEY,
   HASH,
   ADDRESS,
@@ -239,7 +240,7 @@ export async function openReview(
   const cutoffSlot = 86400 + Math.floor((Date.parse(`${cutoff}Z`) - preprodMs(86400)) / 1000);
   check(
     Number.isSafeInteger(cutoffSlot) && preprodMs(cutoffSlot) > Date.now(),
-    'Choose a future cutoff in this Preprod epoch.',
+    'Choose a future cutoff.',
   );
   const session = await connect(name);
   const { api, wallet } = session;
@@ -276,8 +277,8 @@ export async function openReview(
   const params = paramsSchema.parse(result.params);
   assertFresh(result.slot);
   check(
-    cutoffSlot > result.slot && cutoffSlot <= epochStart(params.epoch_no + 1),
-    'Cutoff must be within this Preprod epoch.',
+    cutoffSlot > result.slot && cutoffSlot <= epochStart(params.epoch_no + FUNDING_EPOCHS),
+    'Cutoff must be within this Preprod epoch or the next two.',
   );
   const c = freeze(
     params,

@@ -4,7 +4,7 @@
 import { Data, UPLC } from '@evolution-sdk/evolution';
 import { expect, it } from 'vitest';
 import { blake2b224 } from '../../crypto/blake.js';
-import { campaign, datum, firstPledge, utf8 } from '../campaign.js';
+import { CAP, campaign, datum, firstPledge, utf8 } from '../campaign.js';
 import { freeze } from '../chain.js';
 import artifact from '../script.json';
 import {
@@ -27,7 +27,6 @@ import {
   cutoffSlot,
   encode,
   evaluate,
-  fund,
   hex,
   initial,
   keyOf,
@@ -256,8 +255,8 @@ it('contract attacks', () => {
       BigInt(o.cutoffMs ?? s.cutoffMs),
       BigInt(o.earliest ?? s.earliestReturnMs),
       o.target ?? target,
-      o.reserve ?? 6000000n,
-      o.minimum ?? 2000000n,
+      o.reserve ?? BigInt(s.reserve),
+      o.minimum ?? BigInt(s.minimum),
       utf8(o.url ?? s.anchorUrl),
       bytes(o.hash ?? s.anchorHash),
     );
@@ -270,7 +269,7 @@ it('contract attacks', () => {
       ...c,
       code,
       id: hex(blake2b224(bytes(`03${code}`))),
-      s: { ...s, reserve: String(o.reserve ?? 6000000n) },
+      s: { ...s, reserve: String(o.reserve ?? s.reserve) },
     } as Campaign;
   };
   const settings: [string, Parameters<typeof raw>[0], boolean][] = [
@@ -405,9 +404,9 @@ it('contract attacks', () => {
     ['jump to returned', withState(st => ({ ...st, stage: 'Returned' }))],
     [
       'below minimum',
-      badPledge(credit(1, 1999999n), part, {
+      badPledge(credit(1, BigInt(s.minimum) - 1n), part, {
         ...part,
-        credits: [credit(1, own + 1999999n), part.credits[1]],
+        credits: [credit(1, own + BigInt(s.minimum) - 1n), part.credits[1]],
       }),
     ],
     [
@@ -447,7 +446,7 @@ it('contract attacks', () => {
       }),
     ],
     [
-      'new key one lovelace below the even share',
+      'new key one lovelace below its smallest pledge',
       x => {
         const n = firstPledge(s, part) - 1n;
         outs(x.body)[0] = state({ ...part, credits: [...part.credits, credit(3, n)] });
@@ -478,37 +477,43 @@ it('contract attacks', () => {
     ['unknown action', x => setData(x.redeemers, 0n, asData(constr(4)))],
     ...common(),
   ]);
-  const seven = fund([1, 2, 3, 4, 5, 6, 7].map(i => [i, amt]));
-  const rest = target - 7n * amt;
-  const eight = { ...wallet, funds: { ...wallet.funds, address: addr(8) } };
+  // The key before the last one. Credits just below the minimum leave enough
+  // for a last pledge that is allowed on its own but leaves a remainder.
+  const before: State = {
+    ...initial(),
+    credits: Array.from({ length: CAP - 1 }, (_, i) => credit(i + 1, 9800000n)),
+  };
+  const rest = target - 9800000n * BigInt(CAP - 1);
+  const left = BigInt(s.minimum);
+  const last = { ...wallet, funds: { ...wallet.funds, address: addr(CAP) } };
   run(
-    'eighth pledge',
-    ctx(seven),
-    pledge(8, rest),
+    'last pledge',
+    ctx(before),
+    pledge(CAP, rest),
     [
       [
-        'eighth key leaves a remainder',
+        'last key leaves a remainder',
         x => {
           outs(x.body)[0] = state({
-            ...seven,
-            credits: [...seven.credits, credit(8, rest - 5000000n)],
+            ...before,
+            credits: [...before.credits, credit(CAP, rest - left)],
           });
-          setData(x.redeemers, 0n, asData(constr(0, creditData(credit(8, rest - 5000000n)))));
+          setData(x.redeemers, 0n, asData(constr(0, creditData(credit(CAP, rest - left)))));
         },
       ],
     ],
-    eight,
+    last,
   );
-  const nine = { ...seven, credits: [...seven.credits, credit(8, rest - 5000000n)] };
-  const nineTx = change(build(c, ctx(seven), eight, pledge(8, rest)).unsigned, x => {
-    outs(x.body)[0] = state({ ...nine, credits: [...nine.credits, credit(9, 5000000n)] });
-    x.body.set(14n, set([bytes(keyOf(addr(9)))]));
-    setData(x.redeemers, 0n, asData(constr(0, creditData(credit(9, 5000000n)))));
+  const full = { ...before, credits: [...before.credits, credit(CAP, rest - left)] };
+  const fullTx = change(build(c, ctx(before), last, pledge(CAP, rest)).unsigned, x => {
+    outs(x.body)[0] = state({ ...full, credits: [...full.credits, credit(CAP + 1, left)] });
+    x.body.set(14n, set([bytes(keyOf(addr(CAP + 1)))]));
+    setData(x.redeemers, 0n, asData(constr(0, creditData(credit(CAP + 1, left)))));
   });
   rows.push({
-    action: 'eighth pledge',
-    attack: 'ninth key',
-    verdict: verdict(nineTx, utxos(ctx(nine), c, eight)),
+    action: 'last pledge',
+    attack: 'one key above the cap',
+    verdict: verdict(fullTx, utxos(ctx(full), c, last)),
   });
   // ---------- submit
   run('submit', ctx(two), { kind: 'submit' }, [
@@ -663,7 +668,7 @@ it('contract attacks', () => {
     let done = false;
     for (let k = 0; k < 4000 && !done; k++) {
       const n = want === 256 ? 5 : 2 + (k % 3);
-      const sizes = [2000000n, 5000000000n];
+      const sizes = [200000000n, 5000000000n];
       const credits = Array.from({ length: n }, (_, i) => ({
         address: want === 256 || (k >> (i + 2)) & 1 ? `60${keyOf(addr(i + 1))}` : addr(i + 1),
         amount: sizes[(k >> (i + 6)) & 1],

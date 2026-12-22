@@ -1,6 +1,6 @@
 // Set COSPONSOR_LONG=1 for the full audit run. The default is a short sample.
 import { expect, it } from 'vitest';
-import { type Credit, readDatum, total } from '../campaign.js';
+import { CAP, type Credit, readDatum, total } from '../campaign.js';
 import { event, freeze } from '../chain.js';
 import {
   type Action,
@@ -68,24 +68,26 @@ it('D: the builder and body.ak agree', () => {
   const amounts = [23n, 24n, 255n, 256n, 65535n, 65536n, 4294967295n, 4294967296n];
   for (let i = 0; i < (long ? 220 : 24); i++) {
     const url = `ipfs://${'a'.repeat(long && i < 105 ? 17 + i : i < 3 ? [17, 120, 121][i] : int(17, 121))}`;
-    const n = 1 + (i % 8);
+    // Every small count, and the sizes around the cap of 100.
+    const n = i % 12 < 8 ? 1 + (i % 8) : [25, 50, 99, 100][(i % 12) - 8];
     const tgt = pick([
       1000000000n,
       4294967295n,
       4294967296n,
       100000000000n,
-      2000000n * BigInt(n) + amounts[i % 8] * 1000n,
+      200000000n + amounts[i % 8] * 1000n,
     ]);
     const params = { ...p, gov_action_deposit: String(tgt) };
     const seed = `${hx(32)}#${pick(edge)}`;
     const camp = freeze(params, seed, 'audit', url, `m${i}`, cutoffSlot);
     const credits: Credit[] = [];
     let left = tgt;
+    const least = tgt / 100n;
     for (let k = 0; k < n; k++) {
       const a =
         k === n - 1
           ? left
-          : 2000000n + BigInt(int(0, Number((left - 2000000n * BigInt(n - k)) / BigInt(n))));
+          : least + BigInt(int(0, Number((left - least * BigInt(n - k)) / BigInt(n))));
       credits.push({ address: anyAddr(), amount: a });
       left -= a;
     }
@@ -214,6 +216,8 @@ function unsafe(old: State, body: Body, campaign: Campaign): string | null {
     const signers = ((body.get(14n) as { value: Uint8Array[] } | undefined)?.value ?? []).map(hex);
     if (!signers.includes(keyOf(up[0].address))) return 'unsigned credit';
     if (upper === undefined || upper > BigInt(cutoffSlot)) return 'late pledge';
+    if (newSum - oldSum < 10000000n) return 'pledge below one hundredth of the deposit';
+    if (st.credits.length > 100) return 'more than 100 contributors';
     return null;
   }
   if (kept.some(x => st.credits.find(y => y.address === x.address)!.amount !== x.amount))
@@ -364,8 +368,18 @@ it('B: random campaigns follow the model and cheats never pass', () => {
     });
   };
   for (let run = 0; run < (long ? 15 : 3); run++) {
-    let st = initial(),
-      paidIn = 0n,
+    // Every third campaign starts three places below the cap.
+    const crowd = run % 3 === 1;
+    let st: State = crowd
+      ? {
+          ...initial(),
+          credits: Array.from({ length: CAP - 3 }, (_, k) => ({
+            address: addr(k + 1),
+            amount: BigInt(s.minimum),
+          })),
+        }
+      : initial();
+    let paidIn = total(st),
       paidOut = 0n,
       now = slot,
       guard = 0;
@@ -376,16 +390,17 @@ it('B: random campaigns follow the model and cheats never pass', () => {
       let rewards = 0n;
       if (st.stage === 'Funding' && now < cutoffSlot && need > 0n && rnd() < 0.93) {
         const i =
-          st.credits.length === 8
+          st.credits.length === CAP
             ? 1
-            : st.credits.length >= 6 || rnd() < 0.3
+            : (!crowd && st.credits.length >= 6) || rnd() < 0.3
               ? int(1, Math.max(1, st.credits.length))
               : st.credits.length + 1;
-        const last = rnd() < 0.25 || (st.credits.length === 7 && i === 8);
-        const free = BigInt(8 - st.credits.length);
+        const last = (!crowd && rnd() < 0.25) || i === CAP;
+        const free = BigInt(CAP - st.credits.length);
         const share = i > st.credits.length ? (need + free - 1n) / free : 0n;
-        const low = share > 2000000n ? share : 2000000n;
-        const max = need - 2000000n;
+        const least = BigInt(s.minimum);
+        const low = share > least ? share : least;
+        const max = need - least;
         const n = last || max < low ? need : low + BigInt(Math.floor(rnd() * Number(max - low)));
         action = pledge(i, n);
       } else if (st.stage === 'Funding' && now < cutoffSlot && need === 0n && submitIt)
@@ -401,7 +416,11 @@ it('B: random campaigns follow the model and cheats never pass', () => {
       } else
         action = {
           kind: st.stage === 'Returned' ? 'claim' : 'refund',
-          keys: st.credits.filter((_, k) => k === 0 || rnd() < 0.4).map(x => keyOf(x.address)),
+          // At most 40 repayments fit into one transaction next to 100 contributors.
+          keys: st.credits
+            .filter((_, k) => k === 0 || rnd() < 0.4)
+            .slice(0, 40)
+            .map(x => keyOf(x.address)),
         };
       const context = ctx(st, { slot: now, rewards });
       const w =

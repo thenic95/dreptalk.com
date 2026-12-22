@@ -8,6 +8,7 @@ import {
 import {
   params as p,
   metadata,
+  url,
   slot,
   cutoffSlot,
   c,
@@ -21,6 +22,8 @@ import {
 import { bundle, restore, event, freeze, json, newNonce, phase } from './chain.js';
 import { hexToBytes as bytes, bytesToHex as hex } from '../crypto/hex.js';
 import {
+  CAP,
+  FUNDING_EPOCHS,
   campaign,
   amount,
   ada,
@@ -35,6 +38,9 @@ import {
   transition,
   keyOf,
   initial,
+  minimumPledge,
+  returnMs,
+  total,
   type State,
   type Action,
 } from './campaign.js';
@@ -85,8 +91,8 @@ describe('CoSponsor V3 script against actual Conway transaction CBOR', () => {
     expect(readDatum(definite, s)).toEqual(full);
     expect(() => readDatum(datum({ ...full, stage: 'Returned' }), s)).toThrow();
     expect(() => readDatum(datum({ ...full, stage: 'Closed' }), s)).toThrow();
-    expect(() => campaign({ ...s, reserve: '6000001' })).toThrow();
-    expect(() => campaign({ ...s, minimum: '2000001' })).toThrow();
+    expect(() => campaign({ ...s, reserve: '33000001' })).toThrow();
+    expect(() => campaign({ ...s, minimum: '10000001' })).toThrow();
   });
   it('creates, pledges, submits, withdraws, claims and refunds', () => {
     const cases: [Context, Action][] = [
@@ -209,61 +215,91 @@ describe('T02 lovelace and credit accounting', () => {
     expect(amount('123456.000001')).toBe(123456000001n);
     expect(ada(123456000001n)).toBe('123456.000001');
     const opened = build(c, ctx(), wallet, { kind: 'create' });
-    expect(opened.setup).toBe(8000000n);
+    expect(opened.setup).toBe(35000000n);
     expect(opened.next.credits).toHaveLength(0);
-    const tx = build(c, ctx(first), wallet, pledge(1, 2000001n));
-    expect(tx.next.credits).toEqual([{ address: addr(1), amount: 127000001n }]);
+    const tx = build(c, ctx(first), wallet, pledge(1, 10000001n));
+    expect(tx.next.credits).toEqual([{ address: addr(1), amount: 135000001n }]);
     expect(tx.changeAmount + tx.fee + tx.contribution).toBe(wallet.funds.amount);
     expect(tx.collateral).toBe((tx.fee * 150n + 99n) / 100n);
-    for (const n of [0n, -1n, 1999999n, target + 1n, target - 1n])
+    for (const n of [0n, -1n, 9999999n, target + 1n, target - 1n])
       expect(() => build(c, ctx(initial()), wallet, pledge(1, n))).toThrow();
   });
   it('reserves the final slot for an exact contribution and rejects changed payout stake', () => {
     let state = initial();
-    const share = target / 8n;
-    for (let i = 1; i <= 7; i++)
+    const share = BigInt(s.minimum);
+    for (let i = 1; i < CAP; i++)
       state = transition(s, state, pledge(i, share), preprodMs(slot), 0n);
-    expect(() => build(c, ctx(state), wallet, pledge(8, 10000000n))).toThrow(
-      /^The last payout key must contribute the exact remainder of 125 tADA\.$/,
+    const last = build(c, ctx(state), wallet, pledge(CAP, share));
+    expect(last.next.credits).toHaveLength(CAP);
+    expect(total(last.next)).toBe(target);
+    expect(evaluate(last.unsigned, ctx(state))).toHaveLength(1);
+    // The minimum leaves exactly one share here. Smaller credits show the rule.
+    const small = { ...state, credits: state.credits.map(x => ({ ...x, amount: 9000000n })) };
+    expect(() => build(c, ctx(small), wallet, pledge(CAP, share))).toThrow(
+      /^The last payout key must contribute the exact remainder of 109 tADA\.$/,
     );
-    const last = build(c, ctx(state), wallet, pledge(8, share));
-    expect(last.next.credits).toHaveLength(8);
+    const used = { ...small, credits: [...small.credits, { address: addr(CAP), amount: 9000000n }] };
+    expect(() => build(c, ctx(used), wallet, pledge(CAP + 1, 100000000n))).toThrow(
+      /^All 100 payout keys are used\. Only a credited address can top up\.$/,
+    );
     expect(() =>
       build(c, ctx(state), wallet, {
         kind: 'pledge',
-        credit: { address: `60${keyOf(addr(1))}`, amount: 2000000n },
+        credit: { address: `60${keyOf(addr(1))}`, amount: share },
       }),
     ).toThrow(/original/);
   });
-  it('asks a new key for an even share of the open slots', () => {
-    const share = target / 8n;
-    expect(firstPledge(s, initial())).toBe(share);
-    expect(() => build(c, ctx(initial()), wallet, pledge(1, share - 1n))).toThrow(/even share/);
-    // 875 tADA left over seven slots, then 475 over six, rounded up.
-    expect(firstPledge(s, first)).toBe(125000000n);
+  it('takes one hundredth of the deposit as the strict minimum of every pledge', () => {
+    // 1,000 ADA for 100,000 ADA. Rounded down, so 100 such pledges never exceed the target.
+    expect(minimumPledge('100000000000')).toBe(1000000000n);
+    expect(minimumPledge('1000000050')).toBe(10000000n);
+    expect(BigInt(s.minimum)).toBe(10000000n);
     const second = transition(s, first, pledge(2, 400000000n), preprodMs(slot), 0n);
-    expect(firstPledge(s, second)).toBe(79166667n);
-    for (const [i, n] of [
-      [3, 79166667n],
-      [1, 2000000n],
-    ] as const) {
-      const tx = build(c, ctx(second), wallet, pledge(i, n));
+    for (const i of [3, 1]) {
+      const tx = build(c, ctx(second), wallet, pledge(i, 10000000n));
       expect(evaluate(tx.unsigned, ctx(second))).toHaveLength(1);
+      expect(() => build(c, ctx(second), wallet, pledge(i, 9999999n))).toThrow(/amount bounds/);
+      // The script refuses it as well when a builder skips the check.
+      const less = {
+        ...second,
+        credits: tx.next.credits.map(x =>
+          x.address === addr(i) ? { ...x, amount: x.amount - 1n } : x,
+        ),
+      };
+      const raw = edit(tx.unsigned, b => {
+        (b.get(1n) as CBOR.CBOR[])[0] = stateOutput(c, less);
+      });
+      // The only pledge of this amount left is the one in the redeemer.
+      expect(raw.split('881a00989680')).toHaveLength(2);
+      const short = raw.replace('881a00989680', '881a0098967f');
+      expect(() => evaluate(short, ctx(second))).toThrow();
     }
-    // The script refuses a smaller share even when a builder skips the check.
-    const small = { ...second, credits: [...second.credits, { address: addr(3), amount: 79166666n }] };
-    const raw = edit(build(c, ctx(second), wallet, pledge(3, 79166667n)).unsigned, b => {
-      (b.get(1n) as CBOR.CBOR[])[0] = stateOutput(c, small);
-    }).replace('1a04b7fccb', '1a04b7fcca');
-    expect(() => evaluate(raw, ctx(second))).toThrow();
+    const tiny = { ...p, gov_action_deposit: '199999999' };
+    expect(() => freeze(tiny, s.seed, 'x', url, metadata, cutoffSlot)).toThrow(/amounts/);
+  });
+  it('asks a new key for an even share of a deposit that 100 does not divide', () => {
+    const odd = freeze(
+      { ...p, gov_action_deposit: '1000000050' },
+      s.seed,
+      s.draft,
+      s.anchorUrl,
+      metadata,
+      s.cutoffSlot,
+    );
+    expect(odd.s.minimum).toBe('10000000');
+    expect(firstPledge(odd.s, initial())).toBe(10000001n);
+    const add = (n: bigint) =>
+      transition(odd.s, initial(), pledge(1, n), preprodMs(slot), 0n).credits;
+    expect(() => add(10000000n)).toThrow(/even share/);
+    expect(add(10000001n)).toHaveLength(1);
   });
   it('names the rule that refuses a pledge', () => {
     const state = transition(s, initial(), pledge(1, amount('900')), preprodMs(slot), 0n);
-    // 100 tADA missing and seven slots open: 99 would leave less than the minimum.
+    // 100 tADA missing: 99 would leave less than the minimum.
     expect(() => build(c, ctx(state), wallet, pledge(2, amount('99')))).toThrow(
-      /^A pledge must leave at least 2 tADA for later pledges, or be the exact remainder of 100 tADA\.$/,
+      /^A pledge must leave at least 10 tADA for later pledges, or be the exact remainder of 100 tADA\.$/,
     );
-    expect(build(c, ctx(state), wallet, pledge(2, amount('98'))).next.credits).toHaveLength(2);
+    expect(build(c, ctx(state), wallet, pledge(2, amount('90'))).next.credits).toHaveLength(2);
     expect(build(c, ctx(state), wallet, pledge(2, amount('100'))).next.credits).toHaveLength(2);
   });
   it('pledgeRange gives exactly the amounts that a pledge may take', () => {
@@ -283,26 +319,26 @@ describe('T02 lovelace and credit accounting', () => {
       }
     };
     let checked = 0;
-    for (const used of [0, 1, 3, 6, 7, 8])
+    for (const used of [0, 1, 3, 98, 99])
       for (const need of [
-        2000000n,
-        2000001n,
-        3000000n,
-        3999999n,
-        4000000n,
-        4000001n,
+        10000000n,
+        10000001n,
+        15000000n,
+        19999999n,
+        20000000n,
+        20000001n,
         99000000n,
         250000001n,
       ]) {
-        if (used === 0 ? need !== target : need > target - 125000000n) continue;
+        if (used === 0 ? need !== target : need > target - 10000000n * BigInt(used)) continue;
         const credits = Array.from({ length: used }, (_, i) => ({
           address: addr(i + 1),
-          amount: 2000000n,
+          amount: 10000000n,
         }));
-        if (used) credits[0].amount = target - need - 2000000n * BigInt(used - 1);
+        if (used) credits[0].amount = target - need - 10000000n * BigInt(used - 1);
         const state: State = { stage: 'Funding', credits, excess: 0n, integrity: '' };
         for (const [newKey, address] of [
-          [true, addr(30)],
+          [true, addr(200)],
           [false, addr(1)],
         ] as const) {
           const r = pledgeRange(s, state, newKey);
@@ -313,7 +349,7 @@ describe('T02 lovelace and credit accounting', () => {
           expect(accepts(state, address, r.exact)).toBe(true);
           expect(accepts(state, address, r.exact + 1n)).toBe(false);
           if (r.to === null) {
-            for (const n of [r.exact - 1n, r.from, 2000000n])
+            for (const n of [r.exact - 1n, r.from, 10000000n])
               if (n !== r.exact) expect(accepts(state, address, n)).toBe(false);
           } else {
             for (const n of [r.from, r.to]) expect(accepts(state, address, n)).toBe(true);
@@ -323,10 +359,57 @@ describe('T02 lovelace and credit accounting', () => {
           checked++;
         }
       }
-    expect(checked).toBe(72);
-    // L-11: with 3 tADA missing and seven slots open only 3 tADA is accepted.
-    const late = transition(s, initial(), pledge(1, amount('997')), preprodMs(slot), 0n);
-    expect(pledgeRange(s, late, true)).toEqual({ exact: 3000000n, from: 2000000n, to: null });
+    expect(checked).toBe(44);
+    // L-11: with 15 tADA missing only 15 tADA is accepted.
+    const late = transition(s, initial(), pledge(1, amount('985')), preprodMs(slot), 0n);
+    expect(pledgeRange(s, late, true)).toEqual({ exact: 15000000n, from: 10000000n, to: null });
+  });
+});
+describe('Funding window of three epochs', () => {
+  const end = epochStart(p.epoch_no + FUNDING_EPOCHS);
+  const open = (cutoff: number, lifetime = p.gov_action_lifetime) =>
+    freeze(
+      { ...p, gov_action_lifetime: lifetime },
+      s.seed,
+      s.draft,
+      s.anchorUrl,
+      metadata,
+      cutoff,
+    );
+  it('allows a cutoff until the end of the second epoch after the opening', () => {
+    expect(open(end).s.cutoffSlot).toBe(end);
+    expect(() => open(end + 1)).toThrow(/three Preprod epochs/);
+    // A return at or before the cutoff can only come from another proposal.
+    expect(open(end, 2).s.lifetime).toBe(2);
+    expect(() => open(end, 1)).toThrow(/three Preprod epochs/);
+    expect(open(end - 1, 1).s.lifetime).toBe(1);
+  });
+  it('funds and submits in every epoch of the window, and never after it', () => {
+    const long = open(end);
+    for (const later of [0, 1, 2]) {
+      const at = epochStart(p.epoch_no + later) + 2000;
+      const now = (state: State) => ({
+        ...ctx(state),
+        slot: at,
+        params: { ...p, epoch_no: p.epoch_no + later },
+      });
+      const paid = build(long, now(first), wallet, pledge(2, 10000000n));
+      expect(paid.next.credits).toHaveLength(2);
+      expect(build(long, now(full), wallet, { kind: 'submit' }).next.stage).toBe('Submitted');
+      expect(() =>
+        build(long, now(first), wallet, { kind: 'refund', keys: [keyOf(addr(1))] }),
+      ).toThrow(/No payment available/);
+      // The ledger returns the deposit two epochs after the action's last epoch.
+      expect(returnMs(long.s, at)).toBe(
+        preprodMs(epochStart(p.epoch_no + later + p.gov_action_lifetime + 2)),
+      );
+    }
+    expect(returnMs(long.s, slot)).toBe(long.s.earliestReturnMs);
+    const late = { ...ctx(full), slot: end, params: { ...p, epoch_no: p.epoch_no + 3 } };
+    expect(() => build(long, late, wallet, { kind: 'submit' })).toThrow();
+    // An opening freezes the dates of its own epoch.
+    const next = { ...ctx(), slot: end - 1000, params: { ...p, epoch_no: p.epoch_no + 2 } };
+    expect(() => build(long, next, wallet, { kind: 'create' })).toThrow(/parameters/);
   });
 });
 describe('T03/T04 cutoff and contention', () => {
@@ -344,7 +427,7 @@ describe('T03/T04 cutoff and contention', () => {
         ),
       ).toThrow();
       expect(() => build(c, deadline, wallet, { kind: 'submit' })).toThrow();
-      expect(() => build(c, deadline, wallet, pledge(1, 2000000n))).toThrow();
+      expect(() => build(c, deadline, wallet, pledge(1, 10000000n))).toThrow();
       expect(phase(s, state, cutoffSlot)).toBe('Refundable');
     }
     const lastSlot = { ...ctx(full), slot: cutoffSlot - 1 };
@@ -353,17 +436,18 @@ describe('T03/T04 cutoff and contention', () => {
   it('rejects an incomplete, already submitted or repriced campaign', () => {
     expect(() => build(c, ctx(first), wallet, { kind: 'submit' })).toThrow();
     expect(() => build(c, ctx(submitted.next), wallet, { kind: 'submit' })).toThrow();
-    expect(() => build(c, ctx(submitted.next), wallet, pledge(1, 2000000n))).toThrow();
+    expect(() => build(c, ctx(submitted.next), wallet, pledge(1, 10000000n))).toThrow();
     for (const diff of [
       { gov_action_deposit: '900000000' },
-      { epoch_no: p.epoch_no + 1 },
+      { epoch_no: p.epoch_no + FUNDING_EPOCHS },
+      { epoch_no: p.epoch_no - 1 },
       { gov_action_lifetime: p.gov_action_lifetime + 1 },
     ]) {
       const params = { ...p, ...diff };
       expect(() => build(c, { ...ctx(full), params }, wallet, { kind: 'submit' })).toThrow(
         /parameters/,
       );
-      expect(() => build(c, { ...ctx(first), params }, wallet, pledge(1, 2000000n))).toThrow(
+      expect(() => build(c, { ...ctx(first), params }, wallet, pledge(1, 10000000n))).toThrow(
         /parameters/,
       );
       expect(
@@ -436,14 +520,14 @@ describe('T05/T06 claims, returns and conservation', () => {
     expect(() => evaluate(wrong.unsigned, state)).toThrow();
   });
   it('makes a higher minimum output an external cost and preserves principal', () => {
-    const partial = { ...initial(), credits: [{ address: addr(1), amount: 2000000n }] };
+    const partial = { ...initial(), credits: [{ address: addr(1), amount: 10000000n }] };
     const high = {
       ...ctx(partial),
       slot: cutoffSlot,
-      params: { ...p, coins_per_utxo_size: '25000' },
+      params: { ...p, coins_per_utxo_size: '50000' },
     };
     const tx = build(c, high, wallet, { kind: 'refund', keys: [keyOf(addr(1))] });
-    expect(tx.payouts[0].amount).toBe(2000000n);
+    expect(tx.payouts[0].amount).toBe(10000000n);
     expect(tx.payouts[0].topUp).toBeGreaterThan(0n);
     expect(tx.next.excess).toBe(tx.stateTopUp);
     expect(tx.changeAmount + tx.fee + tx.topUp).toBe(wallet.funds.amount);

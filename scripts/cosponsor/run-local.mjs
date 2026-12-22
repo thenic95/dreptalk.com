@@ -8,9 +8,9 @@ import { build } from 'esbuild';
 import { readArtifact } from './blueprint.mjs';
 
 const [profile, ...rest] = process.argv.slice(2);
-if (rest.length || (profile && profile !== '--relaxed')) {
+if (rest.length || (profile && !['--relaxed', '--hundred'].includes(profile))) {
   console.log(
-    'Use npm run test:cosponsor:local for 10-second epochs or append -- --relaxed for 75-second epochs. The local test accepts no wallets or external endpoints.',
+    'Use npm run test:cosponsor:local for 10-second epochs append -- --relaxed for 75-second epochs, or -- --hundred for 100 contributors. The local test accepts no wallets or external endpoints.',
   );
   process.exit(profile === '--help' && !rest.length ? 0 : 1);
 }
@@ -78,7 +78,11 @@ try {
   });
   if (!injected) throw Error('The local ledger requires a freshly compiled script.');
   // Use this same bundle for the separate recovery process.
-  process.argv = [process.execPath, outfile, ...(profile === '--relaxed' ? [] : ['--rapid'])];
+  process.argv = [
+    process.execPath,
+    outfile,
+    ...(profile === '--relaxed' ? [] : [profile ?? '--rapid']),
+  ];
   await import(pathToFileURL(outfile).href);
 } finally {
   rmSync(dir, { recursive: true, force: true });

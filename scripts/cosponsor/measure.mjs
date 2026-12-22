@@ -1,9 +1,12 @@
 // Deterministic upper-bound case for the candidate cap, using base addresses,
-// maximum-length frozen anchor, two distinct fee keys and an 8-way batch.
+// maximum-length frozen anchor, two distinct fee keys and a 40-way batch.
 import { strict as assert } from 'node:assert';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { localBudget } from './local-budget.mjs';
 import {
+  CAP,
+  RESERVE,
+  minimumPledge,
   campaign,
   epochStart,
   preprodMs,
@@ -17,7 +20,7 @@ const p = paramsSchema.parse(
 const slot = epochStart(p.epoch_no) + 1000;
 const cutoffSlot = slot + 600;
 const s = {
-  version: '0.1.0',
+  version: '0.2.0',
   network: 'preprod',
   magic: 1,
   action: 'InfoAction',
@@ -31,17 +34,18 @@ const s = {
   cutoffMs: preprodMs(cutoffSlot),
   earliestReturnMs: preprodMs(epochStart(p.epoch_no + p.gov_action_lifetime + 2)),
   target: p.gov_action_deposit,
-  reserve: '6000000',
-  minimum: '2000000',
+  reserve: String(RESERVE),
+  minimum: String(minimumPledge(p.gov_action_deposit)),
 };
 const c = campaign(s);
-const addr = i => `00${i.toString(16).padStart(2, '0').repeat(28)}${'88'.repeat(28)}`;
+const addr = i => `00${i.toString(16).padStart(4, '0').repeat(14)}${'88'.repeat(28)}`;
 const wallet = {
-  funds: { ref: s.seed, address: addr(1), amount: 10000000000n },
-  collateral: { ref: `${'ef'.repeat(32)}#65535`, address: addr(9), amount: 5000000000n },
-  change: addr(1),
+  funds: { ref: s.seed, address: addr(501), amount: 10000000000n },
+  collateral: { ref: `${'ef'.repeat(32)}#65535`, address: addr(509), amount: 5000000000n },
+  change: addr(501),
 };
 const results = [];
+// Every step is built and run. Only the labelled ones are recorded.
 function measure(label, state, action, at = slot, rewards = 0n) {
   const current = state ? { ref: `${'99'.repeat(32)}#65535`, state } : undefined;
   const w =
@@ -54,6 +58,7 @@ function measure(label, state, action, at = slot, rewards = 0n) {
     mem,
     steps,
   }));
+  if (!label) return tx.next;
   const result = { label, fee: Number(tx.fee), signedSizeUpperBound: tx.signedSize, measured };
   results.push(result);
   console.log(
@@ -66,10 +71,12 @@ function measure(label, state, action, at = slot, rewards = 0n) {
 }
 measure('create', undefined, { kind: 'create' });
 let state = initial();
-for (let i = 1; i <= 8; i++) {
-  state = measure(`pledge-${i}`, state, {
+// Each contributor makes the smallest pledge. The last one completes the target.
+const recorded = [1, 2, 8, 25, 50, 75, CAP];
+for (let i = 1; i <= CAP; i++) {
+  state = measure(recorded.includes(i) && `pledge-${i}`, state, {
     kind: 'pledge',
-    credit: { address: addr(i), amount: BigInt(s.target) / 8n },
+    credit: { address: addr(i), amount: BigInt(s.minimum) },
   });
 }
 const submitted = measure('submit', state, { kind: 'submit' });
@@ -80,7 +87,20 @@ const returned = measure(
   epochStart(s.epoch + s.lifetime + 2),
   BigInt(s.target),
 );
-for (const count of [1, 2, 4, 8]) {
+// The budget is a formula. Check it between the recorded sizes as well.
+for (const n of [1, 2, 5, 10, 25, 40, 60, 80, 99])
+  for (const count of [1, 2, 10, 20, 40].filter(k => k <= n)) {
+    const some = { ...returned, credits: returned.credits.slice(0, n) };
+    const keys = some.credits.slice(-count).map(x => keyOf(x.address));
+    measure(null, some, { kind: 'claim', keys }, epochStart(s.epoch + s.lifetime + 2));
+    measure(
+      null,
+      { ...some, stage: 'Funding', integrity: '' },
+      { kind: 'refund', keys: keys.toReversed() },
+      cutoffSlot,
+    );
+  }
+for (const count of [1, 2, 8, 20, 40]) {
   const keys = state.credits
     .slice(-count)
     .reverse()

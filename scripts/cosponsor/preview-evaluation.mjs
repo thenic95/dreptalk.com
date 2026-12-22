@@ -4,6 +4,8 @@ import { strict as assert } from 'node:assert';
 import { z } from 'zod';
 import { buildAt, paramsSchema } from '../../src/lib/cosponsor/builder.ts';
 import {
+  RESERVE,
+  minimumPledge,
   digest,
   HASH,
   instantiate,
@@ -70,7 +72,7 @@ async function readHead() {
 }
 function makeCampaign(p, seed, draft, anchorUrl, metadata, cutoffSlot) {
   const s = {
-    version: '0.1.0',
+    version: '0.2.0',
     network: 'preview',
     magic: 2,
     action: 'InfoAction',
@@ -84,8 +86,8 @@ function makeCampaign(p, seed, draft, anchorUrl, metadata, cutoffSlot) {
     cutoffMs: milliseconds(cutoffSlot),
     earliestReturnMs: milliseconds(epochStart(p.epoch_no + p.gov_action_lifetime + 2)),
     target: p.gov_action_deposit,
-    reserve: '6000000',
-    minimum: '2000000',
+    reserve: String(RESERVE),
+    minimum: String(minimumPledge(p.gov_action_deposit)),
   };
   assert(cutoffSlot > epochStart(s.epoch) && cutoffSlot <= epochStart(s.epoch + 1));
   assert.equal(

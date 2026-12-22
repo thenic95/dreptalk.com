@@ -273,13 +273,13 @@ describe('opening guards', () => {
     return openReview('test', { ...fields, ...form }, 'lace', until);
   };
   it('opens with valid answers', async () => {
-    expect((await open()).tx.setup).toBe(8000000n);
+    expect((await open()).tx.setup).toBe(35000000n);
     expect((await open({}, { signAsAuthor: true, authorName: 'Me' })).c.s.draft).toBe('test');
   });
   it.each<[string, Parameters<typeof open>]>([
     ['Complete the Info Action and author fields first.', [{}, { title: ' ' }]],
     ['Complete the Info Action and author fields first.', [{}, { signAsAuthor: true }]],
-    ['Choose a future cutoff in this Preprod epoch.', [{}, {}, cutoff(slot - 600)]],
+    ['Choose a future cutoff.', [{}, {}, cutoff(slot - 600)]],
     ['Cannot verify this wallet on Preprod.', [{ wallet: { verified: false } }]],
     [
       'Expected a Preprod staking key and metadata hash.',
@@ -287,7 +287,10 @@ describe('opening guards', () => {
     ],
     ['Invalid metadata hash.', [{ metadata: { anchorHash: 'ab' } }]],
     ['New funding is paused.', [{ head: { fundingPaused: true } }]],
-    ['Cutoff must be within this Preprod epoch.', [{}, {}, cutoff(slot + 432000)]],
+    [
+      'Cutoff must be within this Preprod epoch or the next two.',
+      [{}, {}, cutoff(slot + 3 * 432000)],
+    ],
     ['The published metadata changed.', [{ head: { url: `${url}a` } }]],
   ])('%s (%#)', async (reason, args) => {
     await expect(open(...args)).rejects.toThrow(reason);
@@ -464,11 +467,11 @@ describe('builder and campaign guards', () => {
     ],
     [
       'Insufficient ADA for fees, change or collateral return.',
-      () => build(c, ctx(), { ...wallet, funds: { ...wallet.funds, amount: 8000000n } }, create),
+      () => build(c, ctx(), { ...wallet, funds: { ...wallet.funds, amount: 35000000n } }, create),
     ],
     [
       'Change or collateral return below minimum ADA.',
-      () => build(c, ctx(), { ...wallet, funds: { ...wallet.funds, amount: 8700000n } }, create),
+      () => build(c, ctx(), { ...wallet, funds: { ...wallet.funds, amount: 35700000n } }, create),
     ],
     ['Incomplete evaluation.', () => verifyEvaluation(build(c, ctx(), wallet, create), [])],
     [

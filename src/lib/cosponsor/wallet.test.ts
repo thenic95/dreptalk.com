@@ -114,13 +114,13 @@ describe('T07 CIP-30 wallet doubles', () => {
     };
     const create = { kind: 'create' } as const;
     await expect(send({ min_fee_b: 4_000_000 }, create)).rejects.toThrow(/Unusually high/);
-    await expect(send({ collateral_percent: 1000 }, create)).rejects.toThrow(/Unusually high/);
+    await expect(send({ collateral_percent: 2000 }, create)).rejects.toThrow(/Unusually high/);
     l.next(create);
     l.next(pledge(1, 1000000000n));
     l.h.slot = cutoffSlot;
     vi.spyOn(Date, 'now').mockReturnValue(preprodMs(cutoffSlot));
     const refund = { kind: 'refund', keys: [keyOf(addr(1))] } as const;
-    await expect(send({ coins_per_utxo_size: '40000' }, { ...refund, keys: [...refund.keys] })).rejects.toThrow(/Unusually high/);
+    await expect(send({ coins_per_utxo_size: '150000' }, { ...refund, keys: [...refund.keys] })).rejects.toThrow(/Unusually high/);
     expect(api.signTx).not.toHaveBeenCalled();
     await send({}, { ...refund, keys: [...refund.keys] });
     expect(api.submitTx).toHaveBeenCalledOnce();

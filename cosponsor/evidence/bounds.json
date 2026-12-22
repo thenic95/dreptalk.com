@@ -1,19 +1,19 @@
 {
   "network": "offline Preprod parameters",
   "epoch": 332,
-  "templateHash": "4e799a24ef5df94634f2b891638febd109e9f00421b169770a603671",
-  "instance": "c542ca2e820e952f5aaccfa32f10b46dd109fc4485e785177cddcdaf",
+  "templateHash": "0ee75d7ec3c756efaf1ad951886b18c35ce5ac8bc3821f56828b74fa",
+  "instance": "63d0a4a14a28cf1515f3f0526ef65434a01ed436359bc05d3fd42d78",
   "limits": {
     "bytes": 16384,
     "mem": 17500000,
     "steps": 10000000000
   },
-  "minReserve": 3663500,
+  "minReserve": 31023380,
   "results": [
     {
       "label": "create",
-      "fee": 551106,
-      "signedSizeUpperBound": 6650,
+      "fee": 484099,
+      "signedSizeUpperBound": 6653,
       "measured": [
         {
           "tag": "mint",
@@ -24,8 +24,8 @@
     },
     {
       "label": "pledge-1",
-      "fee": 557178,
-      "signedSizeUpperBound": 6788,
+      "fee": 492731,
+      "signedSizeUpperBound": 6791,
       "measured": [
         {
           "tag": "spend",
@@ -36,8 +36,8 @@
     },
     {
       "label": "pledge-2",
-      "fee": 560214,
-      "signedSizeUpperBound": 6857,
+      "fee": 498327,
+      "signedSizeUpperBound": 6860,
       "measured": [
         {
           "tag": "spend",
@@ -47,98 +47,86 @@
       ]
     },
     {
-      "label": "pledge-3",
-      "fee": 563250,
-      "signedSizeUpperBound": 6926,
-      "measured": [
-        {
-          "tag": "spend",
-          "mem": 336622,
-          "steps": 125430730
-        }
-      ]
-    },
-    {
-      "label": "pledge-4",
-      "fee": 566330,
-      "signedSizeUpperBound": 6996,
-      "measured": [
-        {
-          "tag": "spend",
-          "mem": 363466,
-          "steps": 134904795
-        }
-      ]
-    },
-    {
-      "label": "pledge-5",
-      "fee": 569366,
-      "signedSizeUpperBound": 7065,
-      "measured": [
-        {
-          "tag": "spend",
-          "mem": 390310,
-          "steps": 144378860
-        }
-      ]
-    },
-    {
-      "label": "pledge-6",
-      "fee": 572402,
-      "signedSizeUpperBound": 7134,
-      "measured": [
-        {
-          "tag": "spend",
-          "mem": 417154,
-          "steps": 153852925
-        }
-      ]
-    },
-    {
-      "label": "pledge-7",
-      "fee": 575438,
-      "signedSizeUpperBound": 7203,
-      "measured": [
-        {
-          "tag": "spend",
-          "mem": 443998,
-          "steps": 163326990
-        }
-      ]
-    },
-    {
       "label": "pledge-8",
-      "fee": 578474,
-      "signedSizeUpperBound": 7272,
+      "fee": 531948,
+      "signedSizeUpperBound": 7275,
       "measured": [
         {
           "tag": "spend",
-          "mem": 469539,
-          "steps": 172427879
+          "mem": 470842,
+          "steps": 172801055
+        }
+      ]
+    },
+    {
+      "label": "pledge-25",
+      "fee": 627083,
+      "signedSizeUpperBound": 8448,
+      "measured": [
+        {
+          "tag": "spend",
+          "mem": 927190,
+          "steps": 333860160
+        }
+      ]
+    },
+    {
+      "label": "pledge-50",
+      "fee": 766986,
+      "signedSizeUpperBound": 10173,
+      "measured": [
+        {
+          "tag": "spend",
+          "mem": 1598290,
+          "steps": 570711785
+        }
+      ]
+    },
+    {
+      "label": "pledge-75",
+      "fee": 906890,
+      "signedSizeUpperBound": 11898,
+      "measured": [
+        {
+          "tag": "spend",
+          "mem": 2269390,
+          "steps": 807563410
+        }
+      ]
+    },
+    {
+      "label": "pledge-100",
+      "fee": 1046794,
+      "signedSizeUpperBound": 13623,
+      "measured": [
+        {
+          "tag": "spend",
+          "mem": 2939187,
+          "steps": 1044041859
         }
       ]
     },
     {
       "label": "submit",
-      "fee": 587186,
-      "signedSizeUpperBound": 7470,
+      "fee": 1055506,
+      "signedSizeUpperBound": 13821,
       "measured": [
         {
           "tag": "spend",
-          "mem": 471907,
-          "steps": 246692053
+          "mem": 1730077,
+          "steps": 1204986827
         }
       ]
     },
     {
       "label": "collect-return",
-      "fee": 571632,
-      "signedSizeUpperBound": 7264,
+      "fee": 922329,
+      "signedSizeUpperBound": 13615,
       "measured": [
         {
           "tag": "spend",
-          "mem": 336615,
-          "steps": 127532668
+          "mem": 1572727,
+          "steps": 585554944
         },
         {
           "tag": "reward",
@@ -149,97 +137,121 @@
     },
     {
       "label": "claim-1",
-      "fee": 576846,
-      "signedSizeUpperBound": 7235,
+      "fee": 1045166,
+      "signedSizeUpperBound": 13586,
       "measured": [
         {
           "tag": "spend",
-          "mem": 525900,
-          "steps": 194760322
+          "mem": 2940256,
+          "steps": 995058846
         }
       ]
     },
     {
       "label": "refund-1",
-      "fee": 575394,
-      "signedSizeUpperBound": 7202,
+      "fee": 1043714,
+      "signedSizeUpperBound": 13553,
       "measured": [
         {
           "tag": "spend",
-          "mem": 537899,
-          "steps": 200263717
+          "mem": 2952255,
+          "steps": 1000562241
         }
       ]
     },
     {
       "label": "claim-2",
-      "fee": 605394,
-      "signedSizeUpperBound": 7261,
+      "fee": 1078842,
+      "signedSizeUpperBound": 13612,
       "measured": [
         {
           "tag": "spend",
-          "mem": 604923,
-          "steps": 223591618
+          "mem": 3307239,
+          "steps": 1106971018
         }
       ]
     },
     {
       "label": "refund-2",
-      "fee": 603942,
-      "signedSizeUpperBound": 7228,
+      "fee": 1077390,
+      "signedSizeUpperBound": 13579,
       "measured": [
         {
           "tag": "spend",
-          "mem": 616922,
-          "steps": 229095013
-        }
-      ]
-    },
-    {
-      "label": "claim-4",
-      "fee": 662490,
-      "signedSizeUpperBound": 7313,
-      "measured": [
-        {
-          "tag": "spend",
-          "mem": 753579,
-          "steps": 278545051
-        }
-      ]
-    },
-    {
-      "label": "refund-4",
-      "fee": 661038,
-      "signedSizeUpperBound": 7280,
-      "measured": [
-        {
-          "tag": "spend",
-          "mem": 765578,
-          "steps": 284048446
+          "mem": 3319238,
+          "steps": 1112474413
         }
       ]
     },
     {
       "label": "claim-8",
-      "fee": 776594,
-      "signedSizeUpperBound": 7415,
+      "fee": 1275146,
+      "signedSizeUpperBound": 13768,
       "measured": [
         {
           "tag": "spend",
-          "mem": 1013937,
-          "steps": 376651002
+          "mem": 5443407,
+          "steps": 1759479937
         }
       ]
     },
     {
       "label": "refund-8",
-      "fee": 775098,
-      "signedSizeUpperBound": 7381,
+      "fee": 1273694,
+      "signedSizeUpperBound": 13735,
       "measured": [
         {
           "tag": "spend",
-          "mem": 1024834,
-          "steps": 381850015
+          "mem": 5455406,
+          "steps": 1764983332
+        }
+      ]
+    },
+    {
+      "label": "claim-20",
+      "fee": 1638156,
+      "signedSizeUpperBound": 14080,
+      "measured": [
+        {
+          "tag": "spend",
+          "mem": 9377703,
+          "steps": 2966968051
+        }
+      ]
+    },
+    {
+      "label": "refund-20",
+      "fee": 1636704,
+      "signedSizeUpperBound": 14047,
+      "measured": [
+        {
+          "tag": "spend",
+          "mem": 9389702,
+          "steps": 2972471446
+        }
+      ]
+    },
+    {
+      "label": "claim-40",
+      "fee": 2155741,
+      "signedSizeUpperBound": 14606,
+      "measured": [
+        {
+          "tag": "spend",
+          "mem": 14933263,
+          "steps": 4690471281
+        }
+      ]
+    },
+    {
+      "label": "refund-40",
+      "fee": 2154289,
+      "signedSizeUpperBound": 14573,
+      "measured": [
+        {
+          "tag": "spend",
+          "mem": 14945262,
+          "steps": 4695974676
         }
       ]
     }

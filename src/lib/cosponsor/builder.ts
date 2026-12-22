@@ -3,12 +3,14 @@ import { z } from 'zod';
 import { bytesToHex as hex, hexToBytes as bytes } from '../crypto/hex.js';
 import {
   ADDRESS,
+  CAP,
   check,
   constr,
   creditData,
   datum,
   digest,
   encode,
+  fundable,
   initial,
   keyOf,
   locked,
@@ -105,7 +107,7 @@ export const minimum = (out: C, p: Parameters) =>
 export function minReserve(c: Campaign, p: Parameters) {
   // Price a worst-case state before inviting a pledge. Keep all setup ADA
   // separate from the protocol deposit even when only one claim remains.
-  const credits = Array.from({ length: 8 }, () => ({
+  const credits = Array.from({ length: CAP }, () => ({
     address: `00${'ab'.repeat(56)}`,
     amount: BigInt(c.s.target),
   }));
@@ -160,9 +162,8 @@ export function buildAt(
   check(funds.amount > 0n && collateral.amount > 0n, 'Expected pure ADA fee inputs.');
   if (funding) {
     check(
-      p.gov_action_deposit === s.target &&
-        p.gov_action_lifetime === s.lifetime &&
-        p.epoch_no === s.epoch,
+      // An opening freezes its dates from the epoch it is built in.
+      fundable(s, p) && (!create || p.epoch_no === s.epoch),
       'Governance parameters changed. Do not retry funding. Refunds open at cutoff.',
     );
     check(
@@ -211,17 +212,26 @@ export function buildAt(
       ].map(keyOf),
     ),
   ];
-  // See cosponsor/evidence/bounds.json. Check the exact built transaction
-  // against the node as well, including both purposes on a withdrawal.
+  // The script walks the whole contributor list, and a repayment walks it once
+  // per payout while it shrinks. Fitted to cosponsor/evidence/bounds.json with
+  // about 10% to spare. Check the exact built transaction against the node as
+  // well, including both purposes on a withdrawal.
+  const n = Math.max(old.credits.length, next.credits.length);
   const extra = Math.max(0, payouts.length - 1);
+  const walked = n - extra / 2;
   const budget =
     budgets ??
     (collect
       ? [
-          { mem: 850_000, steps: 400_000_000 },
+          { mem: 260_000 + n * 15_000, steps: 100_000_000 + n * 5_600_000 },
           { mem: 200_000, steps: 100_000_000 },
         ]
-      : [{ mem: 1_100_000 + extra * 300_000, steps: 550_000_000 + extra * 140_000_000 }]);
+      : [
+          {
+            mem: 380_000 + n * 30_000 + extra * (60_000 + walked * 3_500),
+            steps: 195_000_000 + n * 11_500_000 + extra * (25_000_000 + walked * 1_000_000),
+          },
+        ]);
   check(
     budget.length === (collect ? 2 : 1) &&
       budget.every(
