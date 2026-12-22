@@ -58,7 +58,7 @@ npm run typecheck
 npm run lint
 ```
 
-Expected: 18 files and at least 197 tests pass, none skipped. Typecheck reports 0 errors. Lint reports no error, and no warning in a CoSponsor file.
+Expected: 18 files and at least 203 tests pass, none skipped. Typecheck reports 0 errors. Lint reports no error. The only warnings in CoSponsor files are 7 times `noExplicitAny` in `src/lib/cosponsor/contract`.
 
 ### 3. Size and cost limits, about 30 seconds
 

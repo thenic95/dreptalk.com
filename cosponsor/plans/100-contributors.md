@@ -60,8 +60,9 @@ One case is accepted: a stranger who names the campaign's account as the return 
 
 | Topic | Why it waits |
 | --- | --- |
-| A short cache for campaign reads (H-04) | A campaign with 100 contributors has about 200 transactions, so each page read costs about 14 Koios requests and 2 MB. **Required before anyone hosts this**, but independent of the contract, so it gets its own pull request |
+| A short cache for campaign reads (H-04) | A campaign with 100 contributors has about 200 transactions, so each page read costs about 14 Koios requests and 2 MB. With 100 pledges it also took 0.8 to 0.9 seconds of computing in a test on a Mac, which matters for the CPU limit of a Cloudflare Worker. **Required before anyone hosts this**, but independent of the contract, so it gets its own pull request |
 | Batch repayment on the website | The contract allows it. The website pays one contributor per transaction |
+| A way to find your own pledge on the page | The page lists all 100 pledges and repayments, in the order of the pledges. It works, and it renders fast, but people have to search for their address |
 | Return of the 33 ADA reserve | Needs a new contract rule. The author loses it today |
 | Public evaluation on Preprod and Preview | It sends unsigned test transactions to public servers and needs the owner's approval. Until then, `evidence.mjs` and the two `--replay` commands fail, because their records name the old script |
 | Independent audit of the change | The earlier audit covered 8 contributors |
