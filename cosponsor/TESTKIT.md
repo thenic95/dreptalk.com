@@ -48,7 +48,7 @@ Times are from an Apple Silicon Mac. Steps 1 to 4 do not depend on each other. R
 npm run test:cosponsor:contract
 ```
 
-Expected: `28 properties passed with 14000 checks`, the script matches `script.json`, and the last check reports that a deliberately broken payout rule is caught.
+Expected: `29 properties passed with 14500 checks`, the script matches `script.json`, and the last check reports that a deliberately broken payout rule is caught.
 
 ### 2. Application rules, about 1 minute
 
@@ -56,9 +56,10 @@ Expected: `28 properties passed with 14000 checks`, the script matches `script.j
 npm run test:cosponsor
 npm run typecheck
 npm run lint
+biome lint --max-diagnostics=500 src/lib/cosponsor src/components/cosponsor src/pages/api/cosponsor scripts/cosponsor
 ```
 
-Expected: 18 files and at least 203 tests pass, none skipped. Typecheck reports 0 errors. Lint reports no error. The only warnings in CoSponsor files are 7 times `noExplicitAny` in `src/lib/cosponsor/contract`.
+Expected: 18 files and at least 204 tests pass, none skipped. Typecheck reports 0 errors. Lint reports no error. The only warnings in CoSponsor files are 7 times `noExplicitAny` in `src/lib/cosponsor/contract`.
 
 ### 3. Size and cost limits, about 30 seconds
 
@@ -98,7 +99,9 @@ npm run test:cosponsor:local -- --hundred    # 100 contributors, about 3 minutes
 
 Expected from the second command: exit code 0. Then read `cosponsor/artifacts/local-100.json` yourself, do not rely on the script's own checks, and confirm for both campaigns:
 
-- 100 different contributors, 1,000 tADA paid in and 1,000 tADA paid out
+- 100 different `creditedAddress` values, and the same 100 in `payoutAddresses`
+- 1,000 tADA paid in and 1,000 tADA paid out
+- pledges in the first three epochs of the first campaign (`epoch`, compared with `snapshot.epoch`)
 - the first campaign was submitted in the third epoch (`proposedIn` is `snapshot.epoch` plus 2) and returned four epochs later (`returnedIn`), because the action lives for two epochs here
 - `rush` says that 10 people pledged at once and 9 had to try again
 - an early refund and an early collection were refused
@@ -114,14 +117,14 @@ ln -s "$PWD/node_modules" "$copy/node_modules" && cp -R cosponsor/build "$copy/c
 ```
 
 1. **Mainnet amounts.** Write a small script against `src/lib/cosponsor/`. Use a deposit of 100,000 ADA. Show that 1,000 ADA is accepted and 999.999999 ADA refused, both as a first pledge and as a top-up, and that 100 pledges of 1,000 ADA fill the target. `scripts/cosponsor/measure.mjs` shows how to build such a campaign.
-2. **Broken rules.** Change one rule at a time in the copy and run the matching test. Each of these must make at least one test fail: the cap in `pool.ak` set to 101, the minimum check in `pool.ak` removed, `FUNDING_EPOCHS` set to 4, the divisor of `minimumPledge` set to 101. Report any change that no test notices.
+2. **Broken rules.** Change one rule at a time in the copy and run the matching test. Each of these must make at least one test fail: the cap in `pool.ak` set to 101, the minimum check in `pool.ak` removed, `FUNDING_EPOCHS` set to 4, the divisor of `minimumPledge` set to 101. After a change to a contract file, run `cd cosponsor && aiken build && cd .. && node scripts/cosponsor/blueprint.mjs` in the copy first. Otherwise the application tests still use the old script. Report any change that no test notices.
 3. **Texts.** Read `Open.tsx`, `Campaign.tsx`, `Shared.tsx`, `README.md`, `RECOVERY.md` and `ASSESSMENT.md`. Look for a statement about 8 contributors, 2 tADA, 6 tADA or one epoch that is no longer true, and for a promise that the contract does not keep.
 
 ## Known and accepted
 
 Do not report these as failures.
 
-- `npm run cosponsor:preprod-evaluation -- --replay`, the same command for Preview, and `node scripts/cosponsor/evidence.mjs` fail. Their records from a public server name the old script. Renewing them needs the owner's approval.
+- `npm run cosponsor:preprod-evaluation -- --replay`, the same command for Preview, and `node scripts/cosponsor/evidence.mjs` fail. Their records from a public server name the old script. Renewing them needs the owner's approval. `evidence.mjs` can also stop earlier with `Stale recovery ZIP`, if an old ZIP is left over. `evidence/verification.json` is from version 0.1.0 for the same reason.
 - The CI job runs these commands too, so it fails until then.
 - The website repays one person per transaction. The contract and the ledger test repay up to 40.
 - The author does not get the 33 ADA reserve and the 2 ADA registration back.

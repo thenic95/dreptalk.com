@@ -37,8 +37,9 @@ export default function Open({
         <h2>Open deposit funding</h2>
         <p>
           Up to {CAP} distinct payment keys can fund this Info Action. Each pledges at least one
-          hundredth of the deposit. You pay for the permanent script reserve, stake registration and
-          network fee. Any change to the proposal requires a new campaign.
+          hundredth of the deposit. Larger pledges leave room for fewer people. You pay for the
+          permanent script reserve, stake registration and network fee. Any change to the proposal
+          requires a new campaign.
         </p>
         {sent ? (
           <p role="status">

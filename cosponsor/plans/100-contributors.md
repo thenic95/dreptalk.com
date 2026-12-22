@@ -26,7 +26,7 @@ Two other designs were considered. Receipt tokens allow any number of contributo
 ### 1. Contract, `cosponsor/lib/pool.ak`
 
 - The limit becomes one constant, `cap = 100`, in place of three literal eights.
-- The smallest pledge is already a campaign parameter, so the contract needs no new rule. The even-share rule stays. With the new minimum it only matters for a deposit that 100 does not divide.
+- The smallest pledge is already a campaign parameter, so the contract needs no new rule. All 100 places are only used if everyone pledges exactly the minimum. The even-share rule stays. With the new minimum it only matters for a deposit that 100 does not divide.
 - No other contract file changes. The script hash changes.
 
 ### 2. Campaign rules, `src/lib/cosponsor/`
