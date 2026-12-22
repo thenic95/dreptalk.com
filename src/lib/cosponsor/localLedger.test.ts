@@ -1,7 +1,8 @@
 import { spawnSync } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
 import recorded from '../../../cosponsor/evidence/local.json';
-import { checkLedger } from '../../../scripts/cosponsor/check-ledger.mjs';
+import crowd from '../../../cosponsor/evidence/local-100.json';
+import { checkHundred, checkLedger } from '../../../scripts/cosponsor/check-ledger.mjs';
 import script from './script.json';
 
 const check = (report: typeof recorded) => checkLedger(report, script.hash, 16384);
@@ -40,6 +41,27 @@ describe('disposable ledger evidence', () => {
     const [a, b] = report.campaigns[2].transactions.filter(tx => tx.kind === 'refund');
     [a.payoutAddresses, b.payoutAddresses] = [b.payoutAddresses, a.payoutAddresses];
     expect(() => check(report)).toThrow();
+  });
+});
+
+describe('ledger evidence with 100 contributors', () => {
+  it('reconciles a returned and a refunded campaign', () => {
+    checkHundred(crowd);
+    for (const x of crowd.campaigns) expect(x.templateHash).toBe(script.hash);
+  });
+  it.each<[string, (r: typeof crowd) => void]>([
+    ['a missing contributor', r => r.campaigns[0].settlement.contributors--],
+    ['a short repayment', r => r.campaigns[1].transactions.at(-1)!.paid[0]--],
+    ['an oversized transaction', r => (r.campaigns[0].transactions[100].signedBytes = 16385)],
+    ['an accepted early refund', r => (r.campaigns[0].earlyRefundRejected = false)],
+    [
+      'a submission in the first epoch',
+      r => (r.campaigns[0].proposedIn = r.campaigns[0].snapshot.epoch),
+    ],
+  ])('refuses %s', (_, change) => {
+    const report = structuredClone(crowd);
+    change(report);
+    expect(() => checkHundred(report)).toThrow();
   });
 });
 

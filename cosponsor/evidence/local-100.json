@@ -1,0 +1,2009 @@
+{
+  "network": "local",
+  "networkMagic": 42,
+  "slotLength": 0.05,
+  "epochLength": 500,
+  "start": "2026-12-22T10:09:36Z",
+  "protocol": {
+    "major": 11,
+    "minor": 0
+  },
+  "lifetime": 2,
+  "deposit": 1000000000,
+  "node": "cardano-node 11.2.4 - darwin-aarch64 - ghc-9.6",
+  "cli": "cardano-cli 11.7.0.0 - darwin-aarch64 - ghc-9.6",
+  "kupo": "v2.12.0+491918",
+  "ogmios": "v7.0.0 (ef123abd)",
+  "registrationDeposit": 2000000,
+  "parametersDigest": "723567b43ea2b156226cfbaa0f4495beb0bf02911e7069bc64980f7a1705c3e2",
+  "campaigns": [
+    {
+      "templateHash": "0ee75d7ec3c756efaf1ad951886b18c35ce5ac8bc3821f56828b74fa",
+      "campaign": "10d1e11b49d128778fb319f7bcc9873ed71f4d2039444f4964db61b5",
+      "returnAccount": "stake_test17qgdrcgmf8gjsau0kvvl00xfsuldw86dyqu5gn6fvndkrdgsfa7xl",
+      "snapshot": {
+        "version": "0.2.0",
+        "network": "local",
+        "magic": 42,
+        "action": "InfoAction",
+        "draft": "local-rehearsal",
+        "seed": "42f416001b7eaa9a5e6207fb15bba8c0b45a4a2de9d34d1f18dec04e8c6b1bb7#0",
+        "epoch": 1,
+        "lifetime": 2,
+        "cutoffSlot": 2000,
+        "cutoffMs": 1797934276000,
+        "earliestReturnMs": 1797934301000,
+        "target": "1000000000",
+        "minimum": "10000000",
+        "reserve": "33000000",
+        "anchorUrl": "ipfs://bafkreicsbzm2jyxq657znp7oko2t3t65jvvfrzezqx7fxtnyjhsbmohcem",
+        "anchorHash": "05cc9f056efbae16c5f7eab0e6be18459aa6eee4d78524971df0259842643de4",
+        "nonce": "5fb9d2b4bb18643913038844cc402529"
+      },
+      "procedureHex": "841a3b9aca00581df010d1e11b49d128778fb319f7bcc9873ed71f4d2039444f4964db61b58106827842697066733a2f2f6261666b7265696373627a6d326a7978713635377a6e70376f6b6f3274337436356a767666727a657a7178376678746e796a6873626d6f6863656d582005cc9f056efbae16c5f7eab0e6be18459aa6eee4d78524971df0259842643de4",
+      "transactions": [
+        {
+          "kind": "create",
+          "hash": "ccdaaa0ae360d4dccf9054122b2b7635dc2e6d79549d81c75eff4722773e654b",
+          "fee": 476311,
+          "signedBytes": 6476,
+          "principal": 0,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "2497bca06cd8061e1959f8175f16368768271804acc6609a8542b12a29e8521c",
+          "fee": 484855,
+          "signedBytes": 6612,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "855a2a2074f22c837ab8be4384ff46d1d223bd4043805a1f95d68a55742540e6",
+          "fee": 490275,
+          "signedBytes": 6677,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "40b7650b726b2c002af914183ad623bb3e56318d7252d398b51d8c813dbfb8d2",
+          "fee": 495871,
+          "signedBytes": 6746,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "9051b2351c0601f6f89c8149b7f9c2821d96da609711e8b3c476d81d35ea00e7",
+          "fee": 501512,
+          "signedBytes": 6816,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "b320e5cf784aba9001d0339f41361fcb252e6c10d3a9d961766aeeb92d3a0404",
+          "fee": 507108,
+          "signedBytes": 6885,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "ed22ed4878976192c5b2c12aebdb326a9433432b721fa13b9101498d4d2218f5",
+          "fee": 512704,
+          "signedBytes": 6954,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "5aa627abe0b614455deb16a474aa267076ab52a72fb7b84c53d4522c0437ba56",
+          "fee": 518300,
+          "signedBytes": 7023,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "c30b1760aec28bd92bfdb95f9edd3d6ab6660ff2eb69cbe48913d3220ad61e91",
+          "fee": 523896,
+          "signedBytes": 7092,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "cf14e7f4c391e8c3bc5500955b5ebd0a61c4d3db9df6e7ffc8fde217d7921d8d",
+          "fee": 529492,
+          "signedBytes": 7161,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "a4d1a8a3e7a173e94ce27013762baa2e125758b81b9df1585698d64fdb28f29b",
+          "fee": 535088,
+          "signedBytes": 7230,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "66e3dff5e8acf9ab1e7c4e0ead54b091acb7f89e612efd52fea774d3388245ba",
+          "fee": 540685,
+          "signedBytes": 7299,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "7f5aef223ecc252e4144979dbdd2404db3f61749e84c10185031fb6624458380",
+          "fee": 546281,
+          "signedBytes": 7368,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "d267355a512df5a9830115d9e0814f9bccdb534725b0522d40362ef12988d5bc",
+          "fee": 551965,
+          "signedBytes": 7439,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "9e8d40464a2ffbc6ea7d56843afba297438ee82a4d934dbe9acc70f05a4a979f",
+          "fee": 557561,
+          "signedBytes": 7508,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "b546ace77ca750ba8bd7e8ce49d9624fb5e26725ee69f24e17686ec15dbaee2c",
+          "fee": 563157,
+          "signedBytes": 7577,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "bfb770c4f1d735543aaf7f859274dcbe4d10507a70cfe2548efcedb159c626c2",
+          "fee": 568753,
+          "signedBytes": 7646,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "ae32b0a0077d4e6b1b1efd795168af60950bd5238657d35926a61197ce43f35f",
+          "fee": 574350,
+          "signedBytes": 7715,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "ded99da545c8a90c4dd4386f3e31b8aa10b64401d4742abaca90c8ab5bd20a43",
+          "fee": 579946,
+          "signedBytes": 7784,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "8a2d7f3c3de926bb18a90f1e1cc5b1feec8babcd6334802ddd30e7056ab3b908",
+          "fee": 585542,
+          "signedBytes": 7853,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "835cdf0732a600a7bdd065795b02b5965dad162d01d94ec86b97213a99084aed",
+          "fee": 591138,
+          "signedBytes": 7922,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "6847cfbd5993dd1b7264749a7ae24a407d253e1dffdd30f33297f7cab7907713",
+          "fee": 596734,
+          "signedBytes": 7991,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "4da603ed46f8c61e8ce5dbea70d3c583d6fb3758d3f2965b3b04b7bb791b6411",
+          "fee": 602330,
+          "signedBytes": 8060,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "9f8e2823a97288aa3f8a2a063f052704cd1cb7e9d3df1207043f2f62bd87a252",
+          "fee": 607926,
+          "signedBytes": 8129,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "5111ca697ffe0323f6b355c3cbe911e13b30811d7d0d6721d1bcd9ceed5c8c38",
+          "fee": 613523,
+          "signedBytes": 8198,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "d87231b7ef6d1e7ebcdfad34c4f68d89deb516de33636428f485856f4483dc48",
+          "fee": 619119,
+          "signedBytes": 8267,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "6f51beb395869ca1815e626cd29f8480377060774bc1c2e31174be135e379fa4",
+          "fee": 624715,
+          "signedBytes": 8336,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "cd54f2e74bd8afe5cee77938ed40bee97ba21d930951b092f464f2a684adcb36",
+          "fee": 630311,
+          "signedBytes": 8405,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "5f1ea936e3b3fc41ec36d152687d50b44316dfcf5d817ce3246a6ede4d430f53",
+          "fee": 635907,
+          "signedBytes": 8474,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "21d56923124cb9267b3df38471344d8b45d55b3209537e640eb4fb73ef6e32d4",
+          "fee": 641503,
+          "signedBytes": 8543,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "edd6d1525905663a766e9d1ddc5055111f10b904941dc8ec552268e3f7c3f3fe",
+          "fee": 647099,
+          "signedBytes": 8612,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "ef3355e7453afd2ccc57abf81a314b2311ab4fb90d1f1e704c079a28fbddacd1",
+          "fee": 652652,
+          "signedBytes": 8680,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "9de8d93ffd62abc50668ac710e4faacbf7996d2831f0e4ae5146a4ed6d84328a",
+          "fee": 658248,
+          "signedBytes": 8749,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "e65ea800a27c44850f5ddb5a83121d0383b5e3409d2d2cc9346132b4599ce6ba",
+          "fee": 663844,
+          "signedBytes": 8818,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "9e49e44fa207d7db06a70d229d4a492e14f5c770023e5870b2ee4a63c14099a6",
+          "fee": 669440,
+          "signedBytes": 8887,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "dedae3cb468b403e58713ef55b3c77a95ab1bbf5f1f5849545ac5f96a0a80f0b",
+          "fee": 675036,
+          "signedBytes": 8956,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "b359374b3c16c0748cbee6db98b06c5e8f01ea5a407a29fba18aadf2595bd2fc",
+          "fee": 680632,
+          "signedBytes": 9025,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "809da9cfd2c9e46953db6934b5940841dc07f160f2c3781787e448d1b4e2f68f",
+          "fee": 686229,
+          "signedBytes": 9094,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "2e013839771402246fe4de6cffd2d7267b2723d1074e320be21f1da74e434634",
+          "fee": 691825,
+          "signedBytes": 9163,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "ccc7becfaeff4fecd2153331559824146690ebc1feec2ab0bf1eddc4d32e7750",
+          "fee": 697421,
+          "signedBytes": 9232,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "fc94b15fba3deadb188806cf23fe84b6dab8f3492e128fc5fd62819b6d49b40b",
+          "fee": 703017,
+          "signedBytes": 9301,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "67eb0d4a5754fce9290463c6604d5515388ae3f45a771ebb71d23ff1b2f65a85",
+          "fee": 708613,
+          "signedBytes": 9370,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "823c12287c1318d38a58de9be3bbd3eb996ee758cc482ec16f5622d2ccb9cee6",
+          "fee": 714209,
+          "signedBytes": 9439,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "213bf49c20d4a669d5176ddc646dd35bef6afebbb3e590d0a3eeaea6d1bc5896",
+          "fee": 719805,
+          "signedBytes": 9508,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "c25428f1bd0553e2d2ad1072d87f005cb16aeab2fee875de09a75f9c36267dc8",
+          "fee": 725402,
+          "signedBytes": 9577,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "0a91979f179fd8a800f97131faf01738862b44d12c66e128a0c4c612354a769a",
+          "fee": 730998,
+          "signedBytes": 9646,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "7d4a2c5d98701cb38e5a16ccee28df03654d39a6f52c96fa6577696767ebf5c0",
+          "fee": 736594,
+          "signedBytes": 9715,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "d8f858fb4870d63e253e573204335cfbc57ee104f24dd78d4f4b0fab4edd0229",
+          "fee": 742190,
+          "signedBytes": 9784,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "aa4e7d19c6238790a365488d051d09ce7deb2dccab26a393040bb5acc45b78d9",
+          "fee": 747786,
+          "signedBytes": 9853,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "4c2564eacbeb931d08a336caeda74b9ed83d9ceffa913842aaac9efe9cea42f3",
+          "fee": 753382,
+          "signedBytes": 9922,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "3a910027338521c9a3f215a0bfe474f279066120517b1d847ca4ad698ed811fe",
+          "fee": 758978,
+          "signedBytes": 9991,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "861ec3181503e420e5da90d93f772ceac45b089a2716a883d33fd1087ac2f74a",
+          "fee": 764619,
+          "signedBytes": 10061,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "7ccdedbbbfd763327ddf897da1a184f20bc454a6ef103c71a83ebde607cb0dcb",
+          "fee": 770215,
+          "signedBytes": 10130,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "beec8c7915f911c6640f94a3dad91f3e8d6b403ce8409722670a66aa3d2cd0b9",
+          "fee": 775811,
+          "signedBytes": 10199,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "54a1c7a8b28d8907a096bb32085c7d21098ae5c1e472356f285435281310b1c5",
+          "fee": 781407,
+          "signedBytes": 10268,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "575af3c7961b525d25559f11edd36a79ebf097c12971acba1d3b1433127f7b0f",
+          "fee": 787003,
+          "signedBytes": 10337,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "8472ffdde2eb9dd871d085d077aaedd21d55381f7931cd1ef360faa6144b034d",
+          "fee": 792599,
+          "signedBytes": 10406,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "66bde5c43354c789336785cc3a0cd0d780b23e64d05dc070297bd12dfc2a8fca",
+          "fee": 798196,
+          "signedBytes": 10475,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "bb86923bf790b9886e71579b18cb0c17602ad2f96ad535ff17487288a6f64a10",
+          "fee": 803792,
+          "signedBytes": 10544,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "f2bb242fa3e34f84632f3414f2c81df55e3d7c315acabd5c5ce7a582db0a6751",
+          "fee": 809388,
+          "signedBytes": 10613,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "d9a73ff0c1be2d3247b4798ead9a60ee81ef585ca07bdc9023008bb7f97bbedd",
+          "fee": 814984,
+          "signedBytes": 10682,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "acdd9eeb6233f53f7c28ea0e8f63250f26077682f327d9b58653695a73cbeaf8",
+          "fee": 820580,
+          "signedBytes": 10751,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "5f98399c5c525f47b27fe38760423a4c7126f62c3093905f472e55f4ab45115c",
+          "fee": 826176,
+          "signedBytes": 10820,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "b3a05c950797f0ed0d597411365df1b7670c58fbe3f8e41099f4d1eee7c1e33c",
+          "fee": 831772,
+          "signedBytes": 10889,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "177aa43b867874139792f078088bc508f918048088fbf128bd1d2f920716dfd4",
+          "fee": 837369,
+          "signedBytes": 10958,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "58c57be4808eb1905ae7f7ff8e12651f05169f30080e5426e490d475f5eda3ca",
+          "fee": 842965,
+          "signedBytes": 11027,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "218a356cae919696cf2869bae275e63ce874e5a1ab41729013cf1f86798fdb3d",
+          "fee": 848561,
+          "signedBytes": 11096,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "f857842d3ee350061d5c1133a1c6487a0502ebbc12da0d722b4d384a5e678777",
+          "fee": 854157,
+          "signedBytes": 11165,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "57bc4a18d53345a645b3d77397ad255f5ac4b05e786f3c5dd3641cba976e84a3",
+          "fee": 859753,
+          "signedBytes": 11234,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "73ab0bcc3e523a2e1437561166dd7e9747e380b5859341dc8aeb9e4e06a5cd8b",
+          "fee": 865349,
+          "signedBytes": 11303,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "ae53935ca852ecaae00cbb269d615e9a69834a8d0f14739966ce915d62d4ef69",
+          "fee": 870945,
+          "signedBytes": 11372,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "4b098a53e9b052019104d5de10fc56879b379ad99da64f89d144ddd28f0456ff",
+          "fee": 876542,
+          "signedBytes": 11441,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "41a62fc0937523d9fc0950ae8138c473a47b498988644f8b07a6eef70ebd864a",
+          "fee": 882138,
+          "signedBytes": 11510,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "4be8d618970770cb9f911a33425b5f6383cde4c9ee6f5dd2a778af90e11182d2",
+          "fee": 887734,
+          "signedBytes": 11579,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "e32315a15b98489aec94813b413b0d8a13812f1e971a5ac3dd37b7743dd540e1",
+          "fee": 893330,
+          "signedBytes": 11648,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "963bb66802792dd4bb35aa75d2d91195d274c9bcf14a045cd19d0e336f435a77",
+          "fee": 898926,
+          "signedBytes": 11717,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "77d873d15f1c2451ee7a3aff6417378eb8dd3af5e6fbd7c7b38749e9468f748d",
+          "fee": 904522,
+          "signedBytes": 11786,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "b741e13bae88edd6e39e9f5fb0cd45897793398231c9034b3417fc467becafc2",
+          "fee": 910119,
+          "signedBytes": 11855,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "8eade18a3322084cba264bb2075cd120ccbc74fc286e106887e45177f1ab9dc2",
+          "fee": 915715,
+          "signedBytes": 11924,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "58678d965bd940f36be1b11ed5ce3a0b1b1d3077c79bb8f8e34ba93be3fefb06",
+          "fee": 921311,
+          "signedBytes": 11993,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "1967278f56011af376579e7084ad406badfc45262b7cbb0f058ccfd7d386fbb0",
+          "fee": 926907,
+          "signedBytes": 12062,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "dd6d2af1e6f23fda1f17709fdd82a666928dad33f4fb629f1e3de9699d95917d",
+          "fee": 932503,
+          "signedBytes": 12131,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "520ba9fc30e6c123570b9ec5fa3540aa6a5cf1494cdc87249ce30e3e6ae302a5",
+          "fee": 938099,
+          "signedBytes": 12200,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "84454b59b0de4831c927741851899f5bd70b32d2d592b47cdd81fe8b1a949631",
+          "fee": 943695,
+          "signedBytes": 12269,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "6cb644695e04af0de67c7ab9b0e99bad5610bdc1a1159877eaa373cb9437c0fb",
+          "fee": 949292,
+          "signedBytes": 12338,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "74a5416beeb0eeea6bfd84e6e1b09ce95c8bfde77396053a415464e04b11a0b9",
+          "fee": 954888,
+          "signedBytes": 12407,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "2ec207ef7974a2640b3c38b5e3f5a15226580c2e9b84721d14255ad51c255ac2",
+          "fee": 960484,
+          "signedBytes": 12476,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "8bcaf2b004bc207b218905a98a86cdcbd805c3e50bf7a8461e0dc021abe59cb4",
+          "fee": 966080,
+          "signedBytes": 12545,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "e0dea633148dd27341b971e9b2f4497e4133f10d28647e8f93ea5f868792cc38",
+          "fee": 971676,
+          "signedBytes": 12614,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "eb95c9a3a1cd05dcd9a5671bfa042b125b79212b9505660dc86bd9fd7ae92650",
+          "fee": 977272,
+          "signedBytes": 12683,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "c45ecdc8034ce9bb733c047bf92a0b5f53fd3b40916b24e6b17db3f1e2abb8bd",
+          "fee": 982868,
+          "signedBytes": 12752,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "b7b9266d710489bd2d18624c6566548442a10f784e10b5e730ddfc3051ca4bc5",
+          "fee": 988465,
+          "signedBytes": 12821,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "4c177bae9423aa226f027583b965941bd2202e53f2f1383e5a3251fb913feae1",
+          "fee": 994061,
+          "signedBytes": 12890,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "1ad649b220cbe22c5605d883b1e4d31f9ddf156117000f82da95fb00d4fbefa5",
+          "fee": 999657,
+          "signedBytes": 12959,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "90878cfdf3d9e67bc4ff3e05f819ec3739900410108edc6d2560539090b82c4d",
+          "fee": 1005253,
+          "signedBytes": 13028,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "e9bd85b46d6154af1d15fe69fc4f3c95d0b2aadfd74a7ee1a6a528d9b4b15e76",
+          "fee": 1010849,
+          "signedBytes": 13097,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "5bf3657675a2f157abf0cfbe33d7656d4c823bafcaa2ee680ffbb6efd4fa8ff5",
+          "fee": 1016445,
+          "signedBytes": 13166,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "c1a33fe90adc8b49569548b1cc4943b59081445a2bdf1746fb4a67c57ca0c50c",
+          "fee": 1022042,
+          "signedBytes": 13235,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "7f773bc393fd8ad45f0f1a24b0cd897d60d310b38b846f9f1d9a74ce4a82afea",
+          "fee": 1027638,
+          "signedBytes": 13304,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "f7f5e1568a79f2bfd28b72bf2d36acac79678ea877841462657855467fa116cd",
+          "fee": 1033234,
+          "signedBytes": 13373,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "7b050c043b7fd646964734b1d059097e63b0e0df7043bbbfd52a34dd4aefa7d6",
+          "fee": 1038786,
+          "signedBytes": 13441,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "submit",
+          "hash": "4d9bea34e6f754ad734fafc022caf7200fe02012f191a10a2cf96730e6170623",
+          "fee": 1044462,
+          "signedBytes": 13570,
+          "principal": 0,
+          "paid": []
+        },
+        {
+          "kind": "collect-return",
+          "hash": "2edcbe0aadfb099ca7f9eb57f3c92d11478cac3355c0594c40f3279094847219",
+          "fee": 914233,
+          "signedBytes": 13431,
+          "principal": 0,
+          "paid": []
+        },
+        {
+          "kind": "claim",
+          "hash": "2e8865e645ae0cf3bc5702c8c6a85603eff7822b58b7bcbfc46855d3dbfbaf39",
+          "fee": 1037070,
+          "signedBytes": 13402,
+          "principal": 0,
+          "paid": [
+            10000000
+          ]
+        },
+        {
+          "kind": "claim",
+          "hash": "740f40a70ead00069a4a029c1be811bb29f14ae886f355982738b27c88c002bf",
+          "fee": 2131537,
+          "signedBytes": 14357,
+          "principal": 0,
+          "paid": [
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000
+          ]
+        },
+        {
+          "kind": "claim",
+          "hash": "0f33f59afd5fe005cf6916d69c74098c93c22b3d6ae559a85e98224056c106bf",
+          "fee": 1479865,
+          "signedBytes": 11590,
+          "principal": 0,
+          "paid": [
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000
+          ]
+        },
+        {
+          "kind": "claim",
+          "hash": "972c662674d9f8fa906ea6c261b87f7b5ed6a54890dfaba5d122c352d1f7b4ef",
+          "fee": 748376,
+          "signedBytes": 8279,
+          "principal": 0,
+          "paid": [
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000
+          ]
+        }
+      ],
+      "rush": {
+        "together": 10,
+        "refused": 9
+      },
+      "earlyRefundRejected": true,
+      "lastSlotCompetitorRejected": true,
+      "proposedIn": 3,
+      "expiresAfter": 5,
+      "earlyCollectionRejected": true,
+      "returnedIn": 7,
+      "recovered": "2e8865e645ae0cf3bc5702c8c6a85603eff7822b58b7bcbfc46855d3dbfbaf39",
+      "settlement": {
+        "contributors": 100,
+        "credited": 1000000000,
+        "paid": 1000000000,
+        "retainedReserve": 33000000,
+        "payoutTopUps": 0,
+        "fees": 84011973
+      }
+    },
+    {
+      "templateHash": "0ee75d7ec3c756efaf1ad951886b18c35ce5ac8bc3821f56828b74fa",
+      "campaign": "8653c38f379cb52b281938ef5364dc3ce131531a3055e1833e1cfaa5",
+      "returnAccount": "stake_test17zr98su0x7wt22egryuw75myms7wzv2nrgc9tcvr8cw04fgr0r03u",
+      "snapshot": {
+        "version": "0.2.0",
+        "network": "local",
+        "magic": 42,
+        "action": "InfoAction",
+        "draft": "local-rehearsal",
+        "seed": "ccdaaa0ae360d4dccf9054122b2b7635dc2e6d79549d81c75eff4722773e654b#1",
+        "epoch": 1,
+        "lifetime": 2,
+        "cutoffSlot": 2000,
+        "cutoffMs": 1797934276000,
+        "earliestReturnMs": 1797934301000,
+        "target": "1000000000",
+        "minimum": "10000000",
+        "reserve": "33000000",
+        "anchorUrl": "ipfs://bafkreicsbzm2jyxq657znp7oko2t3t65jvvfrzezqx7fxtnyjhsbmohcem",
+        "anchorHash": "05cc9f056efbae16c5f7eab0e6be18459aa6eee4d78524971df0259842643de4",
+        "nonce": "73a09c50a87f5df61135199aff121e2f"
+      },
+      "procedureHex": "841a3b9aca00581df08653c38f379cb52b281938ef5364dc3ce131531a3055e1833e1cfaa58106827842697066733a2f2f6261666b7265696373627a6d326a7978713635377a6e70376f6b6f3274337436356a767666727a657a7178376678746e796a6873626d6f6863656d582005cc9f056efbae16c5f7eab0e6be18459aa6eee4d78524971df0259842643de4",
+      "transactions": [
+        {
+          "kind": "create",
+          "hash": "02c7301a590f56406413453a586cfc6b0d6f8a717c35daca9f21550574a66b6f",
+          "fee": 476311,
+          "signedBytes": 6476,
+          "principal": 0,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "ea85b114f6c8ac24f474579caefe0d401fba89d48c73710460c0b1aa1c6ac9b5",
+          "fee": 484855,
+          "signedBytes": 6612,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "a4012984c1f5bf02137f0abe07bbb6d82d7566629578c5fb98acbc81b251f1b4",
+          "fee": 490275,
+          "signedBytes": 6677,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "df72b10c71d9c4f234238fa6a01cef0ebf27a4d6281976e76c2c94e273e7b05a",
+          "fee": 495871,
+          "signedBytes": 6746,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "9c7b6741650e00849ae71df15f5bf031e2cda38501848ec5eb9deb255f2c075b",
+          "fee": 501512,
+          "signedBytes": 6816,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "aa69f1e115b33a5d6139699c8c747b711d5b7f0992ad3879fde35c3c22041d14",
+          "fee": 507108,
+          "signedBytes": 6885,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "2ae8eec896381070f694b7baa3c61fec68068f72ea0eb5d9a8bf1820601e29a2",
+          "fee": 512704,
+          "signedBytes": 6954,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "9b37bfb06732bc80f857f2c0f44c06aaa7828f92c0f71f54f596f7efa4c6000b",
+          "fee": 518300,
+          "signedBytes": 7023,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "626d2b84132197b93addae17fa56b3d9939c2a641bbd32708287de806cbabdac",
+          "fee": 523896,
+          "signedBytes": 7092,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "d3e5dc716e1073253f55efea5f43348a428dffd146adc8a813489e5d8421324c",
+          "fee": 529492,
+          "signedBytes": 7161,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "3835554e19e93468eacb3912ddd502d9bea8729815d222ed535dbba620701986",
+          "fee": 535088,
+          "signedBytes": 7230,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "54d8e7749aa0a1e703e16b169e61fb2955245a4687100d44f3094396d07caf63",
+          "fee": 540685,
+          "signedBytes": 7299,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "049e787be5e716aab12d0ff187016783eb6fd70206a56c77c8dfd1a5ba9d135f",
+          "fee": 546281,
+          "signedBytes": 7368,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "37c4530d4e1fbc7f5f1015a2a4d6f3d4446870b65f50026cd4994df5d95136fd",
+          "fee": 551921,
+          "signedBytes": 7438,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "bec54c1743da0a43ef6f5c85a3a1a912272fe34d1699ef6985a8431d9ff4b413",
+          "fee": 557517,
+          "signedBytes": 7507,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "280cc5438366efdc8ef17ed26f8d76f38ead7ad2768e28b7359c90d207851ea2",
+          "fee": 563113,
+          "signedBytes": 7576,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "724f4dc1cffd5b84b81267f5aedcfe2f6e9de64bb7bb3667635595cec00092a9",
+          "fee": 568709,
+          "signedBytes": 7645,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "8c9f90e2d76210e7f23b606d3184a202787d6f9c1d2c358bb996a597039c391e",
+          "fee": 574306,
+          "signedBytes": 7714,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "db672a0a86058d1cd85a7be9621787cdb29fad43e018f0a351975fa7ad8c84f6",
+          "fee": 579902,
+          "signedBytes": 7783,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "8295d4332a04769b7df1ae56d81ed2d38cc321a23fb58dd82c48b8ed52c2a4a9",
+          "fee": 585498,
+          "signedBytes": 7852,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "a11d2ea0109d577e2f8ba5d3020b173c030744c654db4abd244d74a71196e36b",
+          "fee": 591094,
+          "signedBytes": 7921,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "4bf384e6d5be6e2f655f679b39c0f58aa8e598d47bf703fd79a5387214449805",
+          "fee": 596690,
+          "signedBytes": 7990,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "95718ea1480d53386227a92b3ae4de220d1276e759f038c089e03269f5531451",
+          "fee": 602286,
+          "signedBytes": 8059,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "14258f822fff45a5de743b9890669fa494ca54d80833975ea40aa6d8a2f2bddc",
+          "fee": 607882,
+          "signedBytes": 8128,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "9f530f338e6624d9e80d4727c6e81f8625426157d77abb1abbc9fa4647d0a43f",
+          "fee": 613479,
+          "signedBytes": 8197,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "2bf258b760e0406de60d248a2aa49a2ac62732245d6f573c2ea0086f63a38b31",
+          "fee": 619075,
+          "signedBytes": 8266,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "c8bd0500fdf35e66dbf363f4395da39af3add615bb31f8fc3aefadf5c03ee7e5",
+          "fee": 624671,
+          "signedBytes": 8335,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "fb8be6f99da13e8bf248d5c0f62e1cacd45a35c2524daf8c9bb59a4c9e415efe",
+          "fee": 630267,
+          "signedBytes": 8404,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "595baf3480576f9d07f705d9ec4f2ed62e7d5df2519428b270d21e8c4f181121",
+          "fee": 635863,
+          "signedBytes": 8473,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "ff89a0a005a45a5c88886f99c59a05440e2d2414117069538fec011205b687fc",
+          "fee": 641459,
+          "signedBytes": 8542,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "f3104f49d78606cc02fe2c1227c22b970c400f7fc97a156f7025e97f5844338d",
+          "fee": 647055,
+          "signedBytes": 8611,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "0c1c99700bd5660280d34bf19d99cbefeb5fb8a2892a44db88012314e257631c",
+          "fee": 652696,
+          "signedBytes": 8681,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "1aa5f70da1dc56e031c621a3532f1d026e990aba878db1c114bdeff47dff4b54",
+          "fee": 658292,
+          "signedBytes": 8750,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "f504e78bb27bc17c078bae8d8506b51281c895d1433f4aa2d6a9476a2da0189f",
+          "fee": 663888,
+          "signedBytes": 8819,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "e4ca96256f87a14cba213097058f92e2ba50dc3ad6928118fd4efdc38d0733b3",
+          "fee": 669484,
+          "signedBytes": 8888,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "25d2cee7698bea870341e48f5bfea63ec766dbc7f6b7010ecc2c6e1167fb87ed",
+          "fee": 675080,
+          "signedBytes": 8957,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "941ec47782a6f5a74d8a034ca8e7a4636bd7dcb9190276182028c4ce1b3e7326",
+          "fee": 680676,
+          "signedBytes": 9026,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "6a2ee57f2c7b4bbde1526ae6befd041059db2835faaf073cb7748776671b0306",
+          "fee": 686273,
+          "signedBytes": 9095,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "52438f630b3ec6342dd7e6016e43a2b0d0e06ba00eb396aca4a26953a61f68bf",
+          "fee": 691869,
+          "signedBytes": 9164,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "d1ca95c3dc7d974f208e0146b51ece49fc17a11a9561270892c4875462d7230a",
+          "fee": 697465,
+          "signedBytes": 9233,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "40e79fa8a8dadad50ee9e013f5cbe5c39508e9d5aeaaf2f1161db7f08f08e7ed",
+          "fee": 703061,
+          "signedBytes": 9302,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "c7e4a88b93b9440f2db6372cf88ef590f4ca830f4cf5d823e0a73e16a708787d",
+          "fee": 708657,
+          "signedBytes": 9371,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "28239c88f8197ae403e876f486bccd23874ccfb5842b4211af619292b7bdd6e8",
+          "fee": 714253,
+          "signedBytes": 9440,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "ceb000a957c87c88a1acacd78d6845a320a489808f4dbd4a2390e6a668da86b8",
+          "fee": 719849,
+          "signedBytes": 9509,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "e55bac17b8ed43b9cba2cc42ae55584a27710d7355327cf0a65d23fa685c5b01",
+          "fee": 725446,
+          "signedBytes": 9578,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "6cd92a3a2a9e5781f1fd769add82311b11b68a789d38d4c6c2877e3c0995dbdb",
+          "fee": 731042,
+          "signedBytes": 9647,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "0f2475c946f840de8ca29a4810e381e61064c00c9c9031e78f82e90a153a947f",
+          "fee": 736638,
+          "signedBytes": 9716,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "d8feba69dabcbb4e061176ece288c05076651a60fb4d1db9ce19a44dc3547a05",
+          "fee": 742234,
+          "signedBytes": 9785,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "4e75ef83f4aac805118409f30a61880521d8d4b7835ad38251a221e8b5254af9",
+          "fee": 747830,
+          "signedBytes": 9854,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "4f149f748911b60be5875206557b0c85a78db12453c26359f911d5b7719c2941",
+          "fee": 753426,
+          "signedBytes": 9923,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "7cbe5a94cb02aaca11d2b6ff14520e6680ac8c94fe0884877f7359b722339b9f",
+          "fee": 759022,
+          "signedBytes": 9992,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "9dc789ca490c91e96789761e514e7246f48c5c80f5acf9ff07911eb12e5a9eea",
+          "fee": 764575,
+          "signedBytes": 10060,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "2bbd9eba42b9298949df80280f80642fcd4f6bfad32c025d3b1757d779718aa5",
+          "fee": 770171,
+          "signedBytes": 10129,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "e68da411a3f40696ba3624c2a657ac0ebf939b3553d2cf156614367c3521846b",
+          "fee": 775767,
+          "signedBytes": 10198,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "d1ac0fd292082841539e62190173fbe6029229b4d4dc4a5a04e718c3b5b014b8",
+          "fee": 781363,
+          "signedBytes": 10267,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "9e32a6f6e6998a2a600053b4bcbdd992c673d727a69e53f8567ef368e688fac2",
+          "fee": 786959,
+          "signedBytes": 10336,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "66d0115048ce6c7171a572c017b2052ee379caa534cdfbd0b01b2e4b2b52aca8",
+          "fee": 792555,
+          "signedBytes": 10405,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "5fc8813dffc61bc00709963ad2830557daa63d3aa9b9a4fa943f6041b2b087bd",
+          "fee": 798152,
+          "signedBytes": 10474,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "69e039a1a16e9bfaadb76d7a7f7262824d783ac4fe3a1cb09d8d4d591912faec",
+          "fee": 803748,
+          "signedBytes": 10543,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "53b4a9366175ee1a20ed23843e9762b3be2c0bb6ea0f123d23b793ba9ff42f44",
+          "fee": 809344,
+          "signedBytes": 10612,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "bfde5fb459ad36c46f3874c410f4f34cd1968c17a9648d68f81fac8ee4df118a",
+          "fee": 814940,
+          "signedBytes": 10681,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "b52055650d20567d774489f381431f1bf3bcd7dcc145bb751b77f46f3cd16b08",
+          "fee": 820536,
+          "signedBytes": 10750,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "19b7b9ec387ab633941d09cda4e2b522fe131caa832b6406a221032050a5dfff",
+          "fee": 826132,
+          "signedBytes": 10819,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "36511aaf8958ea0121adfc0c719388a19eb0a187a8aa8a2c9c109e2a5989d96c",
+          "fee": 831728,
+          "signedBytes": 10888,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "0e16dfa0d6bd1caa61dd9f1f4492bfcfb8c2bf3d8faa28aa8e31634247d54b14",
+          "fee": 837325,
+          "signedBytes": 10957,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "107981c25e61e816b3a065c3a3d9199332f1c44818ffd722794498f39932e7f1",
+          "fee": 842921,
+          "signedBytes": 11026,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "9cd9be61c72947f63aec0ce3e5226f9e779e5cc5f7dd4979df60d8797b2731bd",
+          "fee": 848517,
+          "signedBytes": 11095,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "e741252dda5da4536289c30a8a5d58e1a657e2582a004e7afa8db1139303dc44",
+          "fee": 854113,
+          "signedBytes": 11164,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "fd42fb49aa50841be0c18331805268b88c7c56a1c0fcad57fde264b85a3fcf41",
+          "fee": 859709,
+          "signedBytes": 11233,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "5e3d340457b5e6d28480c1a1ae5f4ed6af94b772f4f54a3a381482443814ddfe",
+          "fee": 865305,
+          "signedBytes": 11302,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "a4901152f5d6bf44b107ddd13e2960cc77888b0e96dd21d30efbdc6aa7615bcd",
+          "fee": 870901,
+          "signedBytes": 11371,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "0eb77f8484035bda2cf03ed33a0c86868234db0d3abe2ab01a254c328c44a40c",
+          "fee": 876498,
+          "signedBytes": 11440,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "3a5fec5c28621921ed74d1611043753dff3d47fb14ccb0a7497f146f03e0a4c7",
+          "fee": 882094,
+          "signedBytes": 11509,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "0a37eaa5276078c28b4a5a298302b828e045e830068230ea60acf3d9f59dad54",
+          "fee": 887690,
+          "signedBytes": 11578,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "5fe613858c0990e3419a50405c8f2ae812030caf9c09c74b1901c8b6b139b7b6",
+          "fee": 893286,
+          "signedBytes": 11647,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "7db381619cde235c12dc8bb99a5796e7ef91616fd720d83031b71bacaa65b051",
+          "fee": 898882,
+          "signedBytes": 11716,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "74c169287eb1302363e7d015f8d6e8493644f48277822d5da47237a72382939f",
+          "fee": 904478,
+          "signedBytes": 11785,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "fefb92bc79a5747e9717d9e59e05853b118dd836cef45ed2f0ec66fc293c11ee",
+          "fee": 910075,
+          "signedBytes": 11854,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "b482debd43faac0c7f8b6a57a16423ec23be1cf0cf74492166401da8572873ca",
+          "fee": 915671,
+          "signedBytes": 11923,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "9b4dd69f05a5bfa7d438cc55dbbe44ad4bd17c9e0ca273aedfabed003546211a",
+          "fee": 921267,
+          "signedBytes": 11992,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "544b09848328cdb19a9ae460c8829f2b0a1d6e107ee2d36a25d72230bd07f3fb",
+          "fee": 926863,
+          "signedBytes": 12061,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "457042adc12d9c3805ae5106b847df11b8a05eb6cf979c969c91ee1f6efe1b79",
+          "fee": 932459,
+          "signedBytes": 12130,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "96ffb4af221782e0fbc5641ee207220cfd219bf7d952dbf5400f8650bafded87",
+          "fee": 938055,
+          "signedBytes": 12199,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "ab2aa8551b67bc47999ce199553d1ae980f8812f29a9a56429e639cb159f8a73",
+          "fee": 943651,
+          "signedBytes": 12268,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "b9231ef328aeec72f88eead6c8971d7f409af8eaf14758cdeda77ad765458ebc",
+          "fee": 949248,
+          "signedBytes": 12337,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "df44ae0ea0f1f985f35171bd934e25d445639ce4a5ee0368341db425f46d15cc",
+          "fee": 954844,
+          "signedBytes": 12406,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "0f5e5ffa26fb2b48693d86e45b4416c3be94b0c4018222976395f8fc22d4cce1",
+          "fee": 960440,
+          "signedBytes": 12475,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "802645da0fc81a6954acd848cff610e3afda949132d66398e8f2ec0a1431af75",
+          "fee": 966036,
+          "signedBytes": 12544,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "8b44a5a816dfc0bbfe2a5a175d4bf352bb7cd18adbdfb2628d603a2cf38ae663",
+          "fee": 971632,
+          "signedBytes": 12613,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "c91297453fe5c6fd11a959a97c960ec0fda3aa5228e89e744f2757f1f43a0672",
+          "fee": 977228,
+          "signedBytes": 12682,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "a8f110edff74a768343e9dd699e1af037e208cc4d76f0a6aa9a70e72b3366de4",
+          "fee": 982824,
+          "signedBytes": 12751,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "46c10e6469528cc7ff7d9ce33b19ba794e3b3ada70b16eeafc274fa8337e64fc",
+          "fee": 988421,
+          "signedBytes": 12820,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "ddfb30d699fd32c05f47e51ee468243490fa247d13652fdfe424e6bde7f3e799",
+          "fee": 994017,
+          "signedBytes": 12889,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "1d2c7e6535bd3803406091453d1b6ad21add3b97f72c58965ccf0cd3ddf86bbd",
+          "fee": 999613,
+          "signedBytes": 12958,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "4fe302c3aa724ac1ead92af44e9f3434cc74bfc363afed854ed43bf30450d8c3",
+          "fee": 1005209,
+          "signedBytes": 13027,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "56008f0a95025a09727b9480cf0030dd9f5d21e68d9f8ee28beccb52c6264883",
+          "fee": 1010805,
+          "signedBytes": 13096,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "0740388a77cade83572a6312ee6e3e2be4bf6e91b1e04470277009cd3f91675c",
+          "fee": 1016401,
+          "signedBytes": 13165,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "d8bde5d4bf5ed25bb1d07d48d9aae51ee36df49275d965753fc1c66d53081aa1",
+          "fee": 1021998,
+          "signedBytes": 13234,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "8ba6982f4bbfb29c40459ba9b13324bf319944be1fb797885d5de737a9b3ea13",
+          "fee": 1027594,
+          "signedBytes": 13303,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "4087faaabc1dd3eef382d421ddc26ded807013e00fb464a27ef84ae7affb5734",
+          "fee": 1033190,
+          "signedBytes": 13372,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "pledge",
+          "hash": "970968cc1f7ea50660fa54864061ac3034f9f76afe2be6d0bdc6a2ff43acb3f9",
+          "fee": 1038830,
+          "signedBytes": 13442,
+          "principal": 10000000,
+          "paid": []
+        },
+        {
+          "kind": "refund",
+          "hash": "9e828f231000773fe4d339b9df1df3e6317541124b545e60d95fc1c7669b95bd",
+          "fee": 1035618,
+          "signedBytes": 13369,
+          "principal": 0,
+          "paid": [
+            10000000
+          ]
+        },
+        {
+          "kind": "refund",
+          "hash": "b81adf16dfe57f9c3573718d7ade264a54f8648af6a231f1336ece59b3816431",
+          "fee": 2130041,
+          "signedBytes": 14323,
+          "principal": 0,
+          "paid": [
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000
+          ]
+        },
+        {
+          "kind": "refund",
+          "hash": "08ca381baff834fadf8e5067bdd1b51b2d4bf7cf583de40374a84f0c184a21a9",
+          "fee": 1478369,
+          "signedBytes": 11556,
+          "principal": 0,
+          "paid": [
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000
+          ]
+        },
+        {
+          "kind": "refund",
+          "hash": "e4c8975867837b5e9b953dc829a8134ad44ca48e7629420309a51fea427c70f5",
+          "fee": 746880,
+          "signedBytes": 8245,
+          "principal": 0,
+          "paid": [
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000,
+            10000000
+          ]
+        }
+      ],
+      "recovered": "9e828f231000773fe4d339b9df1df3e6317541124b545e60d95fc1c7669b95bd",
+      "settlement": {
+        "contributors": 100,
+        "credited": 1000000000,
+        "paid": 1000000000,
+        "retainedReserve": 33000000,
+        "payoutTopUps": 0,
+        "fees": 82045314
+      }
+    }
+  ],
+  "metadata": "{\"@context\":{\"@language\":\"en-us\",\"CIP100\":\"https://github.com/cardano-foundation/CIPs/blob/master/CIP-0100/README.md#\",\"CIP108\":\"https://github.com/cardano-foundation/CIPs/blob/master/CIP-0108/README.md#\",\"hashAlgorithm\":\"CIP100:hashAlgorithm\",\"body\":{\"@id\":\"CIP108:body\",\"@context\":{\"references\":{\"@id\":\"CIP108:references\",\"@container\":\"@set\",\"@context\":{\"GovernanceMetadata\":\"CIP100:GovernanceMetadataReference\",\"Other\":\"CIP100:OtherReference\",\"label\":\"CIP100:reference-label\",\"uri\":\"CIP100:reference-uri\",\"referenceHash\":{\"@id\":\"CIP108:referenceHash\",\"@context\":{\"hashDigest\":\"CIP108:hashDigest\",\"hashAlgorithm\":\"CIP100:hashAlgorithm\"}}}},\"title\":\"CIP108:title\",\"abstract\":\"CIP108:abstract\",\"motivation\":\"CIP108:motivation\",\"rationale\":\"CIP108:rationale\"}},\"authors\":{\"@id\":\"CIP100:authors\",\"@container\":\"@set\",\"@context\":{\"name\":\"http://xmlns.com/foaf/0.1/name\",\"witness\":{\"@id\":\"CIP100:witness\",\"@context\":{\"witnessAlgorithm\":\"CIP100:witnessAlgorithm\",\"publicKey\":\"CIP100:publicKey\",\"signature\":\"CIP100:signature\"}}}}},\"hashAlgorithm\":\"blake2b-256\",\"authors\":[],\"body\":{\"title\":\"Local CoSponsor rehearsal\",\"abstract\":\"An Info Action for the disposable Conway ledger.\",\"motivation\":\"Exercise registration, funding and return of the governance deposit.\",\"rationale\":\"Use generated test funds and verify each payout on the local node.\",\"references\":[{\"@type\":\"Other\",\"label\":\"Local draft\",\"uri\":\"https://example.invalid/t/local-rehearsal/\"}]}}",
+  "durationMs": 185689
+}
