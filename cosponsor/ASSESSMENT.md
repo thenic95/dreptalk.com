@@ -33,7 +33,7 @@ The [upstream validator](https://github.com/SundaeSwap-finance/cosponsor-contrac
 | T05 returned deposits | Shared withdrawal accounting and `redeem` token-burn buckets, including the empty-name bucket, do not provide the required dedicated campaign return and payout binding. | The script credential is registered at mint. Withdrawal invokes the same validator and must consume the unique submitted state. After the time guard a full credited balance goes to the same script. A payment must have a dedicated ADA output per selected key in credit order. Change is excluded. The immutable remainder stays at the script. |
 | T06 invariants | Passing the reference properties and SDK tests does not establish the pilot rules. | New positive and adversarial [properties](lib/pool.test.ak), phase-two CBOR cases and isolated [mutation test](../scripts/cosponsor/mutation.mjs) cover preservation, ordering, double payment, alternate destinations and campaign isolation. |
 | T07 outage recovery | No verified reference path for this campaign ID, script, wallet policy and deadline. | Browser signing checks both live wallet inputs, current script, preview and payment signatures. [Independent recovery](RECOVERY.md) uses Kupo and Ogmios or a node with a campaign-only export. D1 and the hosted evaluator are optional for recovery. |
-| T08 bounds and release | No imported UI limit or transaction estimate qualifies the pilot. | [The measurement program](../scripts/cosponsor/measure.mjs) evaluates all 100 funding steps and up to 40 recipients per transaction. On failure each credit remains individually payable. Public wallet limits and hosted service quotas still need measurement. |
+| T08 bounds and release | No imported UI limit or transaction estimate qualifies the pilot. | [The measurement program](../scripts/cosponsor/measure.mjs) evaluates all 100 funding steps and up to 30 recipients per transaction. On failure each credit remains individually payable. Public wallet limits and hosted service quotas still need measurement. |
 
 The upstream [per-campaign design under review](https://github.com/SundaeSwap-finance/cosponsor-contracts/blob/e40990fee650af42215d5d6a59d0723bee476709/DESIGN-per-campaign-instantiation.md) informed the isolation choice. Matching just the script-visible proposal context would omit the anchor. The pilot commits to the target, epochs, schedule, draft slug, immutable metadata, network, version, action and seed in deterministic schema order, then applies these parameters to the compiled template. The applied script hash is the campaign ID, minting policy, script credential and return credential. The proposal's return field is derived after applying the parameters. A change to any bound value gives a different script.
 
@@ -41,7 +41,7 @@ The [ledger design](https://cips.cardano.org/cip/CIP-1694) and the observed regi
 
 ## Local evidence and limits
 
-The [snapshot tip](evidence/tip.json) and [parameters](evidence/preprod.json) were read from Preprod Koios at epoch 332, slot 142079177. The recorded deposit is 1,000,000,000 lovelace. These files are static test inputs. Opening and submitting use live parameters. The V3 template hash is `0ee75d7ec3c756efaf1ad951886b18c35ce5ac8bc3821f56828b74fa`. Applied hashes vary by campaign.
+The [snapshot tip](evidence/tip.json) and [parameters](evidence/preprod.json) were read from Preprod Koios at epoch 333, slot 142253740. The recorded deposit is 1,000,000,000 lovelace. These files are static test inputs. Opening and submitting use live parameters. The V3 template hash is `0ee75d7ec3c756efaf1ad951886b18c35ce5ac8bc3821f56828b74fa`. Applied hashes vary by campaign.
 
 | Native isolated ledger campaign | Credited | Paid | Settlement |
 | --- | ---: | ---: | --- |
@@ -51,9 +51,7 @@ The [snapshot tip](evidence/tip.json) and [parameters](evidence/preprod.json) we
 
 [Local evidence](evidence/local.json) records the snapshots, IDs, confirmed procedure, script credential, fees, budgets, payout checks, stale competitors and settlement. It uses a native disposable ledger with an accelerated expiration. Its test-only CLI child uses magic 42 and a different clock. The distributable file only accepts Preprod. The individual recovery transactions use separate Node processes and node/indexer reads. The test checks the actual ledger's payout UTxOs. Thirty-three tADA of state reserve and two tADA of registration per opening remain locked separately. Wallet setup splits are outside the campaign totals. The injected finalized and expired balance cases in TypeScript are simulations. The native Info Action exercised expiry. None of these are public Preprod transaction IDs.
 
-**The next paragraph describes version 0.1.0.** The public evaluations have not been repeated for the 100-contributor script.
-
-[Preprod evaluation](evidence/preprod-evaluation.json) used the public Koios evaluator with six unsigned examples at slot 142166981. Creation, the eighth pledge, submission, both collection purposes, an eight-key claim and one refund returned execution costs within budget. The inputs and rewards were fabricated. No signing or broadcast took place. [Offline replay](README.md#optional-preprod-evaluation) detects changes to the exact bodies or costs.
+[Preprod evaluation](evidence/preprod-evaluation.json) used the public Koios evaluator with six unsigned examples at slot 142253792 on 22 December 2026. Creation, the 100th pledge, submission, both collection purposes, a claim for 30 people and one refund returned execution costs within budget. The inputs and rewards were fabricated. No signing or broadcast took place. [Offline replay](README.md#optional-preprod-evaluation) detects changes to the exact bodies or costs.
 
 [Recorded phase-two measurements](evidence/bounds.json) use a 128-byte anchor URL, base addresses, high output indices, separate fee and collateral keys, current cost models from the snapshot and explicit witness headroom. Fees include the declared execution budgets. These are measurements of the indicated cases, not guarantees under other parameters, extensions or future eras.
 
@@ -67,9 +65,11 @@ The [snapshot tip](evidence/tip.json) and [parameters](evidence/preprod.json) we
 | Collect, both redeemers | 13,615 | 1,641,053 | 608,498,737 | 922,329 |
 | Individual claim, 100 outstanding | 13,586 | 2,940,256 | 995,058,846 | 1,045,166 |
 | Eight claims | 13,768 | 5,443,407 | 1,759,479,937 | 1,275,146 |
-| Forty claims | 14,606 | 14,933,263 | 4,690,471,281 | 2,155,741 |
-| Forty refunds | 14,573 | 14,945,262 | 4,695,974,676 | 2,154,289 |
-| Snapshot limit | 16,384 | 17,500,000 | 10,000,000,000 | — |
+| Thirty claims | 14,346 | 12,311,983 | 3,873,872,316 | 1,910,783 |
+| Thirty refunds | 14,313 | 12,323,982 | 3,879,375,711 | 1,909,331 |
+| Snapshot limit | 16,384 | 16,500,000 | 10,000,000,000 | — |
+
+**Network limits can fall.** Preprod lowered the memory limit per transaction from 17,500,000 to 16,500,000 in epoch 333. Forty repayments fitted before and no longer do. The tests now use thirty, which would still fit at 14,000,000. A single repayment declares about 3,400,000 with 100 contributors, so everyone can still be paid one by one.
 
 With 100 contributors the minimum for the worst modeled state output was 31,023,380 lovelace for the Preprod deposit, and 32,747,380 lovelace for a deposit of 100,000 ADA. The 33,000,000 lovelace reserve is slightly higher than both. On a rise in minimum ADA the payer supplies shortfalls on settlement. A new execution budget, epoch schedule, unsupported wallet serialization, network outage or change to the ledger could still delay access. A single thread serializes competing transactions. The live browser only builds individual payments. The harness tests batches and recovery after a rejected batch.
 
@@ -77,14 +77,14 @@ With 100 contributors the minimum for the worst modeled state output was 31,023,
 
 ## Preview timing experiment
 
-This experiment used version 0.1.0, where submission was only possible in the opening epoch. On 21 December 2026 the public [Preview evaluator](evidence/preview-evaluation.json) returned budgets within the declared limits for opening, the eighth pledge, submission, both collection purposes, an eight-key claim and one refund. This was an unsigned experiment with synthetic inputs, separate from the Preprod pilot. Local phase-two execution reproduced all seven measurements. No campaign was registered and no ADA moved on Preview.
+On 22 December 2026 the public [Preview evaluator](evidence/preview-evaluation.json) returned budgets within the declared limits for opening, the 100th pledge, submission, both collection purposes, a claim for 30 people and one refund. This was an unsigned experiment with synthetic inputs, separate from the Preprod pilot. Local phase-two execution reproduced all seven measurements. No campaign was registered and no ADA moved on Preview.
 
-The guard opens at the start of the submission epoch plus the action lifetime plus two epochs. The script also requires enough return-account balance. These estimates apply only to submissions in the sampled epochs. A claim requires a separate collection transaction and confirmation.
+The guard opens at the start of the opening epoch plus the action lifetime plus two epochs. The script also requires enough return-account balance, which arrives as many epochs later as the submission came after the opening. These estimates apply only to submissions in the sampled epochs. A claim requires a separate collection transaction and confirmation.
 
 | Sampled network | Epoch duration | Lifetime | First eligible epoch | Earliest collection in UTC | Time from submission |
 | --- | ---: | ---: | ---: | --- | --- |
-| [Preview, epoch 1518](evidence/preview.json) | 1 day | 30 epochs | 1550 | 22 Jan 2027, 00:00 | 31–32 days |
-| [Preprod, epoch 332](evidence/preprod.json) | 5 days | 6 epochs | 340 | 26 Jan 2027, 00:00 | 35–40 days |
+| [Preview, epoch 1519](evidence/preview.json) | 1 day | 30 epochs | 1551 | 23 Jan 2027, 00:00 | 31–32 days |
+| [Preprod, epoch 333](evidence/preprod.json) | 5 days | 6 epochs | 341 | 31 Jan 2027, 00:00 | 35–40 days |
 
 [Cardano's Preview genesis](https://book.world.dev.cardano.org/environments/preview/shelley-genesis.json) fixes network magic 2 and a one-day epoch. [Info Actions cannot be ratified or enacted](https://cips.cardano.org/cip/CIP-1694). In [eight historical Preview examples](evidence/preview-history.json), an account credit of the same amount was spendable 32 epochs after proposal. Each observation matches a return address, amount and epoch in the public Koios data. These are unrelated governance actions and do not count toward acceptance. The [local development command](README.md#fast-local-development) exercises the lifecycle with ten-second epochs and waits for an actual local reward credit.
 

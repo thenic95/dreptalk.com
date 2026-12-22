@@ -163,8 +163,8 @@ assert.equal(cap.templateHash, template.hash);
 assert.equal(cap.results.length, 20);
 assert(
   cap.results.some(r => r.label === 'pledge-100') &&
-    cap.results.some(r => r.label === 'claim-40') &&
-    cap.results.some(r => r.label === 'refund-40'),
+    cap.results.some(r => r.label === 'claim-30') &&
+    cap.results.some(r => r.label === 'refund-30'),
 );
 const e = load('cosponsor/evidence/local.json');
 assert.equal(e.epochLength, 750, 'Release evidence requires the standard local ledger clock.');

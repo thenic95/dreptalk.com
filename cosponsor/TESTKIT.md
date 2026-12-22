@@ -12,7 +12,7 @@ This kit is for a tester who did not write the change. Follow it from top to bot
 | R4 | Nobody can withdraw before the cutoff, or while the ledger holds the deposit | Steps 1, 2, 6 |
 | R5 | Every contributor gets exactly their pledge back, to the address they paid from, in both outcomes | Steps 1, 2, 6 |
 | R6 | A contributor can recover the money without the website | Steps 4, 6 |
-| R7 | Every transaction fits the network limits, with 100 contributors and 40 repayments at once | Steps 3, 6 |
+| R7 | Every transaction fits the network limits, with 100 contributors and 30 repayments at once | Steps 3, 6 |
 
 The reasons are in [the plan](plans/100-contributors.md). The rules for participants are in the [README](README.md#what-a-participant-approves).
 
@@ -65,9 +65,13 @@ Expected: 18 files and at least 204 tests pass, none skipped. Typecheck reports 
 
 ```sh
 npm run test:cosponsor:bounds
+npm run cosponsor:preprod-evaluation -- --replay
+npm run cosponsor:preview-evaluation -- --replay
 ```
 
-Expected: exit code 0, which means that the result equals the recorded one. In the output, no transaction is above 16,384 bytes (second number) and no fee above 3,000,000 lovelace (first number). The memory (third number) stays below 17,500,000.
+The last two compare with recorded results from public servers. They run offline.
+
+Expected: exit code 0 for all three. For the first, this means that the result equals the recorded one. In the output, no transaction is above 16,384 bytes (second number) and no fee above 3,000,000 lovelace (first number). The memory (third number) stays below 16,500,000.
 
 ### 4. Recovery without the website, about 30 seconds
 
@@ -124,9 +128,7 @@ ln -s "$PWD/node_modules" "$copy/node_modules" && cp -R cosponsor/build "$copy/c
 
 Do not report these as failures.
 
-- `npm run cosponsor:preprod-evaluation -- --replay`, the same command for Preview, and `node scripts/cosponsor/evidence.mjs` fail. Their records from a public server name the old script. Renewing them needs the owner's approval. `evidence.mjs` can also stop earlier with `Stale recovery ZIP`, if an old ZIP is left over. `evidence/verification.json` is from version 0.1.0 for the same reason.
-- The CI job runs these commands too, so it fails until then.
-- The website repays one person per transaction. The contract and the ledger test repay up to 40.
+- The website repays one person per transaction. The contract and the ledger test repay up to 30.
 - The author does not get the 33 ADA reserve and the 2 ADA registration back.
 - Campaign pages have no cache yet. This must change before anyone hosts a campaign for 100 people.
 

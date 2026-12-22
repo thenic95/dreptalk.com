@@ -158,7 +158,7 @@ export async function runExamples({
   const returned = await evaluate(past, submitted, { kind: 'collect-return' }, amount);
   await evaluate(past, returned, {
     kind: 'claim',
-    keys: credits.slice(0, 40).map(x => keyOf(x.address)),
+    keys: credits.slice(0, 30).map(x => keyOf(x.address)),
   });
   await evaluate(past, full, { kind: 'refund', keys: [keyOf(addr(CAP))] });
   const evidence = {

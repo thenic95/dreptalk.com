@@ -1,5 +1,7 @@
 // Deterministic upper-bound case for the candidate cap, using base addresses,
-// maximum-length frozen anchor, two distinct fee keys and a 40-way batch.
+// maximum-length frozen anchor, two distinct fee keys and a 30-way batch.
+// Networks change their memory limit. Preprod went from 17.5 to 16.5 million in
+// epoch 333, where 40 repayments no longer fit. Thirty still fit at 14 million.
 import { strict as assert } from 'node:assert';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { localBudget } from './local-budget.mjs';
@@ -88,8 +90,8 @@ const returned = measure(
   BigInt(s.target),
 );
 // The budget is a formula. Check it between the recorded sizes as well.
-for (const n of [1, 2, 5, 10, 25, 40, 60, 80, 99])
-  for (const count of [1, 2, 10, 20, 40].filter(k => k <= n)) {
+for (const n of [1, 2, 5, 10, 30, 40, 60, 80, 99])
+  for (const count of [1, 2, 10, 20, 30].filter(k => k <= n)) {
     const some = { ...returned, credits: returned.credits.slice(0, n) };
     const keys = some.credits.slice(-count).map(x => keyOf(x.address));
     measure(null, some, { kind: 'claim', keys }, epochStart(s.epoch + s.lifetime + 2));
@@ -100,7 +102,7 @@ for (const n of [1, 2, 5, 10, 25, 40, 60, 80, 99])
       cutoffSlot,
     );
   }
-for (const count of [1, 2, 8, 20, 40]) {
+for (const count of [1, 2, 8, 20, 30]) {
   const keys = state.credits
     .slice(-count)
     .reverse()

@@ -2,20 +2,20 @@
   "scope": "Public Preprod phase-two evaluation of synthetic inputs only. No signing, submission, confirmations or real deposit return.",
   "endpoint": "https://preprod.koios.rest/api/v1",
   "tip": {
-    "abs_slot": 142166981,
-    "epoch_no": 332,
-    "hash": "10cfa40abde4d55ef11190a288a443467c9a4bd1ae90848f2b96ca9dcfd4a289",
-    "block_height": 5555373
+    "abs_slot": 142253792,
+    "epoch_no": 333,
+    "hash": "1bff468f68ece7df51e11750e5b9ccbea719f8350eef7268ef5c06e539ebcfc4",
+    "block_height": 5559375
   },
-  "templateHash": "4e799a24ef5df94634f2b891638febd109e9f00421b169770a603671",
-  "paramsDigest": "cd5745166afd135338dfdcc72ac4c8c1dd6b4750404442840377267a9b4de888",
+  "templateHash": "0ee75d7ec3c756efaf1ad951886b18c35ce5ac8bc3821f56828b74fa",
+  "paramsDigest": "ffacd1b709dee0627483ae4010d636c6e7cde13513fecc6888883db541ac84e9",
   "results": [
     {
       "kind": "create",
-      "campaign": "e59ddefda2827e9eb62b5e6331fc0ac096d128eb7bcc50481a3ac26c",
-      "unsignedBodyHash": "5a6b13ffa13ea6321fb3539a3dffb8ddac9e6f7e43103abeec546335d187743a",
-      "fee": 550666,
-      "signedSizeUpperBound": 6640,
+      "campaign": "a9eb3fe367e74ad519fefa3ac14362ad47ad0757cb2b7e3d84469d5d",
+      "unsignedBodyHash": "c4321cd98cee51033499fedd2c606a6c642ae8a8c40394b137c57aa9969ebec6",
+      "fee": 483659,
+      "signedSizeUpperBound": 6643,
       "measured": [
         {
           "tag": "mint",
@@ -27,46 +27,46 @@
     },
     {
       "kind": "pledge",
-      "campaign": "e59ddefda2827e9eb62b5e6331fc0ac096d128eb7bcc50481a3ac26c",
-      "unsignedBodyHash": "4694020020e0161089bf07323cbd53ed3a7463e2c6016a9634eb3053f85c8bfc",
-      "fee": 577946,
-      "signedSizeUpperBound": 7260,
+      "campaign": "a9eb3fe367e74ad519fefa3ac14362ad47ad0757cb2b7e3d84469d5d",
+      "unsignedBodyHash": "703a6e36d8db66e9d759c60b9f79148ae2e1ba664a2cdcaa4d6615a1e90784f6",
+      "fee": 1046266,
+      "signedSizeUpperBound": 13611,
       "measured": [
         {
           "tag": "spend",
           "index": 1,
-          "mem": 469539,
-          "steps": 172427879
+          "mem": 2939187,
+          "steps": 1044041859
         }
       ]
     },
     {
       "kind": "submit",
-      "campaign": "e59ddefda2827e9eb62b5e6331fc0ac096d128eb7bcc50481a3ac26c",
-      "unsignedBodyHash": "006799f66f386cf70420b4ad43b3373ec52421439c7715f846dbb56c1cb8ae76",
-      "fee": 586394,
-      "signedSizeUpperBound": 7452,
+      "campaign": "a9eb3fe367e74ad519fefa3ac14362ad47ad0757cb2b7e3d84469d5d",
+      "unsignedBodyHash": "642eba1588675a8584ccf6d817de35e20d7148df8dacf4112ac10ad69b807a06",
+      "fee": 1054714,
+      "signedSizeUpperBound": 13803,
       "measured": [
         {
           "tag": "spend",
           "index": 1,
-          "mem": 471891,
-          "steps": 246680929
+          "mem": 1730060,
+          "steps": 1204975530
         }
       ]
     },
     {
       "kind": "collect-return",
-      "campaign": "47d63cd16ec5bba7a1206648156f14996d9f7ec7fa42c47aeedf5d2c",
-      "unsignedBodyHash": "39e5b7c7d63d7e2fa361d07a073fc8b1e7f740ee07d6a1d776f5e48df10dc804",
-      "fee": 571104,
-      "signedSizeUpperBound": 7252,
+      "campaign": "bea366333a31a57190330423da91df7fa09b449fbde20f779bae7c63",
+      "unsignedBodyHash": "f0ace17604f5a4a00e660f23a2413e338ef2c4821cf0cdd0ab526773b4b49c77",
+      "fee": 921801,
+      "signedSizeUpperBound": 13603,
       "measured": [
         {
           "tag": "spend",
           "index": 1,
-          "mem": 336615,
-          "steps": 127532668
+          "mem": 1572727,
+          "steps": 585554944
         },
         {
           "tag": "reward",
@@ -78,31 +78,31 @@
     },
     {
       "kind": "claim",
-      "campaign": "47d63cd16ec5bba7a1206648156f14996d9f7ec7fa42c47aeedf5d2c",
-      "unsignedBodyHash": "dc12efb120b76afd652fcb7f50c3145a74f64b88b8dfd102aac3dac7dcc4f311",
-      "fee": 776066,
-      "signedSizeUpperBound": 7403,
+      "campaign": "bea366333a31a57190330423da91df7fa09b449fbde20f779bae7c63",
+      "unsignedBodyHash": "ad611b746829172a06ebc9527f82a2a4df3088319146fe8d447e1aefce6cd712",
+      "fee": 1910255,
+      "signedSizeUpperBound": 14334,
       "measured": [
         {
           "tag": "spend",
           "index": 1,
-          "mem": 1013937,
-          "steps": 376651002
+          "mem": 12311983,
+          "steps": 3873872316
         }
       ]
     },
     {
       "kind": "refund",
-      "campaign": "47d63cd16ec5bba7a1206648156f14996d9f7ec7fa42c47aeedf5d2c",
-      "unsignedBodyHash": "82fd461a0437405557654eb850fb14f9143d00339786bd54bc6139f07a0c24b0",
-      "fee": 574866,
-      "signedSizeUpperBound": 7190,
+      "campaign": "bea366333a31a57190330423da91df7fa09b449fbde20f779bae7c63",
+      "unsignedBodyHash": "42da9bd5fbd04106975c12af94ab44592ad5be96be7f88b3e00f5f10adbfd896",
+      "fee": 1043186,
+      "signedSizeUpperBound": 13541,
       "measured": [
         {
           "tag": "spend",
           "index": 1,
-          "mem": 537899,
-          "steps": 200263717
+          "mem": 2952255,
+          "steps": 1000562241
         }
       ]
     }

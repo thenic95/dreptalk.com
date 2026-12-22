@@ -1,11 +1,11 @@
 {
   "network": "offline Preprod parameters",
-  "epoch": 332,
+  "epoch": 333,
   "templateHash": "0ee75d7ec3c756efaf1ad951886b18c35ce5ac8bc3821f56828b74fa",
-  "instance": "63d0a4a14a28cf1515f3f0526ef65434a01ed436359bc05d3fd42d78",
+  "instance": "eea7a728b51021ca78d3b4ab6040ef8012ca93f6855ada82f2d6f5a7",
   "limits": {
     "bytes": 16384,
-    "mem": 17500000,
+    "mem": 16500000,
     "steps": 10000000000
   },
   "minReserve": 31023380,
@@ -232,26 +232,26 @@
       ]
     },
     {
-      "label": "claim-40",
-      "fee": 2155741,
-      "signedSizeUpperBound": 14606,
+      "label": "claim-30",
+      "fee": 1910783,
+      "signedSizeUpperBound": 14346,
       "measured": [
         {
           "tag": "spend",
-          "mem": 14933263,
-          "steps": 4690471281
+          "mem": 12311983,
+          "steps": 3873872316
         }
       ]
     },
     {
-      "label": "refund-40",
-      "fee": 2154289,
-      "signedSizeUpperBound": 14573,
+      "label": "refund-30",
+      "fee": 1909331,
+      "signedSizeUpperBound": 14313,
       "measured": [
         {
           "tag": "spend",
-          "mem": 14945262,
-          "steps": 4695974676
+          "mem": 12323982,
+          "steps": 3879375711
         }
       ]
     }

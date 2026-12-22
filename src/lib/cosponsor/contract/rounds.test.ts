@@ -416,10 +416,10 @@ it('B: random campaigns follow the model and cheats never pass', () => {
       } else
         action = {
           kind: st.stage === 'Returned' ? 'claim' : 'refund',
-          // At most 40 repayments fit into one transaction next to 100 contributors.
+          // The tested batch size, see scripts/cosponsor/measure.mjs.
           keys: st.credits
             .filter((_, k) => k === 0 || rnd() < 0.4)
-            .slice(0, 40)
+            .slice(0, 30)
             .map(x => keyOf(x.address)),
         };
       const context = ctx(st, { slot: now, rewards });

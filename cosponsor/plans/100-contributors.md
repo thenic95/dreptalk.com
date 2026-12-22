@@ -17,7 +17,7 @@ Preprod only, off by default and no operator key: none of that changes.
 
 ## Why the contract design can stay
 
-A campaign keeps one state output with the list of contributors. With 100 contributors, a scratch build measured at most 13.7 KB per single step of the 16.4 KB limit, and at most 17% of the script memory. Forty repayments fit in one transaction. The numbers have to be measured again on this branch.
+A campaign keeps one state output with the list of contributors. With 100 contributors, a scratch build measured at most 13.7 KB per single step of the 16.4 KB limit, and at most 17% of the script memory. Thirty repayments fit in one transaction, with room for lower network limits. The numbers have to be measured again on this branch.
 
 Two other designs were considered. Receipt tokens allow any number of contributors, but the right to the money could then be sold or stolen with the token. A Merkle tree also allows any number, but needs a new contract and a new audit. Neither is needed for 100.
 
@@ -64,7 +64,6 @@ One case is accepted: a stranger who names the campaign's account as the return 
 | Batch repayment on the website | The contract allows it. The website pays one contributor per transaction |
 | A way to find your own pledge on the page | The page lists all 100 pledges and repayments, in the order of the pledges. It works, and it renders fast, but people have to search for their address |
 | Return of the 33 ADA reserve | Needs a new contract rule. The author loses it today |
-| Public evaluation on Preprod and Preview | It sends unsigned test transactions to public servers and needs the owner's approval. Until then, `evidence.mjs` and the two `--replay` commands fail, because their records name the old script |
 | Independent audit of the change | The earlier audit covered 8 contributors |
 
 ## Order

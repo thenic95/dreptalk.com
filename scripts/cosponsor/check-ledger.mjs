@@ -114,7 +114,7 @@ export function checkHundred({ campaigns, deposit, lifetime }) {
     assert.equal(count('collect-return'), k === 0 ? 1 : 0);
     assert.deepEqual(
       c.transactions.filter(t => t.paid.length).map(t => [t.kind, t.paid.length]),
-      [1, 40, 40, 19].map(n => [k === 0 ? 'claim' : 'refund', n]),
+      [1, 30, 30, 30, 9].map(n => [k === 0 ? 'claim' : 'refund', n]),
     );
     assert(c.transactions.every(t => t.signedBytes <= 16384 && t.fee <= 3000000));
     assert(c.transactions.flatMap(t => t.paid).every(n => n === 10000000));

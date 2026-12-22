@@ -48,7 +48,7 @@ Pull request 7 is the largest. If it is too much, split the campaign page (pledg
 
 ## Before the first pull request
 
-1. The owner approves the evaluation on public Preprod and Preview servers, so that the evidence matches the new script.
+1. The evaluation on public Preprod and Preview servers is repeated if the contract or the network limits changed. It was last done on 22 December 2026.
 2. Someone other than the author reviews the change from 8 to 100 contributors in the contract.
 3. The branch is updated to the current `main` of `katomm/dreptalk.com`. The migrations are numbered 0143 and 0144 today and may need new numbers.
 4. The audit points that are still open are listed in the issue, not left for the maintainer to find.

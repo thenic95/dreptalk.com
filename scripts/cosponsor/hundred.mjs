@@ -177,14 +177,14 @@ export async function rehearse(net) {
     pool.evidence.recovered = tx.txId;
     const direct = await independent.inspect(pool.c);
     assert.deepEqual(direct.current, pool.current);
-    for (const group of [range(0, 40), range(40, 80), range(80, own)]) {
+    for (const group of [range(0, 30), range(30, 60), range(60, 90), range(90, own)]) {
       push(pool, make(pool, { kind, keys: keys(group) }, group[0]), group[0], kind);
       await confirm(pool);
     }
     assert.equal(state(pool).stage, 'Closed');
   }
   await repay(b, 'refund');
-  console.log(`Epoch ${epochOf(tip())}: ${CAP} refunds confirmed in four transactions.`);
+  console.log(`Epoch ${epochOf(tip())}: ${CAP} refunds confirmed in five transactions.`);
 
   // ---------- the frozen date has passed, but the deposit is not back yet
   await waitForSlot((first + a.c.s.lifetime + 2) * epochSlots);
